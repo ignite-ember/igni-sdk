@@ -171,7 +171,10 @@ async def test_a_plain_function_runs_off_the_loop(monkeypatch: pytest.MonkeyPatc
     serving.ext.on_start(sync_work)
     await serving.serve_until_released()
 
-    assert done.is_set()
+    # The plain function runs in a worker thread, and a loaded machine may
+    # start that thread a moment after the server was released. The test
+    # waits for the work rather than assuming it had already run.
+    assert await asyncio.to_thread(done.wait, 5)
     assert ran_in != [threading.get_ident()]
 
 
