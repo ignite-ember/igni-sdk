@@ -113,8 +113,16 @@ type RpcErrorCode = Literal[
 ]
 
 
+#: Where one run of a scheduled task stands.
+type RunOutcome = Literal["running", "succeeded", "failed", "waiting", "gave_up"]
+
+
 #: How the person feels about igni or its last answer, as Laya read their message.
 type SentimentKind = Literal["positive", "negative"]
+
+
+#: The permission mode a scheduled task's run sessions start in.
+type TaskRunMode = Literal["default", "bypassPermissions", "dontAsk"]
 
 
 #: Lifecycle of one scheduled task.
@@ -2519,6 +2527,47 @@ class SavePermissionRuleArgs(Args):
     """The permission rule: a tool name, or a tool with an argument pattern such as `Bash(git status)`."""
 
 
+class ScheduledRun(Model):
+    """One firing of a scheduled task, its session, and how it ended."""
+
+    clamped: bool = False
+    """True when the organisation's policy made the run stricter than its task asked."""
+    detail: str = ""
+    """Why it failed or gave up, or its answer's opening; for the person."""
+    duration_seconds: float
+    """How long the run took, in seconds; so far, while it has not ended."""
+    effective_mode: str = ""
+    """The permission mode the run's session actually ran in."""
+    ended_at: datetime | None = None
+    """When the run ended, as a UTC instant; null until it has."""
+    fired_at: datetime
+    """When the run started, as a UTC instant."""
+    give_up_at: datetime | None = None
+    """While waiting on an approval: when the run gives up, as a UTC instant."""
+    input_tokens: int = 0
+    """Tokens sent to the model over the run."""
+    mode: TaskRunMode = "default"
+    """The run mode the task asked for when it fired."""
+    occurrence_id: str
+    """The `id` of the occurrence that fired."""
+    outcome: RunOutcome = "running"
+    """Where the run stands."""
+    output_tokens: int = 0
+    """Tokens the model produced over the run."""
+    run_id: str
+    """The run's id."""
+    session_deleted: bool = False
+    """True once the run's session was deleted to keep the task's last runs only."""
+    session_id: str
+    """The session the run ran in; open it to watch the run."""
+    task_id: str
+    """The task the run belongs to: its `series_id`, shared by every occurrence."""
+    title: str = ""
+    """The run session's title."""
+    tokens: int
+    """Every token the run spent: `input_tokens` plus `output_tokens`."""
+
+
 class ScheduledTask(Model):
     """A prompt scheduled to run at a later time, once or repeatedly.
 
@@ -2530,18 +2579,26 @@ class ScheduledTask(Model):
     """When the task was scheduled, in the machine's local time."""
     description: str
     """What the task does: the prompt igni runs when it is due."""
+    due_at: datetime | None = None
+    """When the task is due, as a UTC instant: `scheduled_at` read in `time_zone`."""
     error: str = ""
     """Error message when the run failed. Empty otherwise."""
     id: str
     """Short identifier of the task (8 hex characters)."""
+    permission_mode: TaskRunMode = "default"
+    """How the task's runs treat approvals: `default` (Ask: pause and ask), `bypassPermissions` (Auto: run without asking), `dontAsk` (Strict: refuse what is not allowed)."""
     recurrence: str = ""
     """Repeat pattern in the form `every N <minutes|hours|days|weeks>` (e.g. `every 1 days`, `every 7 days`). Empty for a one-time task."""
     result: str = ""
     """Output of the run once it completed. Empty until then."""
     scheduled_at: datetime
-    """When the task is due to run, in the machine's local time."""
+    """When the task is due to run, as a wall-clock time in its `time_zone`."""
+    series_id: str = ""
+    """The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`."""
     status: TaskStatus = "pending"
     """Where the task is in its lifecycle."""
+    time_zone: str = ""
+    """The IANA time zone `scheduled_at` is read in, e.g. `Europe/Amsterdam`; empty means the machine's own zone."""
 
 
 class ScheduledTaskArgs(Args):
@@ -2572,8 +2629,14 @@ class SchedulerCompletedPayload(Model):
 
     description: str
     """What the task does, as it was scheduled."""
+    outcome: str = ""
+    """How the run ended: `succeeded`, `failed` or `gave_up`. Empty from an older igni."""
     result: str
     """The task's outcome, as text."""
+    run_id: str = ""
+    """The run's id, as `get_scheduled_task_runs` lists it."""
+    session_id: str = ""
+    """The session the run ran in; open it to see the run. Empty when the run had no session of its own."""
     task_id: str
     """The scheduled task's id."""
 
@@ -2607,6 +2670,12 @@ class SchedulerStartedPayload(Model):
 
     description: str
     """What the task does, as it was scheduled."""
+    fired_at: str = ""
+    """When the run fired, as an ISO-8601 UTC instant."""
+    run_id: str = ""
+    """The run's id, as `get_scheduled_task_runs` lists it."""
+    session_id: str = ""
+    """The session the run runs in; open it to watch the run. Empty when the run has no session of its own."""
     task_id: str
     """The scheduled task's id."""
 
@@ -2807,6 +2876,10 @@ class SessionListEntry(Model):
     """The session's name; empty when it has none."""
     run_count: int = 0
     """How many runs the session holds."""
+    scheduled_fired_at: str = ""
+    """When the scheduled run fired, as an ISO-8601 UTC instant; empty otherwise."""
+    scheduled_task_id: str = ""
+    """Set when the session is a run of a scheduled task: the task's `series_id`. Group such sessions under their task. Empty for a chat the person started."""
     session_id: str = ""
     """The session's id."""
     summary: str = ""
@@ -3247,6 +3320,28 @@ class TeamTurn(Model):
     """Id of the `spawn_agent` / `spawn_team` call the card is for; empty if unknown."""
 
 
+class TerminalExitedPayload(Model):
+    """Channel `terminal_exited`. A terminal's shell ended; sent once, only to the
+    window that opened it.
+    """
+
+    exit_code: int | None
+    """The shell's exit code; negative when a signal ended it, `null` when unknown."""
+    terminal_id: str
+    """The terminal whose shell ended."""
+
+
+class TerminalOutputPayload(Model):
+    """Channel `terminal_output`. What a terminal's shell printed, sent only to the
+    window that opened it.
+    """
+
+    data: str
+    """The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push."""
+    terminal_id: str
+    """The terminal that printed it."""
+
+
 class ThinkingTurn(Model):
     """The model's reasoning ("thinking") for part of a run.
 
@@ -3262,6 +3357,20 @@ class ThinkingTurn(Model):
     """Turn kind; always `thinking`."""
     run_id: str = ""
     """Id of the agent run this turn belongs to. Pass it to `truncate_history` to edit or delete from this point."""
+
+
+class TimeZoneArgs(Args):
+    """Arguments naming the person's time zone."""
+
+    time_zone: str
+    """An IANA zone name, e.g. `Europe/Amsterdam` (`Intl.DateTimeFormat().resolvedOptions().timeZone`)."""
+
+
+class TimeZoneResult(Model):
+    """The zone new scheduled tasks are read in from now on."""
+
+    time_zone: str
+    """The zone, as recorded."""
 
 
 class Toast(Model):
@@ -3795,8 +3904,12 @@ class VmCredentialState(Model):
 
     message: str = ""
     """What went wrong; empty when nothing did."""
+    scheduled: bool = False
+    """Scheduled tasks are pending in this VM: while it needs a sign-in, the platform may sign it in with the connected person's own session for them."""
     state: Literal["ready", "needs_sign_in", "needs_reissue", "unreachable"]
     """`ready`: the VM holds a credential and a token from it. `needs_sign_in`: the person must sign in through the gateway again. `needs_reissue`: an app VM's credential is gone and an organisation admin must re-issue it. `unreachable`: igni server could not be reached; the last token holds until it expires."""
+    waiting: int = 0
+    """How many due scheduled runs wait for the VM to be signed in."""
 
 
 class Welcome(Event):
@@ -3928,7 +4041,7 @@ class WorkflowEventRecord(Model):
     name: str
     """Name of the workflow."""
     payload: dict[str, JsonValue]
-    """Event details; keys depend on `type`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`."""
+    """Event details; keys depend on `type`. `agent_started` carries `prompt_preview`, the call's prompt cut at 240 characters. `agent_completed` carries `status` (`completed`, `failed` or `timeout`) and `duration_ms`; a completed call adds `result` (its answer as text, JSON for a non-string answer, cut at 240 characters), `result_length` (the whole text's length) and `result_truncated`; a failed or timed-out call adds `error`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`."""
     seq: int
     """Order of the event within its run, from `0`. `-1` for the final event igni adds itself when the workflow process exits without reporting an end."""
     ts: int
@@ -4267,6 +4380,26 @@ class SessionStatesChangedPush(PushNotification):
     payload: SessionStates  # type: ignore[assignment]
 
 
+class TerminalExitedPush(PushNotification):
+    """A terminal's shell ended; sent once, only to the window that opened it.
+
+    On the wire: ``push_notification`` on the channel ``terminal_exited``.
+    """
+
+    channel: Literal["terminal_exited"] = "terminal_exited"
+    payload: TerminalExitedPayload  # type: ignore[assignment]
+
+
+class TerminalOutputPush(PushNotification):
+    """What a terminal's shell printed; sent only to the window that opened it.
+
+    On the wire: ``push_notification`` on the channel ``terminal_output``.
+    """
+
+    channel: Literal["terminal_output"] = "terminal_output"
+    payload: TerminalOutputPayload  # type: ignore[assignment]
+
+
 class TodosUpdatedPush(PushNotification):
     """The agent's to-do list, whole, after it changed.
 
@@ -4447,6 +4580,8 @@ PUSH_TYPES: dict[str, type[PushNotification]] = {
     "scheduler_started": SchedulerStartedPush,
     "session_named": SessionNamedPush,
     "session_states_changed": SessionStatesChangedPush,
+    "terminal_exited": TerminalExitedPush,
+    "terminal_output": TerminalOutputPush,
     "todos_updated": TodosUpdatedPush,
     "user_sentiment": UserSentimentPush,
     "visualization_action_dispatched": VisualizationActionDispatchedPush,

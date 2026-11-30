@@ -49,6 +49,7 @@ METHODS: dict[str, str] = {
     "mint_approver_token": "igni.approvers.mint_token",
     "revoke_approver_tokens": "igni.approvers.revoke_tokens",
     "window_model": "igni.window.model",
+    "set_time_zone": "igni.scheduler.set_time_zone",
     # ── One session ──────────────────────────────────────────────────
     "get_status": "session.status",
     "get_session_id": "session.current_id",
@@ -110,6 +111,7 @@ METHODS: dict[str, str] = {
     "reload_hooks": "session.hooks.reload",
     "start_scheduler": "session.scheduler.start",
     "get_scheduled_tasks": "session.scheduler.list",
+    "get_scheduled_task_runs": "session.scheduler.runs",
     "execute_scheduled_task": "session.scheduler.execute",
     "cancel_scheduled_task": "session.scheduler.cancel",
     "list_workflows": "session.workflows.list",
@@ -159,6 +161,17 @@ NOT_FOR_CLIENTS: dict[str, str] = {
         "on its own control connection"
     ),
     "vm_sign_in": "the platform's call: Fleet signs a VM's igni in on its control connection",
+    "set_scheduled_task_mode": (
+        "igni's window's call: Auto runs without asking, which is the person's decision, so "
+        "neither the agent nor a program reaches it"
+    ),
+    "terminal_open": (
+        "igni's window's call: a terminal is the window's own, its output reaches that "
+        "window alone, and it ends with that window's connection"
+    ),
+    "terminal_input": "igni's window's call: a terminal is the window's own",
+    "terminal_resize": "igni's window's call: a terminal is the window's own",
+    "terminal_close": "igni's window's call: a terminal is the window's own",
 }
 
 #: Methods whose `session_id` argument names the session they act on. On a
@@ -190,6 +203,7 @@ NAMESPACES: dict[str, str] = {
     "igni.auth": "Signing igni in to igni server, and choosing which server.",
     "igni.approvers": "Approver tokens: what lets a program answer approval requests.",
     "igni.window": "igni's own window's model — its fields, toasts and dialog.",
+    "igni.scheduler": "The person's time zone, which new scheduled tasks are read in.",
     "session.runs": "This session's runs that were received but not finished.",
     "session.history": "This session's conversation as stored: read, search, cut back.",
     "session.context": "This session's context window: how full it is, and compacting it.",
@@ -260,7 +274,7 @@ REFERENCE_PAGES: list[tuple[str, str, tuple[str, ...]]] = [
         ("session.skills", "session.command", "session.slash_commands", "session.output_styles"),
     ),
     ("hooks", "Hooks", ("session.hooks", "session.fire_session_start_hook")),
-    ("scheduler", "Scheduled tasks", ("session.scheduler",)),
+    ("scheduler", "Scheduled tasks", ("session.scheduler", "igni.scheduler")),
     ("workflows", "Workflows", ("session.workflows",)),
     ("mcp", "MCP servers", ("session.mcp",)),
     ("plugins", "Plugins and marketplaces", ("session.plugins", "igni.marketplaces")),

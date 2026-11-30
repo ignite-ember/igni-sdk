@@ -94,6 +94,7 @@ import type {
   RunPaused,
   RunShellResult,
   RunStarted,
+  ScheduledRun,
   ScheduledTask,
   ScheduledTaskRunResult,
   SchedulerCompletedPush,
@@ -119,6 +120,7 @@ import type {
   TaskUpdated,
   TeamTurn,
   ThinkingTurn,
+  TimeZoneResult,
   ToastAdded,
   TodoItem,
   TodosUpdatedPush,
@@ -218,6 +220,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "get_processing": { wire: "get_processing", python: "session.is_processing", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_project_dir": { wire: "get_project_dir", python: "session.get_project_dir", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_run_timeout": { wire: "get_run_timeout", python: "session.run_timeout", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "get_scheduled_task_runs": { wire: "get_scheduled_task_runs", python: "session.scheduler.runs", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "get_scheduled_tasks": { wire: "get_scheduled_tasks", python: "session.scheduler.list", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "get_session_id": { wire: "get_session_id", python: "session.current_id", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_skill_definitions": { wire: "get_skill_definitions", python: "session.skills.definitions", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -271,6 +274,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "set_mcp_tool_enabled": { wire: "set_mcp_tool_enabled", python: "session.mcp.set_tool_enabled", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_plugin_enabled": { wire: "set_plugin_enabled", python: "session.plugins.set_enabled", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_server": { wire: "set_server", python: "igni.auth.set_server", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "set_time_zone": { wire: "set_time_zone", python: "igni.scheduler.set_time_zone", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "set_workspace_trust": { wire: "set_workspace_trust", python: "session.workspace.set_trust", scope: "session", access: "window", reply: "rpc_response", streams: ["push_notification:workspace_trust_required"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.path", source: "result.path" }, followed: true },
   "shutdown": { wire: "shutdown", python: "session.shutdown", scope: "session", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "start_scheduler": { wire: "start_scheduler", python: "session.scheduler.start", scope: "session", access: "client", reply: "rpc_response", streams: ["push_notification:scheduler_completed", "push_notification:scheduler_started"], mayStream: ["push_notification:background_process_done", "push_notification:file_edited", "push_notification:http_retry_attempt", "push_notification:http_retry_succeeded", "push_notification:orchestrate_event", "push_notification:permission_mode_changed", "push_notification:plan_submitted", "push_notification:process_exited", "push_notification:process_line", "push_notification:process_started", "push_notification:todos_updated"], duration: "io", timeoutSeconds: 30, correlate: { by: "channel" }, followed: true },
@@ -289,6 +293,11 @@ export const NOT_FOR_CLIENTS: ReadonlySet<string> = new Set([
   "deliver_service_events",
   "extension_service_token",
   "host_model",
+  "set_scheduled_task_mode",
+  "terminal_close",
+  "terminal_input",
+  "terminal_open",
+  "terminal_resize",
   "vm_sign_in",
 ]);
 
@@ -602,6 +611,22 @@ export class IgniProcesses {
    */
   tail(pid: number, tail?: number): Promise<ProcessTailResult> {
     return this.caller.rpc<ProcessTailResult>("read_process_tail", { pid: pid, tail: tail });
+  }
+}
+
+/** The person's time zone, which new scheduled tasks are read in. */
+export class IgniScheduler {
+  constructor(readonly caller: Caller) {}
+
+  /**
+   * Tell igni the person's time zone: new scheduled tasks are read in it.
+   *
+   * A task keeps the zone it was made in, and its runs fire by that zone's
+   * wall clock, daylight saving included. Until a client says, new tasks
+   * take the machine's zone. Fails for a name the zone database does not know.
+   */
+  set_time_zone(time_zone: string): Promise<TimeZoneResult> {
+    return this.caller.rpc<TimeZoneResult>("set_time_zone", { time_zone: time_zone });
   }
 }
 
@@ -1506,6 +1531,22 @@ export class SessionScheduler {
   }
 
   /**
+   * List the runs of a scheduled task of this session's project, newest first.
+   *
+   * `task_id` is any occurrence's `id`: every occurrence of a recurring
+   * task shares its `series_id`, and its runs are listed under it. Each
+   * run has the session it ran in (`session_id` — attach it to open the
+   * run), when it fired, its `outcome` (`running`, `succeeded`,
+   * `failed`, `waiting` on the person, or `gave_up`), how long it
+   * took, the tokens it spent, the mode it ran in and whether the
+   * organisation's policy made that stricter. A task keeps the sessions of
+   * its last runs only; an older run's line stays with `session_deleted`.
+   */
+  runs(task_id: string): Promise<ScheduledRun[]> {
+    return this.caller.rpc<ScheduledRun[]>("get_scheduled_task_runs", { task_id: task_id });
+  }
+
+  /**
    * Start running this project's scheduled tasks as they fall due.
    *
    * Takes no arguments and returns nothing; a scheduler already running
@@ -1662,6 +1703,8 @@ export class IgniApi {
   readonly notifications: IgniNotifications;
   /** Background processes igni tracks, in every session. */
   readonly processes: IgniProcesses;
+  /** The person's time zone, which new scheduled tasks are read in. */
+  readonly scheduler: IgniScheduler;
   /** igni's sessions: attach one, or make a new one in a project folder; which are running, waiting or unread, and marking one seen. */
   readonly sessions: IgniSessions;
   /** igni's own window's model — its fields, toasts and dialog. */
@@ -1676,6 +1719,7 @@ export class IgniApi {
     this.marketplaces = new IgniMarketplaces(caller);
     this.notifications = new IgniNotifications(caller);
     this.processes = new IgniProcesses(caller);
+    this.scheduler = new IgniScheduler(caller);
     this.sessions = new IgniSessions(caller);
     this.window = new IgniWindow(caller);
   }

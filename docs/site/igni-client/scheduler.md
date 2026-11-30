@@ -5,6 +5,7 @@
 Where these methods are:
 
 - `session.scheduler` — `Session.scheduler`, a `SessionScheduler`
+- `igni.scheduler` — `IgniClient.scheduler`, a `IgniScheduler`
 
 Every method here is generated from igni-core's RPC contract; its documentation is igni's own. The examples run inside an `async` function with `igni` an open `IgniClient` and `session` one of its sessions ([Quick start](/docs/sdk/igni-client/quick-start)).
 
@@ -13,7 +14,9 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel) | Cancel a scheduled task of this session's project. |
 | [`session.scheduler.execute()`](/docs/sdk/igni-client/scheduler#session-scheduler-execute) | Run a scheduled task's work now, in this session, and wait for the answer. |
 | [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list) | List the scheduled tasks of this session's project. |
+| [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs) | List the runs of a scheduled task of this session's project, newest first. |
 | [`session.scheduler.start()`](/docs/sdk/igni-client/scheduler#session-scheduler-start) | Start running this project's scheduled tasks as they fall due. |
+| [`igni.scheduler.set_time_zone()`](/docs/sdk/igni-client/scheduler#igni-scheduler-set-time-zone) | Tell igni the person's time zone: new scheduled tasks are read in it. |
 
 ## session.scheduler.cancel()
 
@@ -181,6 +184,58 @@ for (const scheduled_task of await session.scheduler.list()) {
 }
 ```
 
+## session.scheduler.runs()
+
+List the runs of a scheduled task of this session's project, newest first.
+
+```python
+async def runs(self, task_id: str) -> list[ScheduledRun]
+```
+
+```typescript
+runs(task_id: string): Promise<ScheduledRun[]>
+```
+
+`task_id` is any occurrence's `id`: every occurrence of a recurring
+task shares its `series_id`, and its runs are listed under it. Each
+run has the session it ran in (`session_id` — attach it to open the
+run), when it fired, its `outcome` (`running`, `succeeded`,
+`failed`, `waiting` on the person, or `gave_up`), how long it
+took, the tokens it spent, the mode it ran in and whether the
+organisation's policy made that stricter. A task keeps the sessions of
+its last runs only; an older run's line stays with `session_deleted`.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `task_id` | `str` | required | The task's `id`, as `session.scheduler.list()` lists it. |
+
+**Returns** `list[`[`ScheduledRun`](/docs/sdk/igni-client/models-reference#scheduledrun)`]`.
+
+**How long** `io` — Reads or writes the project, the session's database or the disk; a few seconds at most.
+The client waits up to 30 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `get_scheduled_task_runs`, scope `session`, area `scheduler`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+for task in await session.scheduler.list(include_done=False):
+    for run in await session.scheduler.runs(task.id):
+        print(run.fired_at, run.outcome, run.detail)
+```
+
+```typescript
+for (const task of await session.scheduler.list(false)) {
+  for (const run of await session.scheduler.runs(task.id)) {
+    console.log(run.fired_at, run.outcome, run.detail);
+  }
+}
+```
+
 ## session.scheduler.start()
 
 Start running this project's scheduled tasks as they fall due.
@@ -241,4 +296,47 @@ for await (const event of scheduler) {
     console.log("done", event.payload.task_id, event.payload.result);
   }
 }
+```
+
+## igni.scheduler.set_time_zone()
+
+Tell igni the person's time zone: new scheduled tasks are read in it.
+
+```python
+async def set_time_zone(self, time_zone: str) -> TimeZoneResult
+```
+
+```typescript
+set_time_zone(time_zone: string): Promise<TimeZoneResult>
+```
+
+A task keeps the zone it was made in, and its runs fire by that zone's
+wall clock, daylight saving included. Until a client says, new tasks
+take the machine's zone. Fails for a name the zone database does not know.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `time_zone` | `str` | required | An IANA zone name, e.g. `Europe/Amsterdam` (`Intl.DateTimeFormat().resolvedOptions().timeZone`). |
+
+**Returns** [`TimeZoneResult`](/docs/sdk/igni-client/models-reference#timezoneresult).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `set_time_zone`, scope `igni`, area `scheduler`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+zone = await igni.scheduler.set_time_zone("Europe/Amsterdam")
+print(zone.time_zone)
+```
+
+```typescript
+const zone = await igni.scheduler.set_time_zone("Europe/Amsterdam");
+console.log(zone.time_zone);
 ```

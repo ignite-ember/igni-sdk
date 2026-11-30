@@ -814,7 +814,10 @@ Channel `scheduler_completed`; `payload` is [`SchedulerCompletedPayload`](/docs/
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `description` | `str` | required | What the task does, as it was scheduled. |
+| `outcome` | `str` | `''` | How the run ended: `succeeded`, `failed` or `gave_up`. Empty from an older igni. |
 | `result` | `str` | required | The task's outcome, as text. |
+| `run_id` | `str` | `''` | The run's id, as `get_scheduled_task_runs` lists it. |
+| `session_id` | `str` | `''` | The session the run ran in; open it to see the run. Empty when the run had no session of its own. |
 | `task_id` | `str` | required | The scheduled task's id. |
 
 **Streamed by** [`session.scheduler.start()`](/docs/sdk/igni-client/scheduler#session-scheduler-start).
@@ -828,6 +831,9 @@ Channel `scheduler_started`; `payload` is [`SchedulerStartedPayload`](/docs/sdk/
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `description` | `str` | required | What the task does, as it was scheduled. |
+| `fired_at` | `str` | `''` | When the run fired, as an ISO-8601 UTC instant. |
+| `run_id` | `str` | `''` | The run's id, as `get_scheduled_task_runs` lists it. |
+| `session_id` | `str` | `''` | The session the run runs in; open it to watch the run. Empty when the run has no session of its own. |
 | `task_id` | `str` | required | The scheduled task's id. |
 
 **Streamed by** [`session.scheduler.start()`](/docs/sdk/igni-client/scheduler#session-scheduler-start).
@@ -855,6 +861,28 @@ Channel `session_states_changed`; `payload` is [`SessionStates`](/docs/sdk/igni-
 | `sessions` | `list[`[`SessionState`](/docs/sdk/igni-client/models-reference#sessionstate)`]` | `[]` | The chats that are running, waiting or unread, each once. |
 
 **Streamed by** [`igni.sessions.mark_seen()`](/docs/sdk/igni-client/sessions#igni-sessions-mark-seen).
+
+### TerminalExitedPush
+
+A terminal's shell ended; sent once, only to the window that opened it.
+
+Channel `terminal_exited`; `payload` is [`TerminalExitedPayload`](/docs/sdk/igni-client/models-reference#terminalexitedpayload).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `exit_code` | `int \| None` | required | The shell's exit code; negative when a signal ended it, `null` when unknown. |
+| `terminal_id` | `str` | required | The terminal whose shell ended. |
+
+### TerminalOutputPush
+
+What a terminal's shell printed; sent only to the window that opened it.
+
+Channel `terminal_output`; `payload` is [`TerminalOutputPayload`](/docs/sdk/igni-client/models-reference#terminaloutputpayload).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `data` | `str` | required | The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push. |
+| `terminal_id` | `str` | required | The terminal that printed it. |
 
 ### TodosUpdatedPush
 
@@ -903,7 +931,9 @@ Channel `vm_credential`; `payload` is [`VmCredentialState`](/docs/sdk/igni-clien
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `message` | `str` | `''` | What went wrong; empty when nothing did. |
+| `scheduled` | `bool` | `False` | Scheduled tasks are pending in this VM: while it needs a sign-in, the platform may sign it in with the connected person's own session for them. |
 | `state` | `Literal['ready', 'needs_sign_in', 'needs_reissue', 'unreachable']` | required | `ready`: the VM holds a credential and a token from it. `needs_sign_in`: the person must sign in through the gateway again. `needs_reissue`: an app VM's credential is gone and an organisation admin must re-issue it. `unreachable`: igni server could not be reached; the last token holds until it expires. |
+| `waiting` | `int` | `0` | How many due scheduled runs wait for the VM to be signed in. |
 
 ### WindowModelChangedPush
 
@@ -933,7 +963,7 @@ Channel `workflow_event`; `payload` is [`WorkflowEventRecord`](/docs/sdk/igni-cl
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `name` | `str` | required | Name of the workflow. |
-| `payload` | `dict[str, JsonValue]` | required | Event details; keys depend on `type`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`. |
+| `payload` | `dict[str, JsonValue]` | required | Event details; keys depend on `type`. `agent_started` carries `prompt_preview`, the call's prompt cut at 240 characters. `agent_completed` carries `status` (`completed`, `failed` or `timeout`) and `duration_ms`; a completed call adds `result` (its answer as text, JSON for a non-string answer, cut at 240 characters), `result_length` (the whole text's length) and `result_truncated`; a failed or timed-out call adds `error`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`. |
 | `seq` | `int` | required | Order of the event within its run, from `0`. `-1` for the final event igni adds itself when the workflow process exits without reporting an end. |
 | `ts` | `int` | required | When the event happened, in Unix epoch milliseconds. |
 | `type` | `str` | required | Event kind, e.g. `workflow_meta`, `phase_*`, `agent_*`, `parallel_*`, `pipeline_*`, `log`, and the final `workflow_completed` or `workflow_failed`. |

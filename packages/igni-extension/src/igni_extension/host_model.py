@@ -1,4 +1,4 @@
-"""GENERATED from the igni host schema 1.13.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+"""GENERATED from the igni host schema 1.13.1 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 
 `ext.host` as an extension's process sees it. Read
 igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -22,7 +22,7 @@ from igni_extension.members import (
 )
 from igni_extension.notifications import LocalNotification, Target
 
-SCHEMA_VERSION = "1.13.0"
+SCHEMA_VERSION = "1.13.1"
 """The version of igni's host object model this SDK was generated from."""
 
 NotificationTarget = Target
@@ -54,7 +54,9 @@ class Display(BaseModel):
     color_theme: str
     """`auto`, `light` or `dark`."""
     show_reasoning: bool
+    """Whether the agent's reasoning is shown."""
     show_tool_calls: bool
+    """Whether the agent's tool calls are shown."""
 
 
 class Connection(BaseModel):
@@ -63,6 +65,7 @@ class Connection(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     cloud_connected: bool
+    """Whether igni can reach igni server."""
     model_configured: bool
     """False when runs would reach no model."""
 
@@ -73,8 +76,11 @@ class UpdateInfo(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     current_version: str
+    """The version running now."""
     latest_version: str
+    """The version on offer."""
     download_url: str
+    """Where to get it."""
 
 
 class StateChange(BaseModel):
@@ -83,6 +89,7 @@ class StateChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     key: str
+    """The key that changed."""
     value: str | None = None
     """`None` when the key was deleted."""
 
@@ -97,11 +104,13 @@ class WindowInfo(BaseModel):
     kind: str
     """`tauri` or `web`."""
     connected: bool
+    """Whether the window is connected now."""
     focused: bool
     """Whether the person is using this window: it has focus."""
     session_id: str | None = None
     """The session it shows."""
     project_dir: str | None = None
+    """The folder it shows; `None` for none."""
 
 
 class Page(BaseModel):
@@ -112,7 +121,9 @@ class Page(BaseModel):
     kind: str
     """`plugins`, `extensions`, an extension's page kind, …"""
     label: str
+    """The name shown for this page."""
     params: dict[str, str] = Field(default_factory=dict)
+    """The page's parameters, as text: what the page was opened with."""
 
 
 class Route(BaseModel):
@@ -121,7 +132,9 @@ class Route(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     window: str
+    """The window the route belongs to."""
     pages: list[Page]
+    """The page stack; empty when the chat is showing."""
 
 
 class Panel(BaseModel):
@@ -130,7 +143,9 @@ class Panel(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     kind: str
+    """What kind of panel this is: `notifications`, `search`, `login` or `dir-picker`."""
     params: dict[str, JsonValue] = Field(default_factory=dict)
+    """The panel's own parameters: what the panel shows, in the panel's own shape."""
 
 
 class PanelChange(BaseModel):
@@ -139,7 +154,9 @@ class PanelChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     window: str
+    """The window whose panel changed."""
     panel: Panel | None = None
+    """The panel now open; `None` when it closed."""
 
 
 class Sidebar(BaseModel):
@@ -148,6 +165,7 @@ class Sidebar(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     open: bool
+    """Whether the sidebar is open."""
     width: int | None = None
     """Its width in pixels; `None` for igni's own."""
     section: str | None = None
@@ -160,7 +178,9 @@ class SidebarChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     window: str
+    """The window whose sidebar changed."""
     sidebar: Sidebar
+    """The sidebar as it now is."""
 
 
 class Preview(BaseModel):
@@ -169,6 +189,7 @@ class Preview(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     path: str
+    """The path of the file being previewed."""
 
 
 class PreviewChange(BaseModel):
@@ -177,7 +198,9 @@ class PreviewChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     window: str
+    """The window whose preview changed."""
     preview: Preview | None = None
+    """The file previewed; `None` when the preview closed."""
 
 
 class SelectionState(BaseModel):
@@ -199,7 +222,9 @@ class SelectionChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     window: str
+    """The window whose selection changed."""
     selection: SelectionState
+    """What is selected now."""
 
 
 class Composer(BaseModel):
@@ -221,7 +246,9 @@ class ComposerChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     window: str
+    """The window whose draft changed."""
     composer: Composer
+    """The composer as it now is."""
 
 
 class Toast(BaseModel):
@@ -232,6 +259,7 @@ class Toast(BaseModel):
     type: str
     """Always `toast`: what this is."""
     id: str
+    """The toast's own id: two writers cannot collide."""
     text: str
     """Its first line."""
     kind: str
@@ -250,7 +278,9 @@ class ToastChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     window: str
+    """The window the toast is on."""
     toast: Toast
+    """The toast itself."""
 
 
 class Dialog(BaseModel):
@@ -261,7 +291,9 @@ class Dialog(BaseModel):
     type: str
     """Always `dialog`: what this is."""
     id: str
+    """The dialog's own id: two writers cannot collide."""
     spec: JsonValue
+    """What the dialog shows: igni's own spec, or an extension's."""
     source: str | None = None
     """The extension that asked; `None` for igni."""
 
@@ -272,7 +304,9 @@ class DialogChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     window: str
+    """The window the dialog is on."""
     dialog: Dialog
+    """The dialog itself."""
     answer: JsonValue = None
     """What the person answered, when it closed: `{button, value}`; `None` when it was dismissed or replaced."""
 
@@ -296,12 +330,19 @@ class SessionInfo(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session's id."""
     name: str
+    """Its name; empty while it has none."""
     created_at: int
+    """When it was created, in Unix seconds."""
     updated_at: int
+    """When it last changed, in Unix seconds."""
     run_count: int
+    """How many runs it has had."""
     summary: str
+    """The summary that stands in for the conversation so far."""
     agent_name: str
+    """The agent it belongs to; most sessions are the main agent's."""
 
 
 class SessionChange(BaseModel):
@@ -310,7 +351,9 @@ class SessionChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the window moved to."""
     window: str | None = None
+    """The window that moved; `None` when none did."""
 
 
 class SessionList(BaseModel):
@@ -319,6 +362,7 @@ class SessionList(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     sessions: list[SessionInfo]
+    """The sessions, as they were just read."""
 
 
 class SessionCleared(BaseModel):
@@ -327,8 +371,11 @@ class SessionCleared(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session that was cleared."""
     new_session_id: str
+    """The session's id from now on; it may be the same as before."""
     summary: str
+    """The summary that now stands in for the earlier conversation; empty when there is none."""
 
 
 class SessionNamed(BaseModel):
@@ -337,7 +384,9 @@ class SessionNamed(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session that was named."""
     name: str
+    """The name it was given."""
 
 
 class SessionState(BaseModel):
@@ -346,9 +395,11 @@ class SessionState(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The chat's session id."""
     state: str
     """`idle`, `waiting` or `running`."""
     waiting_approvals: int
+    """How many approvals in the chat wait on the person."""
     unread: bool
     """A run finished after the person last looked at the chat. Read state is the person's, across windows and devices."""
     last_message_at: int
@@ -361,6 +412,7 @@ class SessionStates(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     sessions: list[SessionState]
+    """The chats that are running, waiting or unread, each once."""
     cause: str
     """`activity`: a run moved. `seen`: a chat was marked seen."""
 
@@ -371,7 +423,9 @@ class SessionAttached(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session that was made live."""
     project_dir: str
+    """The folder it works in."""
 
 
 class ChatMessage(BaseModel):
@@ -380,7 +434,9 @@ class ChatMessage(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the message was posted in."""
     text: str
+    """The message's text."""
     queued: bool
     """For the next turn rather than now."""
     from_extension: str | None = None
@@ -395,6 +451,7 @@ class HistoryChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the turns were removed from."""
     what: str
     """`truncated` or `discarded`."""
     run_id: str
@@ -407,8 +464,11 @@ class ContentDelta(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the answer is streaming in."""
     text: str
+    """The next piece of text, to append to the earlier ones."""
     thinking: bool
+    """True when the text is the model's reasoning rather than its visible reply."""
 
 
 class RunRef(BaseModel):
@@ -417,7 +477,9 @@ class RunRef(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the run is in."""
     run_id: str
+    """The run's id."""
     parent_run_id: str
     """Set for a sub-agent's run."""
 
@@ -428,10 +490,15 @@ class RunStart(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the run is in."""
     run_id: str
+    """The run's id."""
     parent_run_id: str
+    """The run that delegated this one; empty for the main agent's own runs."""
     agent_name: str
+    """The agent the run is."""
     model: str
+    """The model the run uses."""
 
 
 class Run(BaseModel):
@@ -440,11 +507,17 @@ class Run(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the run was in."""
     run_id: str
+    """The run's id."""
     parent_run_id: str
+    """The run that delegated this one; empty for the main agent's own runs."""
     input_tokens: int
+    """Tokens the model read."""
     output_tokens: int
+    """Tokens the model wrote."""
     reasoning_tokens: int
+    """Of those, the tokens the model spent on reasoning."""
     duration: float
     """Seconds."""
     changed_files: list[str]
@@ -457,7 +530,9 @@ class RunFailure(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the run was in."""
     error: str
+    """Why it stopped."""
 
 
 class Approval(BaseModel):
@@ -466,11 +541,17 @@ class Approval(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     requirement_id: str
+    """The request's id: the answer names it."""
     session_id: str
+    """The session the request was made in."""
     tool_name: str
+    """The tool asked about."""
     friendly_name: str
+    """The tool's name as the person sees it."""
     tool_args: JsonValue
+    """The arguments the tool was about to be called with."""
     details: str
+    """Why the agent is asking, in a sentence."""
     agent_path: list[str]
     """Which sub-agent is asking, outermost first."""
 
@@ -481,8 +562,11 @@ class RunPause(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the run is in."""
     run_id: str
+    """The run that is waiting."""
     requirements: list[Approval]
+    """The requests it waits on."""
 
 
 class ApprovalResolved(BaseModel):
@@ -491,7 +575,9 @@ class ApprovalResolved(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the request was made in."""
     requirement_id: str
+    """The request that was answered."""
 
 
 class ApprovalChange(BaseModel):
@@ -500,8 +586,11 @@ class ApprovalChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the request was made in."""
     requirement_id: str
+    """The request that appeared or went away."""
     run_id: str
+    """The run it belongs to."""
     state: str
     """`waiting` or `resolved`."""
     origin: str
@@ -516,9 +605,11 @@ class SessionActivity(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session's id."""
     state: str
     """`idle`, `waiting` or `running`."""
     waiting_approvals: int
+    """How many approvals in the chat wait on the person."""
 
 
 class Activity(BaseModel):
@@ -531,7 +622,9 @@ class Activity(BaseModel):
     suspendable: bool
     """Nothing is running and nothing is busy."""
     waiting_approvals: int
+    """How many approvals wait on the person, in all."""
     sessions: list[SessionActivity]
+    """Each session's share of the activity."""
     busy: list[BusyLease]
     """What holds igni busy outside a run's turn: calls out, scheduled tasks, processes, extensions that said they are working (`self.busy`)."""
     wake_at: str | None
@@ -544,11 +637,13 @@ class BusyLease(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     id: str
+    """The lease's id: one extension's `reason` holds one lease."""
     kind: str
     """`post_run`, `model_call`, `http_call`, `mcp_call`, `extension_call`, `scheduled_task`, `process`, `monitor`, `extension` or `background`."""
     holder: str
     """Who holds it: an extension id, a server, a task."""
     reason: str
+    """What the extension is busy with, in its own words."""
     since: str
     """ISO 8601."""
     expires_at: str | None
@@ -561,8 +656,11 @@ class ApprovalDetails(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the request was made in."""
     requirement_id: str
+    """The request the reason belongs to."""
     details: str
+    """Why the agent is asking, in a sentence."""
 
 
 class ApprovalAnswer(BaseModel):
@@ -571,6 +669,7 @@ class ApprovalAnswer(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     requirement_id: str
+    """The request the answer is for."""
     action: str
     """`confirm` or `reject`."""
     choice: str = ""
@@ -583,11 +682,17 @@ class ToolCall(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the call was made in."""
     run_id: str
+    """The run that made it."""
     parent_run_id: str
+    """The run that delegated this one; empty for the main agent's own runs."""
     tool_name: str
+    """The tool's name."""
     friendly_name: str
+    """The tool's name as the person sees it."""
     args_summary: str
+    """The arguments, in one line."""
 
 
 class ToolResult(BaseModel):
@@ -596,11 +701,17 @@ class ToolResult(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the call was made in."""
     run_id: str
+    """The run that made it."""
     parent_run_id: str
+    """The run that delegated this one; empty for the main agent's own runs."""
     summary: str
+    """What the call did, in one line."""
     is_error: bool
+    """Whether the call failed."""
     is_rejected: bool
+    """Whether the person refused it."""
 
 
 class ToolFailure(BaseModel):
@@ -609,9 +720,13 @@ class ToolFailure(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the call was made in."""
     run_id: str
+    """The run that made it."""
     parent_run_id: str
+    """The run that delegated this one; empty for the main agent's own runs."""
     error: str
+    """Why it failed."""
 
 
 class ModelUsage(BaseModel):
@@ -620,10 +735,15 @@ class ModelUsage(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the model call was made in."""
     run_id: str
+    """The run the call belongs to."""
     parent_run_id: str
+    """The run that delegated this one; empty for the main agent's own runs."""
     input_tokens: int
+    """Tokens the model read."""
     output_tokens: int
+    """Tokens the model wrote."""
 
 
 class Typing(BaseModel):
@@ -632,8 +752,11 @@ class Typing(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the draft is in."""
     text: str
+    """The whole draft so far; empty when it was sent or cleared."""
     window: str | None = None
+    """The window the draft is written in; `None` when it is not known."""
 
 
 class Status(BaseModel):
@@ -642,13 +765,21 @@ class Status(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the status line belongs to."""
     model: str
+    """The model in use."""
     model_configured: bool
+    """False when runs would reach no model."""
     permission_mode: str
+    """What the agent may do without asking."""
     input_tokens: int
+    """Tokens read into the session."""
     output_tokens: int
+    """Tokens written out of it."""
     context_tokens: int
+    """Tokens the context holds now."""
     max_context: int
+    """Tokens the context may hold."""
 
 
 class Notice(BaseModel):
@@ -657,7 +788,9 @@ class Notice(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the line was written in."""
     text: str
+    """The line itself."""
 
 
 class ContextUsage(BaseModel):
@@ -666,8 +799,11 @@ class ContextUsage(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     tokens: int
+    """Tokens the context holds now."""
     max: int
+    """Tokens the context may hold."""
     breakdown: JsonValue
+    """What fills the context, as the backend counts it."""
 
 
 class Sentiment(BaseModel):
@@ -676,6 +812,7 @@ class Sentiment(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the judged message is in."""
     sentiment: str
     """`positive` or `negative`."""
     confidence: float
@@ -705,6 +842,7 @@ class SentimentAspect(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     answer: str
+    """The label Laya chose."""
     probabilities: list[LabelProbability]
     """In the question's order."""
 
@@ -738,6 +876,7 @@ class FileEdited(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the file was written in."""
     path: str
     """Relative to the project; only within the workspace grant."""
 
@@ -748,8 +887,11 @@ class AgentEvent(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the event is in."""
     kind: str
+    """What happened, in the host's word for it."""
     payload: JsonValue
+    """What it carried."""
 
 
 class Retry(BaseModel):
@@ -758,9 +900,11 @@ class Retry(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the call was made in."""
     kind: str
     """`attempt` or `succeeded`."""
     payload: JsonValue
+    """What the call was, and how it went."""
 
 
 class View(BaseModel):
@@ -769,8 +913,11 @@ class View(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     view_id: str
+    """The view's id: what `replace` names."""
     session_id: str
+    """The session the view is in."""
     title: str
+    """The title above it."""
     spec: JsonValue
     """A json-render spec: `{root, elements}`."""
     source: str
@@ -783,8 +930,11 @@ class ViewAction(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the view is in."""
     action: str
+    """The control's name."""
     params: JsonValue
+    """What the control carried."""
 
 
 class Plan(BaseModel):
@@ -793,7 +943,9 @@ class Plan(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     latest: str
+    """The plan as it stands now."""
     history: list[str]
+    """The plans before it, oldest first."""
     tasks: list[TodoItem]
     """The todo list the plan carries."""
     state: str
@@ -806,9 +958,11 @@ class PlanChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the plan belongs to."""
     kind: str
     """`submitted` or `decided`."""
     payload: JsonValue
+    """What the plan change carried."""
 
 
 class TaskEvent(BaseModel):
@@ -817,10 +971,15 @@ class TaskEvent(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the task belongs to."""
     task_id: str
+    """The task's id."""
     title: str
+    """What the task is, in a few words."""
     assignee: str
+    """The name of the member doing it; empty when unassigned."""
     status: str
+    """The task's status: `pending`, `running`, `completed`, `failed` or `cancelled`. Other values may appear; treat them as unknown."""
 
 
 class TaskIteration(BaseModel):
@@ -829,8 +988,11 @@ class TaskIteration(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the loop is in."""
     iteration: int
+    """The number of the round now under way."""
     max_iterations: int
+    """The most rounds the run will take."""
 
 
 class TaskSnapshot(BaseModel):
@@ -839,7 +1001,9 @@ class TaskSnapshot(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the tasks belong to."""
     tasks: list[JsonValue]
+    """Every task, as the host holds it."""
 
 
 class Todos(BaseModel):
@@ -848,7 +1012,9 @@ class Todos(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     session_id: str
+    """The session the list belongs to."""
     todos: list[TodoItem]
+    """The todo list, as it stands."""
 
 
 class LoopStatus(BaseModel):
@@ -857,11 +1023,17 @@ class LoopStatus(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     active: bool
+    """Whether the loop is running."""
     paused: bool
+    """Whether it waits for the person."""
     prompt: str
+    """The prompt it repeats."""
     iteration_index: int
+    """How many iterations it has taken."""
     iterations_remaining: int
+    """How many it may still take."""
     cap_explicit: bool
+    """Whether the cap was asked for."""
     announced_total: int | None
     """How many iterations were announced, when it is known."""
 
@@ -872,8 +1044,11 @@ class CommandOutcome(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     kind: str
+    """What the command answered: `info`, `error`, or a kind of its own."""
     content: str
+    """The answer, as text."""
     display_content: str
+    """The answer, as it is shown."""
 
 
 class CollectionChange(BaseModel):
@@ -895,7 +1070,9 @@ class WorkflowRun(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     workflow_run_id: str
+    """The run's id."""
     name: str
+    """The workflow's name."""
 
 
 class SchedulerEvent(BaseModel):
@@ -904,9 +1081,13 @@ class SchedulerEvent(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     kind: str
+    """What happened: `started`, `completed` or `failed`."""
     task_id: str
+    """The scheduled task's id."""
     description: str
+    """What the task does, as it was scheduled."""
     result: str
+    """The task's output when it finished, or the error when it failed; empty when it started."""
 
 
 class ProcessEvent(BaseModel):
@@ -917,6 +1098,7 @@ class ProcessEvent(BaseModel):
     kind: str
     """`started`, `line`, `exited` or `done`."""
     payload: JsonValue
+    """What happened, as the host reports it."""
 
 
 class FileBytes(BaseModel):
@@ -942,7 +1124,9 @@ class Head(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     commit_sha: str
+    """The commit HEAD points at."""
     branch: str
+    """The branch checked out; empty when HEAD is detached."""
 
 
 class FilesChanged(BaseModel):
@@ -951,6 +1135,7 @@ class FilesChanged(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     paths: list[str]
+    """The paths, relative to the project."""
     truncated: bool
     """The list was capped: rescan rather than trust it."""
 
@@ -961,6 +1146,7 @@ class ModelChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     current: str
+    """The model in use now."""
 
 
 class ExtensionInfo(BaseModel):
@@ -969,8 +1155,11 @@ class ExtensionInfo(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     id: str
+    """Its manifest id."""
     name: str
+    """Its name, as the person sees it."""
     version: str
+    """Its version."""
     state: str
     """`PREPARING`, `READY`, `FAILED` or `DISABLED`."""
     reason: str
@@ -993,6 +1182,7 @@ class Withheld(BaseModel):
     claim: str
     """`prompt:main`, `prompt:main#workflow`, `prompt:agent:explorer+notes`, `command:/review`, `anchor:NAME`."""
     reason: str
+    """Why it does not get it."""
 
 
 class ExtensionStateChange(BaseModel):
@@ -1001,8 +1191,11 @@ class ExtensionStateChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     extension_id: str
+    """The extension whose health moved."""
     state: str
+    """Its state now."""
     reason: str
+    """Why it is not READY, and what to do."""
 
 
 class PermissionModeChange(BaseModel):
@@ -1011,6 +1204,7 @@ class PermissionModeChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     mode: str
+    """The mode now in force."""
     previous: str | None = None
     """The mode before this one; `None` when the push named none."""
 
@@ -1021,9 +1215,13 @@ class Account(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     signed_in: bool
+    """Whether anyone is signed in."""
     email: str
+    """Their email address; empty when nobody is signed in."""
     name: str
+    """Their name; empty when nobody is signed in."""
     org: str
+    """The organisation they belong to; empty when nobody is signed in."""
 
 
 class NotificationEntry(BaseModel):
@@ -1032,18 +1230,25 @@ class NotificationEntry(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     id: str
+    """The notification's id."""
     origin: str
     """`server` or `local`."""
     source: str
     """The extension it belongs to."""
     kind: str
+    """The extension's word for what happened."""
     title: str
+    """Its first line."""
     body: str
+    """Its second line; empty when it has none."""
     actor: str
+    """Who caused it; empty when nobody did."""
     target: NotificationTarget | None = None
+    """Where opening it goes; `None` when it goes nowhere."""
     created_at: str | None = None
     """ISO 8601."""
     read: bool
+    """Whether the person has read it."""
 
 
 class NotificationCounts(BaseModel):
@@ -1052,7 +1257,9 @@ class NotificationCounts(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     unread: int
+    """Unread notifications in all."""
     by_source: dict[str, int]
+    """Unread notifications per extension id; an extension with none is left out."""
 
 
 class SettingsChange(BaseModel):
@@ -1061,6 +1268,7 @@ class SettingsChange(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     values: dict[str, JsonValue]
+    """Every setting and its value."""
 
 
 class DecisionQuestion(BaseModel):
@@ -1086,6 +1294,7 @@ class DecisionAnswer(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     kind: str
+    """The question's kind: `choice`, `score` or `noul`."""
     answer: str
     """The option chosen, the level reached, or `yes` / `no`."""
     confidence: float
@@ -1126,22 +1335,29 @@ class ModelEntry(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     model_id: str
+    """The model's id."""
     provider: str
+    """Who serves it."""
     url: str | None
     """The endpoint, when the provider names one."""
     has_api_key: bool
     """Whether the entry says where its key comes from. Never the key, never the environment variable, never the command."""
     temperature: float | None
+    """Its temperature, when the entry sets one."""
     max_tokens: int | None
+    """The most tokens it may write, when the entry sets one."""
     timeout: int
     """Seconds before a request to it is given up on."""
     vision: bool
     """Whether it reads images."""
     context_window: int | None
+    """The tokens of context it holds, when the entry sets one."""
     thinking: dict[str, JsonValue] | None
     """How it is asked to think."""
     effort: str | None
+    """How hard it is asked to think, when the entry sets one."""
     prompt_caching: bool
+    """Whether it caches its prompt."""
     source: str
     """Where the entry came from: `cloud` or the local configuration."""
 
@@ -1152,7 +1368,9 @@ class McpServer(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The server's name."""
     connected: bool
+    """Whether it is connected now."""
 
 
 class McpServerDetails(BaseModel):
@@ -1161,8 +1379,11 @@ class McpServerDetails(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The server's name, as configured."""
     connected: bool
+    """Whether igni is connected to it now."""
     transport: str
+    """How igni talks to it, e.g. `stdio` or `sse`; `unknown` if it has no config."""
     tool_names: list[str]
     """The tools it offers."""
     tool_descriptions: dict[str, str]
@@ -1185,9 +1406,13 @@ class McpResource(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     uri: str
+    """The resource's URI."""
     name: str
+    """Its name."""
     description: str
+    """What it is."""
     mime_type: str
+    """Its media type."""
 
 
 class McpPrompt(BaseModel):
@@ -1196,7 +1421,9 @@ class McpPrompt(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The prompt's name."""
     description: str
+    """What it does."""
     arguments: list[str]
     """The arguments it takes."""
 
@@ -1222,8 +1449,11 @@ class McpToolToggle(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     server: str
+    """The server the tool belongs to."""
     tool: str
+    """The tool's name."""
     enabled: bool
+    """Whether it is offered to the agent."""
 
 
 class PluginInfo(BaseModel):
@@ -1232,20 +1462,31 @@ class PluginInfo(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """Plugin name from its manifest."""
     version: str
+    """Version from the plugin's manifest. Empty when not given."""
     description: str
+    """What the plugin does. Empty when not given."""
     source_root: str
     """Where it was installed from."""
     path: str
     """Where it lives on this machine."""
     enabled: bool
+    """True when the plugin is active in this session."""
     has_skills: bool
+    """True when the plugin bundles skills."""
     has_agents: bool
+    """True when the plugin bundles agents."""
     has_hooks: bool
+    """True when the plugin bundles hooks."""
     has_mcp: bool
+    """True when the plugin bundles MCP server configurations."""
     has_tools: bool
+    """True when the plugin bundles tools."""
     has_lsp: bool
+    """True when the plugin bundles language-server configurations."""
     has_monitors: bool
+    """True when the plugin bundles monitors."""
     managed: bool
     """Whether igni keeps it up to date itself."""
     pin: str
@@ -1258,7 +1499,9 @@ class Marketplace(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The marketplace's name."""
     url: str
+    """Where it is fetched from."""
     last_fetched: str
     """When it was last read."""
     plugins: list[MarketplacePlugin]
@@ -1271,10 +1514,15 @@ class MarketplacePlugin(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """Plugin name; install it as `@<marketplace>/<name>`."""
     source: str
+    """Where the plugin is fetched from: a git URL, followed by `[<subdirectory>]` when the plugin lives in a subdirectory of that repository."""
     description: str
+    """What the plugin does. Empty when not given."""
     version: str
+    """Version listed in the catalog. Empty when not given."""
     branch: str
+    """Git branch to install from. Empty for the repository's default branch."""
 
 
 class PluginContents(BaseModel):
@@ -1283,14 +1531,21 @@ class PluginContents(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The plugin's name."""
     root_path: str
     """Where it lives on this machine."""
     skills: list[PluginSkill]
+    """Skills the plugin provides."""
     agents: list[PluginAgent]
+    """Agents the plugin provides."""
     hooks: list[PluginHook]
+    """Hooks the plugin registers, per event."""
     mcp_servers: list[PluginMcpServer]
+    """MCP servers the plugin provides."""
     tools: list[PluginTool]
+    """Custom tools the plugin provides."""
     readme: str
+    """The plugin's README (Markdown); empty if it has none."""
     error: str
     """Why it could not be read, when it could not."""
     preview_source: PluginPreviewSource | None
@@ -1303,7 +1558,9 @@ class PluginSkill(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The skill's name."""
     description: str
+    """What the skill does; may be empty."""
 
 
 class PluginAgent(BaseModel):
@@ -1312,7 +1569,9 @@ class PluginAgent(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The agent's name."""
     description: str
+    """What the agent does; may be empty."""
 
 
 class PluginHook(BaseModel):
@@ -1321,7 +1580,9 @@ class PluginHook(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     event: str
+    """The hook event, e.g. `PreToolUse` or `Stop`."""
     count: int
+    """Number of hook handlers the plugin registers for the event."""
 
 
 class PluginMcpServer(BaseModel):
@@ -1330,8 +1591,11 @@ class PluginMcpServer(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The server's name."""
     transport: str
+    """How igni talks to the server, e.g. `stdio` or `sse`."""
     command: str
+    """The command that starts it, for a `stdio` server."""
 
 
 class PluginTool(BaseModel):
@@ -1340,6 +1604,7 @@ class PluginTool(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The tool's name."""
 
 
 class PluginPreviewSource(BaseModel):
@@ -1348,7 +1613,9 @@ class PluginPreviewSource(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     url: str
+    """The plugin's git repository URL."""
     subdir: str
+    """Folder inside the repository that holds the plugin; empty for the root."""
 
 
 class HookEntry(BaseModel):
@@ -1357,14 +1624,19 @@ class HookEntry(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     event: str
+    """The event the hook runs on."""
     type: str
     """How it runs: `command`, `url` or another."""
     command: str
+    """The command it runs; empty for a hook that runs none."""
     url: str
+    """The URL it calls; empty for a hook that calls none."""
     matcher: str
     """What it matches, when it matches something."""
     timeout_ms: int
+    """How long it may take, in milliseconds."""
     background: bool
+    """Whether it runs without holding the turn up."""
     header_names: list[str]
     """The names of the headers an `http` hook sends. Never their values, which may be credentials."""
 
@@ -1375,8 +1647,11 @@ class PolicyPack(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     group_id: str | None
+    """The group's id; `None` when no group is signed in."""
     group_name: str | None
+    """The group's name; `None` when no group is signed in."""
     fetched_at: str | None
+    """When the pack was last read; `None` when it never was."""
     entry_count: int
     """How many rules it holds."""
     default_model: str | None
@@ -1395,6 +1670,7 @@ class PlanDecision(BaseModel):
     mode_status: str
     """What the plan mode says now."""
     ok: bool
+    """Whether the decision went through."""
     error: str | None
     """Why it went wrong, when it did."""
 
@@ -1420,12 +1696,19 @@ class LoopAdvance(BaseModel):
     kind: str
     """`completed`, `safety_paused` or `step`."""
     completed: bool
+    """True when `kind` is `completed`."""
     total_iterations: int
+    """Number of iterations the loop ran. Set only when `kind` is `completed`."""
     safety_cap_paused: bool
+    """True when `kind` is `safety_paused`."""
     prompt: str
+    """Full text sent to the agent for this iteration, including igni's loop instructions. Set only when `kind` is `step`."""
     display_prompt: str
+    """The user's own prompt text, for showing in the chat. Set only when `kind` is `step`."""
     iteration: int
+    """1-based number of the iteration about to run (`step`), or the number reached when the loop paused (`safety_paused`)."""
     remaining: int
+    """Iterations left after this one. Set only when `kind` is `step`."""
     cap_explicit: bool
     """Whether the cap was asked for."""
     auto_extended: bool
@@ -1442,6 +1725,7 @@ class SlashCommand(BaseModel):
     name: str
     """With its slash: `/ctx`."""
     description: str
+    """What it does, in one line."""
     argument_hint: str
     """What it takes, as a hint."""
     owner: str | None = None
@@ -1454,7 +1738,9 @@ class SkillDefinition(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The skill's name, as typed after `/`."""
     description: str
+    """What the skill does, in one line."""
     prompt: str
     """Its body: what the agent is told to do."""
 
@@ -1465,15 +1751,23 @@ class SkillDetails(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The skill's name, as typed after `/`."""
     description: str
+    """What the skill does, in one line."""
     version: str
+    """Its version; empty when it has none."""
     category: str
+    """The group it is listed under."""
     argument_hint: str
+    """What it takes, as a hint."""
     context: str
+    """When the agent should reach for it."""
     agent: str
+    """The agent it belongs to, when it has one."""
     user_invocable: bool
     """Whether the person may invoke it as `/name`."""
     body: str
+    """Its body: what the agent is told to do."""
     source_dir: str
     """Where it lives on this machine."""
 
@@ -1484,17 +1778,23 @@ class AgentInfo(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """Agent name; plugin agents are prefixed with the plugin name (`plugin:agent`)."""
     description: str
+    """What the agent is for. Empty when not given."""
     tools: list[str]
     """The tools it may use."""
     model: str
+    """Model the agent runs on. Empty to use the session's default model."""
     color: str
+    """Display color declared for the agent. Empty when none."""
     can_orchestrate: bool
     """Whether it may run other agents."""
     mcp_servers: list[str]
     """The MCP servers it is given."""
     tags: list[str]
+    """Free-form tags declared for the agent."""
     system_prompt: str
+    """The agent's system prompt (the body of its definition file)."""
     source_path: str
     """Where it lives on this machine."""
     is_ephemeral: bool
@@ -1509,7 +1809,9 @@ class PromoteResult(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     ok: bool
+    """Whether the agent was kept."""
     name: str
+    """The agent's name."""
     dest: str
     """Where it was kept, when it was."""
     reason: str
@@ -1522,7 +1824,9 @@ class DiscardResult(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     ok: bool
+    """Whether the agent was dropped."""
     name: str
+    """The agent's name."""
     reason: str
     """Why it was not, when it was not."""
 
@@ -1533,7 +1837,9 @@ class Workflow(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     name: str
+    """The workflow's name."""
     description: str
+    """What it does."""
     whenToUse: str
     """When the agent should reach for it."""
     phases: list[WorkflowPhase]
@@ -1548,7 +1854,9 @@ class WorkflowPhase(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     title: str
+    """Short name of the phase."""
     detail: str
+    """Longer explanation of what the phase does; may be empty."""
 
 
 class ScheduledTask(BaseModel):
@@ -1557,10 +1865,11 @@ class ScheduledTask(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     id: str
+    """Short identifier of the task (8 hex characters)."""
     description: str
     """What the agent is asked to do."""
     scheduled_at: str
-    """ISO 8601, when it is next due."""
+    """ISO 8601 wall time in `time_zone`, when it is next due."""
     created_at: str
     """ISO 8601, when it was made."""
     status: str
@@ -1571,6 +1880,14 @@ class ScheduledTask(BaseModel):
     """Why it failed, when it did."""
     recurrence: str
     """How it repeats, when it does."""
+    series_id: str
+    """The id every occurrence of a recurring task shares."""
+    permission_mode: str
+    """How its runs treat approvals: `default` (Ask), `bypassPermissions` (Auto), `dontAsk` (Strict)."""
+    time_zone: str
+    """The IANA zone `scheduled_at` is read in."""
+    due_at: str
+    """ISO 8601 in UTC, when it is next due."""
 
 
 class ProcessRow(BaseModel):
@@ -1579,9 +1896,13 @@ class ProcessRow(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     pid: int
+    """Operating-system process id."""
     cmd: str
+    """The command line that started the process."""
     elapsed_seconds: float
+    """How long the process has run (or ran), in seconds."""
     is_running: bool
+    """True while the process is still running."""
     exit_code: int | None
     """How it ended, when it has."""
 
@@ -1592,8 +1913,11 @@ class ProcessTail(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     pid: int
+    """The process's id."""
     output: str
+    """Its last lines."""
     is_running: bool
+    """True while the process is still running."""
     exit_code: int | None
     """How it ended, when it has."""
 
@@ -1604,8 +1928,11 @@ class ProcessStop(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     pid: int
+    """The process's id."""
     killed: bool
+    """Whether the process was killed."""
     message: str
+    """What stopping it did."""
 
 
 class ShellResult(BaseModel):
@@ -1614,7 +1941,9 @@ class ShellResult(BaseModel):
     model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
 
     output: str
+    """What the command printed."""
     exit_code: int
+    """How it ended."""
     pid: int | None
     """The process's id, once it started; `null` when it could not."""
     backgrounded: bool
@@ -1646,7 +1975,7 @@ class HostAppState(HostObject):
         """One value, or `None`.
 
         Args:
-            key: The key to read the value of.
+            key: The key to read.
         """
         return cast(str | None, await self._call("get", {"key": key}, str | None))
 
@@ -1654,7 +1983,7 @@ class HostAppState(HostObject):
         """Store one value.
 
         Args:
-            key: The key to store the value under.
+            key: The key to store under.
             value: The value to store.
         """
         await self._call("set", {"key": key, "value": value}, NO_RESULT)
@@ -1698,7 +2027,7 @@ class HostChatApprovals(HostObject):
         """Answer one request, as the person's dialog does.
 
         Args:
-            requirement_id: The waiting request to answer, by its id.
+            requirement_id: The request to answer.
             action: `confirm` or `reject`.
             choice: `once`, `always` or `similar`.
         """
@@ -1708,7 +2037,7 @@ class HostChatApprovals(HostObject):
         """Answer every request of a pause at once.
 
         Args:
-            answers: The answers to give, one per waiting request.
+            answers: The answers, one per request, each naming its request.
         """
         await self._call("answer_all", {"answers": answers}, NO_RESULT)
 
@@ -1739,9 +2068,9 @@ class HostChatViews(HostObject):
         """Act on a view as if the person had.
 
         Args:
-            view_id: The view the action was used on, by its id.
-            action: The control's action name.
-            params: The values the view attached to the action.
+            view_id: The view to act on.
+            action: The control's name.
+            params: What the control carried.
         """
         return cast(JsonValue, await self._call("dispatch", {"view_id": view_id, "action": action, "params": params}, JsonValue))
 
@@ -1786,7 +2115,7 @@ class HostApp(HostObject):
         """Show or hide routing detail.
 
         Args:
-            on: Whether routing detail is shown.
+            on: True to show routing detail, false to hide it.
         """
         return cast(Display, await self._call("set_verbose", {"on": on}, Display))
 
@@ -1794,7 +2123,7 @@ class HostApp(HostObject):
         """Switch the output style, as `/output-style <name>` does.
 
         Args:
-            name: The output style to switch to, by its name.
+            name: The style's name, as `app.display.output_styles` lists them.
         """
         return cast(Display, await self._call("set_output_style", {"name": name}, Display))
 
@@ -1922,7 +2251,7 @@ class HostUi(HostObject):
 
         Args:
             kind: `notifications`, `search`, `login` or `dir-picker`.
-            params: The panel's own parameters: what the panel shows, in the panel's own shape.
+            params: The panel's own parameters: what it shows, in the panel's own shape.
         """
         return cast(Panel, await self._call("open_panel", {"kind": kind, "params": params}, Panel))
 
@@ -1935,7 +2264,7 @@ class HostUi(HostObject):
         """Open or close the sidebar, and size it or bring a section into view.
 
         Args:
-            open: Whether the sidebar is open.
+            open: True to open the sidebar, false to close it.
             width: In pixels, 180 to 600.
             section: `links` or `sessions`.
         """
@@ -1945,7 +2274,7 @@ class HostUi(HostObject):
         """Preview a file of the project. (`preview` is the property.)
 
         Args:
-            path: The file to preview, by its path in the project.
+            path: The file to preview, relative to the project.
         """
         return cast(Preview, await self._call("open_preview", {"path": path}, Preview))
 
@@ -1958,7 +2287,7 @@ class HostUi(HostObject):
         """Select a message, text or file. The parts left out are cleared.
 
         Args:
-            selection: What is selected: a message, text or a file; the parts left out are cleared.
+            selection: What to select: a message, a piece of text or a file.
         """
         return cast(SelectionState, await self._call("select", {"selection": selection}, SelectionState))
 
@@ -1966,7 +2295,7 @@ class HostUi(HostObject):
         """Replace the draft.
 
         Args:
-            text: The draft to put in the composer.
+            text: The whole draft to write.
             attachments: Files to refer to: each becomes an `@path` the draft does not already have.
             mode: `chat`, `command` or `shell`; unchanged if left out.
         """
@@ -1995,7 +2324,7 @@ class HostUi(HostObject):
         """Show a dialog and wait for the person's answer. `spec` is `{title, body, buttons: [{id, label, primary}], input: {label, placeholder, value}}` — `buttons` defaults to one OK, `input` is optional. Answers `{button, value}`, or `None` when the dialog was dismissed, or replaced by another. (`dialog` is the property.)
 
         Args:
-            spec: The dialog to show: its title, body, buttons and input.
+            spec: What the dialog shows: `{title, body, buttons: [{id, label, primary}], input: {label, placeholder, value}}`.
         """
         return cast(JsonValue, await self._call("show_dialog", {"spec": spec}, JsonValue))
 
@@ -2003,7 +2332,7 @@ class HostUi(HostObject):
         """Scroll the transcript to a message, by its run; `bottom` for the newest.
 
         Args:
-            message_id: The message to scroll to, named by the run it belongs to; `bottom` for the newest.
+            message_id: The message to scroll to, by its run; `bottom` for the newest.
         """
         return cast(Scroll, await self._call("scroll_to", {"message_id": message_id}, Scroll))
 
@@ -2044,7 +2373,7 @@ class HostSessions(HostObject):
         """Show a session in the active window.
 
         Args:
-            session_id: The session to open, by its id.
+            session_id: The session to show.
         """
         return cast(SessionChange, await self._call("open", {"session_id": session_id}, SessionChange))
 
@@ -2052,7 +2381,7 @@ class HostSessions(HostObject):
         """Start a new session, in a folder or in this project. It moves no window unless `focus` is true: reach it with `host.sessions.chat(session_id)`. A `title` names it at once, kept as a service's chat title is, so no auto-name replaces it.
 
         Args:
-            project_dir: The folder the new session works in; this project when left out.
+            project_dir: The folder it works in; empty for this project.
             title: Its name in the session list.
             focus: Show it in the caller's window — a page's own, else the active one. False by default.
         """
@@ -2062,8 +2391,8 @@ class HostSessions(HostObject):
         """Make sure a session is live, without showing it.
 
         Args:
-            session_id: The session to make live, by its id.
-            project_dir: The folder the session works in; it must belong to that session.
+            session_id: The session to make live.
+            project_dir: The folder it works in; empty for this project.
         """
         return cast(SessionAttached, await self._call("attach", {"session_id": session_id, "project_dir": project_dir}, SessionAttached))
 
@@ -2071,7 +2400,7 @@ class HostSessions(HostObject):
         """Mark a chat seen, so its finished runs are no longer unread — for the person, in every window.
 
         Args:
-            session_id: The chat the person looked at, by its id.
+            session_id: The session to mark seen.
         """
         return cast(SessionStates, await self._call("mark_seen", {"session_id": session_id}, SessionStates))
 
@@ -2166,7 +2495,7 @@ class HostChat(HostObject):
         """Post a message in the chat, labelled as this extension. The agent sees it and answers in the chat as usual. In a session that is not on screen it starts a run, or is queued for the run going there (working or waiting on an approval) — then without attachments. In the session on screen a run waiting on an approval ends with it, which refuses the approval, so there it needs `chat.approvals` too.
 
         Args:
-            text: The message to post, labelled as this extension's.
+            text: The message to post.
             attachments: Path → content.
         """
         await self._call("post", {"text": text, "attachments": attachments}, NO_RESULT)
@@ -2175,7 +2504,7 @@ class HostChat(HostObject):
         """Post a message for the next turn, labelled as this extension.
 
         Args:
-            text: The message to queue for the next turn.
+            text: The message to post on the next turn.
         """
         await self._call("queue", {"text": text}, NO_RESULT)
 
@@ -2184,7 +2513,7 @@ class HostChat(HostObject):
 
         Args:
             view: A json-render spec: `{root, elements}`.
-            title: The view's title, as it is shown in the transcript.
+            title: The title above the block.
         """
         return cast(str, await self._call("append", {"view": view, "title": title}, str))
 
@@ -2192,9 +2521,9 @@ class HostChat(HostObject):
         """Replace a block this extension appended.
 
         Args:
-            view_id: The view to replace, by the id `append` returned.
-            view: The new json-render spec: `{root, elements}`.
-            title: The view's new title.
+            view_id: The block to replace, by the id `append` returned.
+            view: The json-render spec to show instead: `{root, elements}`.
+            title: The title above the block.
         """
         await self._call("replace", {"view_id": view_id, "view": view, "title": title}, NO_RESULT)
 
@@ -2202,7 +2531,7 @@ class HostChat(HostObject):
         """Search the transcript.
 
         Args:
-            query: The text to find in the transcript.
+            query: The text to look for.
             limit: At most this many; 50 by default.
         """
         return cast(list[JsonValue], await self._call("search", {"query": query, "limit": limit}, list[JsonValue]))
@@ -2211,7 +2540,7 @@ class HostChat(HostObject):
         """Search the transcripts of every session in the project.
 
         Args:
-            query: The text to find in every session's transcript.
+            query: The text to look for.
             limit: At most this many in total; 50 by default.
         """
         return cast(list[JsonValue], await self._call("search_all", {"query": query, "limit": limit}, list[JsonValue]))
@@ -2225,7 +2554,7 @@ class HostChat(HostObject):
         """Stop one sub-agent's run.
 
         Args:
-            run_id: The sub-agent's run to stop, by its id.
+            run_id: The sub-agent's run to stop.
         """
         await self._call("cancel_agent", {"run_id": run_id}, NO_RESULT)
 
@@ -2233,7 +2562,7 @@ class HostChat(HostObject):
         """Remove a run and everything after it.
 
         Args:
-            run_id: The run to remove, with every run after it.
+            run_id: The run to remove, with everything after it.
         """
         return cast(JsonValue, await self._call("truncate", {"run_id": run_id}, JsonValue))
 
@@ -2246,8 +2575,8 @@ class HostChat(HostObject):
         """Have the agent note what a turn taught it.
 
         Args:
-            user_msg: The turn's message, the one the person wrote.
-            assistant_msg: The turn's answer, the one the agent gave.
+            user_msg: What the person said.
+            assistant_msg: What the agent answered.
         """
         await self._call("extract_learnings", {"user_msg": user_msg, "assistant_msg": assistant_msg}, NO_RESULT)
 
@@ -2255,7 +2584,7 @@ class HostChat(HostObject):
         """Forget an interrupted run.
 
         Args:
-            message_id: The interrupted run to forget, named by the message that started it.
+            message_id: The interrupted run's message.
         """
         return cast(JsonValue, await self._call("discard_interrupted", {"message_id": message_id}, JsonValue))
 
@@ -2263,7 +2592,7 @@ class HostChat(HostObject):
         """Forget a message whose run never finished.
 
         Args:
-            message_id: The pending message to forget, by its id.
+            message_id: The message whose run never finished.
         """
         return cast(JsonValue, await self._call("discard_pending", {"message_id": message_id}, JsonValue))
 
@@ -2271,7 +2600,7 @@ class HostChat(HostObject):
         """Upload an attachment for a later `post`.
 
         Args:
-            filename: The file's name, made safe for the disk.
+            filename: The name to file the attachment under.
             content_base64: The file's bytes, base64-encoded.
         """
         return cast(JsonValue, await self._call("upload", {"filename": filename, "content_base64": content_base64}, JsonValue))
@@ -2301,7 +2630,7 @@ class HostPlan(HostObject):
         """Approve the plan.
 
         Args:
-            run_id: The run that submitted the plan.
+            run_id: The run whose plan it is.
         """
         return cast(PlanDecision, await self._call("approve", {"run_id": run_id}, PlanDecision))
 
@@ -2309,7 +2638,7 @@ class HostPlan(HostObject):
         """Send the plan back.
 
         Args:
-            run_id: The run that submitted the plan.
+            run_id: The run whose plan it is.
         """
         return cast(PlanDecision, await self._call("dismiss", {"run_id": run_id}, PlanDecision))
 
@@ -2441,7 +2770,7 @@ class HostAgents(HostObject):
         """Keep an agent made for one task, as `/agents promote` does.
 
         Args:
-            name: The agent to keep, by its name.
+            name: The agent to keep.
             target: `project` (the default): `.igni/agents/`, committed and the team's, as `--project`; or `personal`: `.igni/agents.local/`, kept out of git and yours only, as `--personal`.
         """
         return cast(PromoteResult, await self._call("promote_ephemeral", {"name": name, "target": target}, PromoteResult))
@@ -2450,7 +2779,7 @@ class HostAgents(HostObject):
         """Drop an agent made for one task.
 
         Args:
-            name: The agent to drop, by its name.
+            name: The agent to drop.
         """
         return cast(DiscardResult, await self._call("discard_ephemeral", {"name": name}, DiscardResult))
 
@@ -2479,8 +2808,8 @@ class HostWorkflows(HostObject):
         """Start a workflow.
 
         Args:
-            name: The workflow to start, by its name.
-            input: The workflow's input, a JSON object it reads as it defines.
+            name: The workflow's name.
+            input: What the workflow works on, as its own words.
         """
         return cast(WorkflowRun, await self._call("run", {"name": name, "input": input}, WorkflowRun))
 
@@ -2488,7 +2817,7 @@ class HostWorkflows(HostObject):
         """Stop a workflow run.
 
         Args:
-            workflow_run_id: The run to stop, by its id.
+            workflow_run_id: The run to stop.
         """
         return cast(bool, await self._call("cancel", {"workflow_run_id": workflow_run_id}, bool))
 
@@ -2522,7 +2851,7 @@ class HostScheduler(HostObject):
         """Run a scheduled task now.
 
         Args:
-            task_id: The scheduled task to run now, by its id.
+            task_id: The scheduled task to run.
         """
         return cast(str, await self._call("run_now", {"task_id": task_id}, str))
 
@@ -2530,7 +2859,7 @@ class HostScheduler(HostObject):
         """Cancel a scheduled task.
 
         Args:
-            task_id: The scheduled task to cancel, by its id.
+            task_id: The scheduled task to cancel.
         """
         await self._call("cancel", {"task_id": task_id}, NO_RESULT)
 
@@ -2559,7 +2888,7 @@ class HostProcesses(HostObject):
         """A shell's last lines.
 
         Args:
-            pid: The shell to read the last lines of, by its process id.
+            pid: The shell to read.
             lines: 200 by default.
         """
         return cast(ProcessTail, await self._call("tail", {"pid": pid, "lines": lines}, ProcessTail))
@@ -2568,7 +2897,7 @@ class HostProcesses(HostObject):
         """Stop a shell.
 
         Args:
-            pid: The shell to stop, by its process id.
+            pid: The shell to stop.
         """
         return cast(ProcessStop, await self._call("stop", {"pid": pid}, ProcessStop))
 
@@ -2576,7 +2905,7 @@ class HostProcesses(HostObject):
         """Run a command in the project and wait for it.
 
         Args:
-            command: The command line to run in the project.
+            command: The command line to run, in the project.
         """
         return cast(ShellResult, await self._call("run", {"command": command}, ShellResult))
 
@@ -2609,7 +2938,7 @@ class HostWorkspace(HostObject):
         """Read a file in the project.
 
         Args:
-            path: The file to read, by its path in the project.
+            path: The file to read, relative to the project.
         """
         return cast(JsonValue, await self._call("read", {"path": path}, JsonValue))
 
@@ -2617,7 +2946,7 @@ class HostWorkspace(HostObject):
         """Read a file in the project as bytes: base64-encoded, with its media type.
 
         Args:
-            path: The file to read, by its path in the project.
+            path: The file to read, relative to the project.
         """
         return cast(FileBytes, await self._call("read_bytes", {"path": path}, FileBytes))
 
@@ -2625,7 +2954,7 @@ class HostWorkspace(HostObject):
         """List a directory in the project.
 
         Args:
-            dir: The directory to list, by its path in the project; the project itself when left out.
+            dir: The directory to list, relative to the project.
         """
         return cast(JsonValue, await self._call("list", {"dir": dir}, JsonValue))
 
@@ -2633,7 +2962,7 @@ class HostWorkspace(HostObject):
         """Complete a path, as `@` does.
 
         Args:
-            prefix: The path typed so far after `@`.
+            prefix: What the person has typed so far, as `@` sees it.
         """
         return cast(JsonValue, await self._call("complete", {"prefix": prefix}, JsonValue))
 
@@ -2641,7 +2970,7 @@ class HostWorkspace(HostObject):
         """Search the code.
 
         Args:
-            query: The text to search the code for.
+            query: The text to look for.
         """
         return cast(JsonValue, await self._call("search", {"query": query}, JsonValue))
 
@@ -2710,7 +3039,7 @@ class HostMcp(HostObject):
         """Connect a server.
 
         Args:
-            name: The server to connect, by its name in the MCP configuration.
+            name: The server to connect.
         """
         await self._call("connect", {"name": name}, NO_RESULT)
 
@@ -2718,7 +3047,7 @@ class HostMcp(HostObject):
         """Disconnect a server.
 
         Args:
-            name: The server to disconnect, by its name in the MCP configuration.
+            name: The server to disconnect.
         """
         await self._call("disconnect", {"name": name}, NO_RESULT)
 
@@ -2731,9 +3060,9 @@ class HostMcp(HostObject):
         """Offer or withhold one tool.
 
         Args:
-            server: The server the tool belongs to, by its name.
-            tool: The tool to offer or withhold, by its name.
-            on: Whether the tool is offered.
+            server: The server the tool belongs to.
+            tool: The tool's name.
+            on: True to offer the tool, false to withhold it.
         """
         return cast(McpToolToggle, await self._call("set_tool_enabled", {"server": server, "tool": tool, "on": on}, McpToolToggle))
 
@@ -2764,7 +3093,7 @@ class HostPlugins(HostObject):
         """What a plugin carries.
 
         Args:
-            name: The installed plugin to describe, by its name.
+            name: The plugin to read.
         """
         return cast(PluginContents, await self._call("contents", {"name": name}, PluginContents))
 
@@ -2772,9 +3101,9 @@ class HostPlugins(HostObject):
         """What a plugin would install.
 
         Args:
-            source: The plugin's git URL, optionally followed by a subfolder.
-            branch: The branch, tag or commit to read; the default branch when left out.
-            subdir: The plugin's folder inside the repository, which wins over one in `source`.
+            source: Where the plugin is fetched from: a git URL, followed by `[<subdirectory>]` when the plugin lives in a subdirectory of that repository.
+            branch: The branch to read; empty for the repository's default branch.
+            subdir: The folder inside the repository that holds the plugin; empty for its root.
         """
         return cast(PluginContents, await self._call("preview", {"source": source, "branch": branch, "subdir": subdir}, PluginContents))
 
@@ -2782,8 +3111,8 @@ class HostPlugins(HostObject):
         """Install a plugin.
 
         Args:
-            ref: The plugin to install: a git URL or `@<marketplace>/<plugin>`.
-            install_ref: The branch, tag or commit to check out; the marketplace's, or the default branch, when left out.
+            ref: A git URL, or `@<marketplace>/<plugin>`.
+            install_ref: The branch, tag or commit to check out; when absent, the marketplace's choice or the default branch.
         """
         await self._call("install", {"ref": ref, "install_ref": install_ref}, NO_RESULT)
 
@@ -2791,8 +3120,8 @@ class HostPlugins(HostObject):
         """Update a plugin.
 
         Args:
-            name: The installed plugin to move, by its name.
-            install_ref: The branch, tag or commit to move to; the remote's default branch when left out.
+            name: The plugin to update.
+            install_ref: The branch, tag or commit to move to; when absent, the plugin's own branch.
         """
         await self._call("update", {"name": name, "install_ref": install_ref}, NO_RESULT)
 
@@ -2800,7 +3129,7 @@ class HostPlugins(HostObject):
         """Remove a plugin.
 
         Args:
-            name: The installed plugin to remove, by its name.
+            name: The plugin to remove.
         """
         await self._call("remove", {"name": name}, NO_RESULT)
 
@@ -2808,8 +3137,8 @@ class HostPlugins(HostObject):
         """Enable or disable a plugin.
 
         Args:
-            name: The installed plugin to switch on or off, by its name.
-            on: Whether the plugin is enabled.
+            name: The plugin to turn on or off.
+            on: True to enable the plugin, false to disable it.
         """
         await self._call("set_enabled", {"name": name, "on": on}, NO_RESULT)
 
@@ -2825,7 +3154,7 @@ class HostPlugins(HostObject):
         """Remove a marketplace.
 
         Args:
-            name: The marketplace to forget, by its name.
+            name: The marketplace to remove.
         """
         await self._call("remove_marketplace", {"name": name}, NO_RESULT)
 
@@ -2833,7 +3162,7 @@ class HostPlugins(HostObject):
         """Refresh marketplaces.
 
         Args:
-            name: The marketplace to fetch again; every one of them when left out.
+            name: The marketplace to refresh; empty for all of them.
         """
         await self._call("refresh_marketplaces", {"name": name}, NO_RESULT)
 
@@ -2862,7 +3191,7 @@ class HostExtensions(HostObject):
         """Change this extension's own settings.
 
         Args:
-            values: The settings to change, as key to value.
+            values: The settings to change, by name; a setting left out keeps its value.
         """
         return cast(SettingsChange, await self._call("set_settings", {"values": values}, SettingsChange))
 
@@ -2922,9 +3251,9 @@ class HostPermissions(HostObject):
         """Would this tool call be allowed, asked or denied? One of `allow`, `ask` or `deny`.
 
         Args:
-            tool_name: The tool the call would use, by its name.
-            func_name: The function of that tool the call would reach.
-            tool_args: The call's arguments, which argument rules match against.
+            tool_name: The tool the call would make.
+            func_name: The function the call would make, when it is not a tool.
+            tool_args: The arguments the call would carry.
         """
         return cast(str, await self._call("check", {"tool_name": tool_name, "func_name": func_name, "tool_args": tool_args}, str))
 
@@ -2932,7 +3261,7 @@ class HostPermissions(HostObject):
         """Save a permission rule.
 
         Args:
-            rule: The rule to save: `Bash(git status)`, a tool name.
+            rule: What the rule matches, as the rules are written.
             level: `allow`, `ask` or `deny`.
         """
         await self._call("save_rule", {"rule": rule, "level": level}, NO_RESULT)
@@ -3014,7 +3343,7 @@ class HostNotifications(HostObject):
         """Tell the person at this machine something. It never leaves the machine.
 
         Args:
-            notification: What to tell the person at this machine.
+            notification: The notification to show.
         """
         await self._call("notify", {"notification": notification}, NO_RESULT)
 
@@ -3022,8 +3351,8 @@ class HostNotifications(HostObject):
         """Mark notifications read: these ids, one source, or all of them.
 
         Args:
-            ids: The notifications to mark read, by their ids.
-            source: The source whose notifications to mark read; every one of them when left out.
+            ids: The notifications to mark read; empty with a source marks that source's, empty with neither marks all of them.
+            source: The extension whose notifications to mark read.
         """
         return cast(NotificationCounts, await self._call("mark_read", {"ids": ids, "source": source}, NotificationCounts))
 
@@ -3060,7 +3389,7 @@ class HostSelf(HostObject):
         """Say this extension is working inside igni's process, so the process is not suspended under it (in the cloud, its VM). A lease for `reason`: it expires after `ttl_seconds` (default and at most 600) unless renewed by calling again with the same reason, so an extension that stops answering cannot keep igni awake. Shown in `app.activity`'s `busy`.
 
         Args:
-            reason: Why the extension is working inside igni's process.
+            reason: What this extension is busy with, in its own words; a second lease for the same reason renews the first.
             ttl_seconds: Default and at most 600.
         """
         return cast(BusyLease, await self._call("busy", {"reason": reason, "ttl_seconds": ttl_seconds}, BusyLease))
@@ -3069,7 +3398,7 @@ class HostSelf(HostObject):
         """Let go of the lease `busy` took for `reason`. Nothing happens if there is none.
 
         Args:
-            reason: The reason the lease was taken for.
+            reason: The lease to let go of.
         """
         await self._call("done", {"reason": reason}, NO_RESULT)
 
@@ -3145,7 +3474,7 @@ class Host(HostObject):
 
         Args:
             context: Named text fields.
-            questions: The questions to ask, each with its own text and answer type.
+            questions: The questions to answer: 1–16 `DecisionQuestion`s.
         """
         return cast(Decision, await self._call("decide", {"context": context, "questions": questions}, Decision))
 
@@ -3153,8 +3482,8 @@ class Host(HostObject):
         """`decide` for up to 16 contexts at once, sharing forward passes. One decision per context, in order.
 
         Args:
-            contexts: The contexts to ask about, one decision each, in order.
-            questions: The questions to ask of every context.
+            contexts: The contexts to answer in: at most 16, each a set of named text fields.
+            questions: The questions to answer about every context: 1–16 `DecisionQuestion`s.
         """
         return cast(list[Decision], await self._call("decide_batch", {"contexts": contexts, "questions": questions}, list[Decision]))
 

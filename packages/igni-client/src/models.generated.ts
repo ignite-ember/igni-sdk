@@ -82,8 +82,14 @@ export type PlanDecision = "approved" | "dismissed";
  */
 export type RpcErrorCode = "unknown_method" | "invalid" | "forbidden" | "not_found" | "refused" | "unavailable" | "cancelled" | "failed";
 
+/** Where one run of a scheduled task stands. */
+export type RunOutcome = "running" | "succeeded" | "failed" | "waiting" | "gave_up";
+
 /** How the person feels about igni or its last answer, as Laya read their message. */
 export type SentimentKind = "positive" | "negative";
+
+/** The permission mode a scheduled task's run sessions start in. */
+export type TaskRunMode = "default" | "bypassPermissions" | "dontAsk";
 
 /**
  * Lifecycle of one scheduled task.
@@ -2377,6 +2383,46 @@ export interface SavePermissionRuleArgs {
   rule: string;
 }
 
+/** One firing of a scheduled task, its session, and how it ended. */
+export interface ScheduledRun {
+  /** True when the organisation's policy made the run stricter than its task asked. */
+  clamped?: boolean;
+  /** Why it failed or gave up, or its answer's opening; for the person. */
+  detail?: string;
+  /** How long the run took, in seconds; so far, while it has not ended. */
+  duration_seconds: number;
+  /** The permission mode the run's session actually ran in. */
+  effective_mode?: string;
+  /** When the run ended, as a UTC instant; null until it has. */
+  ended_at?: string | null;
+  /** When the run started, as a UTC instant. */
+  fired_at: string;
+  /** While waiting on an approval: when the run gives up, as a UTC instant. */
+  give_up_at?: string | null;
+  /** Tokens sent to the model over the run. */
+  input_tokens?: number;
+  /** The run mode the task asked for when it fired. */
+  mode?: TaskRunMode;
+  /** The `id` of the occurrence that fired. */
+  occurrence_id: string;
+  /** Where the run stands. */
+  outcome?: RunOutcome;
+  /** Tokens the model produced over the run. */
+  output_tokens?: number;
+  /** The run's id. */
+  run_id: string;
+  /** True once the run's session was deleted to keep the task's last runs only. */
+  session_deleted?: boolean;
+  /** The session the run ran in; open it to watch the run. */
+  session_id: string;
+  /** The task the run belongs to: its `series_id`, shared by every occurrence. */
+  task_id: string;
+  /** The run session's title. */
+  title?: string;
+  /** Every token the run spent: `input_tokens` plus `output_tokens`. */
+  tokens: number;
+}
+
 /**
  * A prompt scheduled to run at a later time, once or repeatedly.
  *
@@ -2388,18 +2434,26 @@ export interface ScheduledTask {
   created_at?: string;
   /** What the task does: the prompt igni runs when it is due. */
   description: string;
+  /** When the task is due, as a UTC instant: `scheduled_at` read in `time_zone`. */
+  due_at?: string | null;
   /** Error message when the run failed. Empty otherwise. */
   error?: string;
   /** Short identifier of the task (8 hex characters). */
   id: string;
+  /** How the task's runs treat approvals: `default` (Ask: pause and ask), `bypassPermissions` (Auto: run without asking), `dontAsk` (Strict: refuse what is not allowed). */
+  permission_mode?: TaskRunMode;
   /** Repeat pattern in the form `every N <minutes|hours|days|weeks>` (e.g. `every 1 days`, `every 7 days`). Empty for a one-time task. */
   recurrence?: string;
   /** Output of the run once it completed. Empty until then. */
   result?: string;
-  /** When the task is due to run, in the machine's local time. */
+  /** When the task is due to run, as a wall-clock time in its `time_zone`. */
   scheduled_at: string;
+  /** The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`. */
+  series_id?: string;
   /** Where the task is in its lifecycle. */
   status?: TaskStatus;
+  /** The IANA time zone `scheduled_at` is read in, e.g. `Europe/Amsterdam`; empty means the machine's own zone. */
+  time_zone?: string;
 }
 
 /** Arguments naming a scheduled task. */
@@ -2426,8 +2480,14 @@ export interface ScheduledTasksArgs {
 export interface SchedulerCompletedPayload {
   /** What the task does, as it was scheduled. */
   description: string;
+  /** How the run ended: `succeeded`, `failed` or `gave_up`. Empty from an older igni. */
+  outcome?: string;
   /** The task's outcome, as text. */
   result: string;
+  /** The run's id, as `get_scheduled_task_runs` lists it. */
+  run_id?: string;
+  /** The session the run ran in; open it to see the run. Empty when the run had no session of its own. */
+  session_id?: string;
   /** The scheduled task's id. */
   task_id: string;
 }
@@ -2460,6 +2520,12 @@ export interface SchedulerEvent {
 export interface SchedulerStartedPayload {
   /** What the task does, as it was scheduled. */
   description: string;
+  /** When the run fired, as an ISO-8601 UTC instant. */
+  fired_at?: string;
+  /** The run's id, as `get_scheduled_task_runs` lists it. */
+  run_id?: string;
+  /** The session the run runs in; open it to watch the run. Empty when the run has no session of its own. */
+  session_id?: string;
   /** The scheduled task's id. */
   task_id: string;
 }
@@ -2651,6 +2717,10 @@ export interface SessionListEntry {
   name?: string;
   /** How many runs the session holds. */
   run_count?: number;
+  /** When the scheduled run fired, as an ISO-8601 UTC instant; empty otherwise. */
+  scheduled_fired_at?: string;
+  /** Set when the session is a run of a scheduled task: the task's `series_id`. Group such sessions under their task. Empty for a chat the person started. */
+  scheduled_task_id?: string;
   /** The session's id. */
   session_id?: string;
   /** A short summary of the conversation; empty when there is none. */
@@ -3079,6 +3149,28 @@ export interface TeamTurn {
 }
 
 /**
+ * Channel `terminal_exited`. A terminal's shell ended; sent once, only to the
+ * window that opened it.
+ */
+export interface TerminalExitedPayload {
+  /** The shell's exit code; negative when a signal ended it, `null` when unknown. */
+  exit_code: number | null;
+  /** The terminal whose shell ended. */
+  terminal_id: string;
+}
+
+/**
+ * Channel `terminal_output`. What a terminal's shell printed, sent only to the
+ * window that opened it.
+ */
+export interface TerminalOutputPayload {
+  /** The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push. */
+  data: string;
+  /** The terminal that printed it. */
+  terminal_id: string;
+}
+
+/**
  * The model's reasoning ("thinking") for part of a run.
  *
  * Comes either from the model's separate reasoning output or from an
@@ -3093,6 +3185,18 @@ export interface ThinkingTurn {
   role?: "thinking";
   /** Id of the agent run this turn belongs to. Pass it to `truncate_history` to edit or delete from this point. */
   run_id?: string;
+}
+
+/** Arguments naming the person's time zone. */
+export interface TimeZoneArgs {
+  /** An IANA zone name, e.g. `Europe/Amsterdam` (`Intl.DateTimeFormat().resolvedOptions().timeZone`). */
+  time_zone: string;
+}
+
+/** The zone new scheduled tasks are read in from now on. */
+export interface TimeZoneResult {
+  /** The zone, as recorded. */
+  time_zone: string;
 }
 
 /** A transient message on screen. */
@@ -3609,8 +3713,12 @@ export interface VisualizationVerdictResult {
 export interface VmCredentialState {
   /** What went wrong; empty when nothing did. */
   message?: string;
+  /** Scheduled tasks are pending in this VM: while it needs a sign-in, the platform may sign it in with the connected person's own session for them. */
+  scheduled?: boolean;
   /** `ready`: the VM holds a credential and a token from it. `needs_sign_in`: the person must sign in through the gateway again. `needs_reissue`: an app VM's credential is gone and an organisation admin must re-issue it. `unreachable`: igni server could not be reached; the last token holds until it expires. */
   state: "ready" | "needs_sign_in" | "needs_reissue" | "unreachable";
+  /** How many due scheduled runs wait for the VM to be signed in. */
+  waiting?: number;
 }
 
 /**
@@ -3723,7 +3831,7 @@ export interface WorkflowCancelResponse {
 export interface WorkflowEventRecord {
   /** Name of the workflow. */
   name: string;
-  /** Event details; keys depend on `type`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`. */
+  /** Event details; keys depend on `type`. `agent_started` carries `prompt_preview`, the call's prompt cut at 240 characters. `agent_completed` carries `status` (`completed`, `failed` or `timeout`) and `duration_ms`; a completed call adds `result` (its answer as text, JSON for a non-string answer, cut at 240 characters), `result_length` (the whole text's length) and `result_truncated`; a failed or timed-out call adds `error`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`. */
   payload: Record<string, JsonValue>;
   /** Order of the event within its run, from `0`. `-1` for the final event igni adds itself when the workflow process exits without reporting an end. */
   seq: number;
@@ -4059,6 +4167,26 @@ export interface SessionStatesChangedPush extends Omit<PushNotification, "channe
 }
 
 /**
+ * A terminal's shell ended; sent once, only to the window that opened it.
+ *
+ * On the wire: `push_notification` on the channel `terminal_exited`.
+ */
+export interface TerminalExitedPush extends Omit<PushNotification, "channel" | "payload"> {
+  channel: "terminal_exited";
+  payload: TerminalExitedPayload;
+}
+
+/**
+ * What a terminal's shell printed; sent only to the window that opened it.
+ *
+ * On the wire: `push_notification` on the channel `terminal_output`.
+ */
+export interface TerminalOutputPush extends Omit<PushNotification, "channel" | "payload"> {
+  channel: "terminal_output";
+  payload: TerminalOutputPayload;
+}
+
+/**
  * The agent's to-do list, whole, after it changed.
  *
  * On the wire: `push_notification` on the channel `todos_updated`.
@@ -4220,6 +4348,8 @@ export const PUSH_CHANNELS: ReadonlySet<string> = new Set([
   "scheduler_started",
   "session_named",
   "session_states_changed",
+  "terminal_exited",
+  "terminal_output",
   "todos_updated",
   "user_sentiment",
   "visualization_action_dispatched",
