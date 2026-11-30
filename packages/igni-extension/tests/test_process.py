@@ -126,9 +126,17 @@ class Serving:
         monkeypatch.setattr(self.ext.mcp, "run_stdio_async", run_stdio_async)
         monkeypatch.setattr(self.ext.process, "_close", closing)
 
-    async def serve_until_released(self) -> None:
+    async def serve_until_released(self, started: threading.Event | None = None) -> None:
+        """Serve until the server is released, then wait for the process to stop."""
         task = asyncio.create_task(self.ext.process._run_stdio())
-        await asyncio.sleep(0.05)
+        if started is None:
+            await asyncio.sleep(0.05)
+        else:
+            # The server is released only once the background work has begun,
+            # so a test whose work runs in a worker thread does not depend on
+            # how quickly that thread starts.
+            began = await asyncio.to_thread(started.wait, 5)
+            assert began, "the background work never started"
         self.release.set()
         await asyncio.wait_for(task, 5)
 
@@ -162,19 +170,20 @@ async def test_every_on_start_function_runs_beside_the_server_and_is_cancelled_a
 async def test_a_plain_function_runs_off_the_loop(monkeypatch: pytest.MonkeyPatch) -> None:
     serving = Serving(monkeypatch)
     ran_in: list[int] = []
-    done = threading.Event()
+    started = threading.Event()
 
     def sync_work() -> None:
         ran_in.append(threading.get_ident())
-        done.set()
+        started.set()
 
     serving.ext.on_start(sync_work)
-    await serving.serve_until_released()
+    await serving.serve_until_released(started)
 
-    # The plain function runs in a worker thread, and a loaded machine may
-    # start that thread a moment after the server was released. The test
-    # waits for the work rather than assuming it had already run.
-    assert await asyncio.to_thread(done.wait, 5)
+    # The plain function runs in a worker thread, and the server is released
+    # only once it has started: work that has not begun is dropped when the
+    # process stops, so a test that released the server on a timer would say
+    # nothing about the thread the work runs in.
+    assert started.is_set()
     assert ran_in != [threading.get_ident()]
 
 
