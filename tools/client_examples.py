@@ -361,6 +361,15 @@ for task in await session.scheduler.list(include_done=False):
     info = await session.scheduler.cancel(task.id)
     print(info.text)
 """,
+    "get_scheduled_task_runs": """
+for task in await session.scheduler.list(include_done=False):
+    for run in await session.scheduler.runs(task.id):
+        print(run.fired_at, run.outcome, run.detail)
+""",
+    "set_time_zone": """
+zone = await igni.scheduler.set_time_zone("Europe/Amsterdam")
+print(zone.time_zone)
+""",
     "run_workflow": """
 async with session.workflows.run("nightly", args={"branch": "main"}) as run:
     async for event in run:
@@ -772,6 +781,17 @@ for (const task of await session.scheduler.list(false)) {
   const info = await session.scheduler.cancel(task.id);
   console.log(info.text);
 }
+""",
+    "get_scheduled_task_runs": """
+for (const task of await session.scheduler.list(false)) {
+  for (const run of await session.scheduler.runs(task.id)) {
+    console.log(run.fired_at, run.outcome, run.detail);
+  }
+}
+""",
+    "set_time_zone": """
+const zone = await igni.scheduler.set_time_zone("Europe/Amsterdam");
+console.log(zone.time_zone);
 """,
     "run_workflow": """
 const run = session.workflows.run("nightly", { branch: "main" });

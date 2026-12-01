@@ -92,6 +92,8 @@ do not know.
 | `last_message_at` | `int` | `0` | When a message last went into this session or a reply came out, in Unix milliseconds; `0` when igni has not recorded one. The list is newest first by it, or by `updated_at` for a session without one. |
 | `name` | `str` | `''` | The session's name; empty when it has none. |
 | `run_count` | `int` | `0` | How many runs the session holds. |
+| `scheduled_fired_at` | `str` | `''` | When the scheduled run fired, as an ISO-8601 UTC instant; empty otherwise. |
+| `scheduled_task_id` | `str` | `''` | Set when the session is a run of a scheduled task: the task's `series_id`. Group such sessions under their task. Empty for a chat the person started. |
 | `session_id` | `str` | `''` | The session's id. |
 | `summary` | `str` | `''` | A short summary of the conversation; empty when there is none. |
 | `unread` | `bool` | `False` | True when a run in this session finished after the person last looked at it (`mark_session_seen`). |
@@ -1006,6 +1008,33 @@ empty, e.g. `command` on an HTTP hook or `url` on a command hook.
 
 ## Scheduled tasks
 
+### ScheduledRun
+
+One firing of a scheduled task, its session, and how it ended.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `clamped` | `bool` | `False` | True when the organisation's policy made the run stricter than its task asked. |
+| `detail` | `str` | `''` | Why it failed or gave up, or its answer's opening; for the person. |
+| `duration_seconds` | `float` | required | How long the run took, in seconds; so far, while it has not ended. |
+| `effective_mode` | `str` | `''` | The permission mode the run's session actually ran in. |
+| `ended_at` | `datetime \| None` | `None` | When the run ended, as a UTC instant; null until it has. |
+| `fired_at` | `datetime` | required | When the run started, as a UTC instant. |
+| `give_up_at` | `datetime \| None` | `None` | While waiting on an approval: when the run gives up, as a UTC instant. |
+| `input_tokens` | `int` | `0` | Tokens sent to the model over the run. |
+| `mode` | [`TaskRunMode`](/docs/sdk/igni-client/models-reference#taskrunmode) | `'default'` | The run mode the task asked for when it fired. |
+| `occurrence_id` | `str` | required | The `id` of the occurrence that fired. |
+| `outcome` | [`RunOutcome`](/docs/sdk/igni-client/models-reference#runoutcome) | `'running'` | Where the run stands. |
+| `output_tokens` | `int` | `0` | Tokens the model produced over the run. |
+| `run_id` | `str` | required | The run's id. |
+| `session_deleted` | `bool` | `False` | True once the run's session was deleted to keep the task's last runs only. |
+| `session_id` | `str` | required | The session the run ran in; open it to watch the run. |
+| `task_id` | `str` | required | The task the run belongs to: its `series_id`, shared by every occurrence. |
+| `title` | `str` | `''` | The run session's title. |
+| `tokens` | `int` | required | Every token the run spent: `input_tokens` plus `output_tokens`. |
+
+**Returned by** [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs).
+
 ### ScheduledTask
 
 A prompt scheduled to run at a later time, once or repeatedly.
@@ -1017,12 +1046,16 @@ as a new task.
 |---|---|---|---|
 | `created_at` | `datetime \| None` | `None` | When the task was scheduled, in the machine's local time. |
 | `description` | `str` | required | What the task does: the prompt igni runs when it is due. |
+| `due_at` | `datetime \| None` | `None` | When the task is due, as a UTC instant: `scheduled_at` read in `time_zone`. |
 | `error` | `str` | `''` | Error message when the run failed. Empty otherwise. |
 | `id` | `str` | required | Short identifier of the task (8 hex characters). |
+| `permission_mode` | [`TaskRunMode`](/docs/sdk/igni-client/models-reference#taskrunmode) | `'default'` | How the task's runs treat approvals: `default` (Ask: pause and ask), `bypassPermissions` (Auto: run without asking), `dontAsk` (Strict: refuse what is not allowed). |
 | `recurrence` | `str` | `''` | Repeat pattern in the form `every N <minutes\|hours\|days\|weeks>` (e.g. `every 1 days`, `every 7 days`). Empty for a one-time task. |
 | `result` | `str` | `''` | Output of the run once it completed. Empty until then. |
-| `scheduled_at` | `datetime` | required | When the task is due to run, in the machine's local time. |
+| `scheduled_at` | `datetime` | required | When the task is due to run, as a wall-clock time in its `time_zone`. |
+| `series_id` | `str` | `''` | The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`. |
 | `status` | [`TaskStatus`](/docs/sdk/igni-client/models-reference#taskstatus) | `'pending'` | Where the task is in its lifecycle. |
+| `time_zone` | `str` | `''` | The IANA time zone `scheduled_at` is read in, e.g. `Europe/Amsterdam`; empty means the machine's own zone. |
 
 **Returned by** [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list).
 
@@ -1036,6 +1069,16 @@ The answer of a scheduled task run, and the run's id.
 | `run_id` | `str` | required | The run's id: the one asked for, or the one made. |
 
 **Returned by** [`session.scheduler.execute()`](/docs/sdk/igni-client/scheduler#session-scheduler-execute).
+
+### TimeZoneResult
+
+The zone new scheduled tasks are read in from now on.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `time_zone` | `str` | required | The zone, as recorded. |
+
+**Returned by** [`igni.scheduler.set_time_zone()`](/docs/sdk/igni-client/scheduler#igni-scheduler-set-time-zone).
 
 ## Workflows
 
@@ -2112,7 +2155,10 @@ Channel `scheduler_completed`. A scheduled task has finished.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `description` | `str` | required | What the task does, as it was scheduled. |
+| `outcome` | `str` | `''` | How the run ended: `succeeded`, `failed` or `gave_up`. Empty from an older igni. |
 | `result` | `str` | required | The task's outcome, as text. |
+| `run_id` | `str` | `''` | The run's id, as `get_scheduled_task_runs` lists it. |
+| `session_id` | `str` | `''` | The session the run ran in; open it to see the run. Empty when the run had no session of its own. |
 | `task_id` | `str` | required | The scheduled task's id. |
 
 ### SchedulerStartedPayload
@@ -2122,6 +2168,9 @@ Channel `scheduler_started`. A scheduled task has started running.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `description` | `str` | required | What the task does, as it was scheduled. |
+| `fired_at` | `str` | `''` | When the run fired, as an ISO-8601 UTC instant. |
+| `run_id` | `str` | `''` | The run's id, as `get_scheduled_task_runs` lists it. |
+| `session_id` | `str` | `''` | The session the run runs in; open it to watch the run. Empty when the run has no session of its own. |
 | `task_id` | `str` | required | The scheduled task's id. |
 
 ### SentimentAspect
@@ -2197,6 +2246,26 @@ A task in a team's task list changed status.
 | `card_id` | `str \| None` | `None` | Identifier of the team-progress card this event belongs to. All events of one spawn share it. Null when the event is not tied to a card. |
 | `status` | `str` | `''` | New task status, such as `running`, `completed` or `failed`. Empty when unknown. |
 | `type` | `Literal['task_updated']` | `'task_updated'` | always `'task_updated'`. Always `task_updated`: what kind of message this is. |
+
+### TerminalExitedPayload
+
+Channel `terminal_exited`. A terminal's shell ended; sent once, only to the
+window that opened it.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `exit_code` | `int \| None` | required | The shell's exit code; negative when a signal ended it, `null` when unknown. |
+| `terminal_id` | `str` | required | The terminal whose shell ended. |
+
+### TerminalOutputPayload
+
+Channel `terminal_output`. What a terminal's shell printed, sent only to the
+window that opened it.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `data` | `str` | required | The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push. |
+| `terminal_id` | `str` | required | The terminal that printed it. |
 
 ### TodosUpdatedEventPayload
 
@@ -2285,7 +2354,9 @@ The state of a cloud VM's own credential after it signed in.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `message` | `str` | `''` | What went wrong; empty when nothing did. |
+| `scheduled` | `bool` | `False` | Scheduled tasks are pending in this VM: while it needs a sign-in, the platform may sign it in with the connected person's own session for them. |
 | `state` | `Literal['ready', 'needs_sign_in', 'needs_reissue', 'unreachable']` | required | `ready`: the VM holds a credential and a token from it. `needs_sign_in`: the person must sign in through the gateway again. `needs_reissue`: an app VM's credential is gone and an organisation admin must re-issue it. `unreachable`: igni server could not be reached; the last token holds until it expires. |
+| `waiting` | `int` | `0` | How many due scheduled runs wait for the VM to be signed in. |
 
 ### WindowChange
 
@@ -2310,7 +2381,7 @@ One progress event from a running workflow, as pushed on the
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `name` | `str` | required | Name of the workflow. |
-| `payload` | `dict[str, JsonValue]` | required | Event details; keys depend on `type`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`. |
+| `payload` | `dict[str, JsonValue]` | required | Event details; keys depend on `type`. `agent_started` carries `prompt_preview`, the call's prompt cut at 240 characters. `agent_completed` carries `status` (`completed`, `failed` or `timeout`) and `duration_ms`; a completed call adds `result` (its answer as text, JSON for a non-string answer, cut at 240 characters), `result_length` (the whole text's length) and `result_truncated`; a failed or timed-out call adds `error`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`. |
 | `seq` | `int` | required | Order of the event within its run, from `0`. `-1` for the final event igni adds itself when the workflow process exits without reporting an end. |
 | `ts` | `int` | required | When the event happened, in Unix epoch milliseconds. |
 | `type` | `str` | required | Event kind, e.g. `workflow_meta`, `phase_*`, `agent_*`, `parallel_*`, `pipeline_*`, `log`, and the final `workflow_completed` or `workflow_failed`. |
@@ -2466,6 +2537,14 @@ One of `'unknown_method'`, `'invalid'`, `'forbidden'`, `'not_found'`, `'refused'
 
 **Part of** [`RpcResponse`](/docs/sdk/igni-client/events-reference#rpcresponse).
 
+### RunOutcome
+
+Where one run of a scheduled task stands.
+
+One of `'running'`, `'succeeded'`, `'failed'`, `'waiting'`, `'gave_up'`.
+
+**Part of** [`ScheduledRun`](/docs/sdk/igni-client/models-reference#scheduledrun).
+
 ### SentimentKind
 
 How the person feels about igni or its last answer, as Laya read their message.
@@ -2473,6 +2552,14 @@ How the person feels about igni or its last answer, as Laya read their message.
 One of `'positive'`, `'negative'`.
 
 **Part of** [`UserSentimentPayload`](/docs/sdk/igni-client/models-reference#usersentimentpayload).
+
+### TaskRunMode
+
+The permission mode a scheduled task's run sessions start in.
+
+One of `'default'`, `'bypassPermissions'`, `'dontAsk'`.
+
+**Part of** [`ScheduledRun`](/docs/sdk/igni-client/models-reference#scheduledrun), [`ScheduledTask`](/docs/sdk/igni-client/models-reference#scheduledtask).
 
 ### TaskStatus
 
@@ -2526,7 +2613,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `RefreshMarketplacesArgs` | [`igni.marketplaces.refresh()`](/docs/sdk/igni-client/plugins#igni-marketplaces-refresh) |
 | `RunShellArgs` | [`session.run_shell()`](/docs/sdk/igni-client/shell-and-processes#session-run-shell) |
 | `SavePermissionRuleArgs` | [`session.permissions.save_rule()`](/docs/sdk/igni-client/permissions#session-permissions-save-rule) |
-| `ScheduledTaskArgs` | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel) |
+| `ScheduledTaskArgs` | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel), [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs) |
 | `ScheduledTasksArgs` | [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list) |
 | `SearchAllChatsArgs` | [`session.history.search_all()`](/docs/sdk/igni-client/history-and-context#session-history-search-all) |
 | `SearchChatArgs` | [`session.history.search()`](/docs/sdk/igni-client/history-and-context#session-history-search) |
@@ -2535,6 +2622,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `SetExtensionSettingsArgs` | [`igni.extensions.set_settings()`](/docs/sdk/igni-client/extensions#igni-extensions-set-settings) |
 | `SetServerArgs` | [`igni.auth.set_server()`](/docs/sdk/igni-client/sign-in-and-server#igni-auth-set-server) |
 | `SwitchModelArgs` | [`session.models.switch()`](/docs/sdk/igni-client/models#session-models-switch) |
+| `TimeZoneArgs` | [`igni.scheduler.set_time_zone()`](/docs/sdk/igni-client/scheduler#igni-scheduler-set-time-zone) |
 | `TruncateHistoryArgs` | [`session.history.truncate()`](/docs/sdk/igni-client/history-and-context#session-history-truncate) |
 | `TrustDecisionArgs` | [`session.workspace.set_trust()`](/docs/sdk/igni-client/workspace#session-workspace-set-trust) |
 | `UpdatePluginArgs` | [`session.plugins.update()`](/docs/sdk/igni-client/plugins#session-plugins-update) |

@@ -69,6 +69,11 @@ igni's methods and messages that igni-client does not offer, and why.
 | `deliver_service_events` | the platform's call: Fleet delivers an extension service's events on its own control connection |
 | `extension_service_token` | an extension page's call: it hands the page its service's token, and only igni's window speaks for a page |
 | `host_model` | an extension page's call: igni's window makes it for the page it hosts, setting `caller`, which igni honours from no other connection |
+| `set_scheduled_task_mode` | igni's window's call: Auto runs without asking, which is the person's decision, so neither the agent nor a program reaches it |
+| `terminal_close` | igni's window's call: a terminal is the window's own |
+| `terminal_input` | igni's window's call: a terminal is the window's own |
+| `terminal_open` | igni's window's call: a terminal is the window's own, its output reaches that window alone, and it ends with that window's connection |
+| `terminal_resize` | igni's window's call: a terminal is the window's own |
 | `vm_sign_in` | the platform's call: Fleet signs a VM's igni in on its control connection |
 
 | Message | Why a client does not send it |

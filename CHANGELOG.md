@@ -12,6 +12,19 @@ frame from the top of the window, so the page scrolls under the header and
 fades there like the chat, and tells the page how much room to leave.
 Nothing is removed.
 
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- The scheduled runs, and the person's time zone: `igni.scheduler.set_time_zone()`
+  says which zone new scheduled tasks are read in, and
+  `igni.sessions.scheduler.runs(task_id)` lists a task's runs, newest first.
+- The terminal's pushes are typed: `TerminalOutputPush` and `TerminalExitedPush`.
+
+### `igni-extension` (PyPI) and `@ignite-ember/extension-bridge` (npm)
+
+- The host object model says what every member is: every field and every
+  parameter carries its description, and the model names the schema version it
+  was generated from (1.13.1).
+
 ### `@ignite-ember/extension-bridge` (npm)
 
 - The published `layout` token group: `--inset-top`, how far down a page's

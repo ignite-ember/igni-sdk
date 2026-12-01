@@ -150,10 +150,10 @@ NPM_AREAS: Mapping[str, list[Area]] = {
             ("hostModel.ts", "hostModel.generated.ts"),
             "How igni appears to a page: the objects, their properties and "
             "their signals. The generated half comes from igni's own host "
-            "schema, and `SCHEMA_VERSION` says which version of it. A field "
-            "the schema does not describe is listed without a description: "
-            "the SDK has none to give, and would rather say nothing than "
-            "write what it does not know.",
+            "schema, and `SCHEMA_VERSION` says which version of it. Every "
+            "field carries the schema's own description: the schema refuses "
+            "a member it cannot describe, so there is none the SDK would "
+            "have to say nothing about.",
         ),
         Area(
             "the-extensions-service",

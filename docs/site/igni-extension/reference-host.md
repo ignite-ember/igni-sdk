@@ -38,7 +38,7 @@ async def decide(context: dict[str, str], questions: list[DecisionQuestion]) -> 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `context` | `dict[str, str]` | required | Named text fields. |
-| `questions` | `list[DecisionQuestion]` | required | The questions to ask, each with its own text and answer type. |
+| `questions` | `list[DecisionQuestion]` | required | The questions to answer: 1–16 `DecisionQuestion`s. |
 
 Ask igni's local decision model (Laya) typed questions about a context, in one pass on this machine. `context` is named text fields — at most 8, 6,000 characters in all — that the questions quote in backticks; `questions` are 1–16 `DecisionQuestion`s. A context the model would have to cut is refused (`invalid`), never answered from part of it; a model that cannot be loaded answers `unavailable`. Zero-shot accuracy is modest: measure it on your own data before acting on an answer, and use the probabilities, not just the answer.
 
@@ -53,8 +53,8 @@ async def decide_batch(
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `contexts` | `list[dict[str, str]]` | required | The contexts to ask about, one decision each, in order. |
-| `questions` | `list[DecisionQuestion]` | required | The questions to ask of every context. |
+| `contexts` | `list[dict[str, str]]` | required | The contexts to answer in: at most 16, each a set of named text fields. |
+| `questions` | `list[DecisionQuestion]` | required | The questions to answer about every context: 1–16 `DecisionQuestion`s. |
 
 `decide` for up to 16 contexts at once, sharing forward passes. One decision per context, in order.
 
@@ -105,7 +105,7 @@ async def notify(notification: LocalNotification) -> None
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `notification` | `LocalNotification` | required | What to tell the person at this machine. |
+| `notification` | `LocalNotification` | required | The notification to show. |
 
 Tell the person at this machine something. It never leaves the machine.
 
@@ -120,8 +120,8 @@ async def mark_read(
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `ids` | `list[str] \| None` | `None` | The notifications to mark read, by their ids. |
-| `source` | `str \| None` | `None` | The source whose notifications to mark read; every one of them when left out. |
+| `ids` | `list[str] \| None` | `None` | The notifications to mark read; empty with a source marks that source's, empty with neither marks all of them. |
+| `source` | `str \| None` | `None` | The extension whose notifications to mark read. |
 
 Mark notifications read: these ids, one source, or all of them.
 
@@ -174,7 +174,7 @@ Write it, as the person's UI would. Refused where theirs would be.
 ## SCHEMA_VERSION
 
 ```python
-SCHEMA_VERSION: str = '1.13.0'
+SCHEMA_VERSION: str = '1.13.1'
 ```
 
 The version of igni's host object model this SDK was generated from.

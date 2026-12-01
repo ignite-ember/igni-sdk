@@ -129,6 +129,7 @@ from igni_client.models import (
     RunShellResult,
     RunStarted,
     SavePermissionRuleArgs,
+    ScheduledRun,
     ScheduledTask,
     ScheduledTaskArgs,
     ScheduledTaskRunResult,
@@ -159,6 +160,8 @@ from igni_client.models import (
     TaskIteration,
     TaskStateUpdated,
     TaskUpdated,
+    TimeZoneArgs,
+    TimeZoneResult,
     TodoItem,
     TodosUpdatedPush,
     ToolCallArgs,
@@ -246,6 +249,7 @@ _GET_PLUGIN_DETAILS: TypeAdapter[list[PluginInfo]] = TypeAdapter(list[PluginInfo
 _GET_PROCESSING: TypeAdapter[bool] = TypeAdapter(bool)
 _GET_PROJECT_DIR: TypeAdapter[str] = TypeAdapter(str)
 _GET_RUN_TIMEOUT: TypeAdapter[int] = TypeAdapter(int)
+_GET_SCHEDULED_TASK_RUNS: TypeAdapter[list[ScheduledRun]] = TypeAdapter(list[ScheduledRun])
 _GET_SCHEDULED_TASKS: TypeAdapter[list[ScheduledTask]] = TypeAdapter(list[ScheduledTask])
 _GET_SESSION_ID: TypeAdapter[str] = TypeAdapter(str)
 _GET_SKILL_DEFINITIONS: TypeAdapter[list[SkillDefinition]] = TypeAdapter(list[SkillDefinition])
@@ -303,6 +307,7 @@ _SET_MCP_APPROVAL: TypeAdapter[McpApproval] = TypeAdapter(McpApproval)
 _SET_MCP_TOOL_ENABLED: TypeAdapter[McpToolToggleResult] = TypeAdapter(McpToolToggleResult)
 _SET_PLUGIN_ENABLED: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
 _SET_SERVER: TypeAdapter[ServerChoice] = TypeAdapter(ServerChoice)
+_SET_TIME_ZONE: TypeAdapter[TimeZoneResult] = TypeAdapter(TimeZoneResult)
 _SET_WORKSPACE_TRUST: TypeAdapter[WorkspaceTrustStatus] = TypeAdapter(WorkspaceTrustStatus)
 _SHUTDOWN: TypeAdapter[None] = TypeAdapter(None)
 _START_SCHEDULER: TypeAdapter[None] = TypeAdapter(None)
@@ -1034,6 +1039,19 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "get_scheduled_task_runs": MethodSpec(
+        wire="get_scheduled_task_runs",
+        python="session.scheduler.runs",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
     "get_scheduled_tasks": MethodSpec(
         wire="get_scheduled_tasks",
         python="session.scheduler.list",
@@ -1732,6 +1750,19 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "set_time_zone": MethodSpec(
+        wire="set_time_zone",
+        python="igni.scheduler.set_time_zone",
+        scope="igni",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
     "set_workspace_trust": MethodSpec(
         wire="set_workspace_trust",
         python="session.workspace.set_trust",
@@ -1901,6 +1932,11 @@ NOT_FOR_CLIENTS: dict[str, str] = {
     "deliver_service_events": "the platform's call: Fleet delivers an extension service's events on its own control connection",
     "extension_service_token": "an extension page's call: it hands the page its service's token, and only igni's window speaks for a page",
     "host_model": "an extension page's call: igni's window makes it for the page it hosts, setting `caller`, which igni honours from no other connection",
+    "set_scheduled_task_mode": "igni's window's call: Auto runs without asking, which is the person's decision, so neither the agent nor a program reaches it",
+    "terminal_close": "igni's window's call: a terminal is the window's own",
+    "terminal_input": "igni's window's call: a terminal is the window's own",
+    "terminal_open": "igni's window's call: a terminal is the window's own, its output reaches that window alone, and it ends with that window's connection",
+    "terminal_resize": "igni's window's call: a terminal is the window's own",
     "vm_sign_in": "the platform's call: Fleet signs a VM's igni in on its control connection",
 }
 
@@ -2231,6 +2267,24 @@ class IgniProcesses:
         """
         return await self._caller.rpc(
             "read_process_tail", ProcessTailArgs, {"pid": pid, "tail": tail}, _READ_PROCESS_TAIL
+        )
+
+
+class IgniScheduler:
+    """The person's time zone, which new scheduled tasks are read in."""
+
+    def __init__(self, caller: Caller) -> None:
+        self._caller = caller
+
+    async def set_time_zone(self, time_zone: str) -> TimeZoneResult:
+        """Tell igni the person's time zone: new scheduled tasks are read in it.
+
+        A task keeps the zone it was made in, and its runs fire by that zone's
+        wall clock, daylight saving included. Until a client says, new tasks
+        take the machine's zone. Fails for a name the zone database does not know.
+        """
+        return await self._caller.rpc(
+            "set_time_zone", TimeZoneArgs, {"time_zone": time_zone}, _SET_TIME_ZONE
         )
 
 
@@ -3217,6 +3271,25 @@ class SessionScheduler:
             _GET_SCHEDULED_TASKS,
         )
 
+    async def runs(self, task_id: str) -> builtins.list[ScheduledRun]:
+        """List the runs of a scheduled task of this session's project, newest first.
+
+        `task_id` is any occurrence's `id`: every occurrence of a recurring
+        task shares its `series_id`, and its runs are listed under it. Each
+        run has the session it ran in (`session_id` — attach it to open the
+        run), when it fired, its `outcome` (`running`, `succeeded`,
+        `failed`, `waiting` on the person, or `gave_up`), how long it
+        took, the tokens it spent, the mode it ran in and whether the
+        organisation's policy made that stricter. A task keeps the sessions of
+        its last runs only; an older run's line stays with `session_deleted`.
+        """
+        return await self._caller.rpc(
+            "get_scheduled_task_runs",
+            ScheduledTaskArgs,
+            {"task_id": task_id},
+            _GET_SCHEDULED_TASK_RUNS,
+        )
+
     def start(self) -> Call[None, StartSchedulerEvent]:
         """Start running this project's scheduled tasks as they fall due.
 
@@ -3379,6 +3452,8 @@ class IgniApi:
     """The signed-in person's notifications, and what extensions posted."""
     processes: IgniProcesses
     """Background processes igni tracks, in every session."""
+    scheduler: IgniScheduler
+    """The person's time zone, which new scheduled tasks are read in."""
     window: IgniWindow
     """igni's own window's model — its fields, toasts and dialog."""
 
@@ -3392,6 +3467,7 @@ class IgniApi:
         self.marketplaces = IgniMarketplaces(caller)
         self.notifications = IgniNotifications(caller)
         self.processes = IgniProcesses(caller)
+        self.scheduler = IgniScheduler(caller)
         self.window = IgniWindow(caller)
 
     async def check_for_update(self) -> UpdateAvailable | None:

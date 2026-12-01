@@ -112,7 +112,13 @@ def test_a_payload_of_the_wrong_type_or_missing_a_required_field_is_refused() ->
 
 
 def test_the_schema_version_is_the_schemas() -> None:
-    assert host_model.SCHEMA_VERSION == SCHEMA["version"] == "1.13.0"
+    assert host_model.SCHEMA_VERSION == SCHEMA["version"] == "1.13.1"
+
+
+def test_the_readme_names_the_version_the_model_was_generated_from() -> None:
+    """The README says which schema version it was generated from, and that word is the true one."""
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text("utf-8")
+    assert f'(currently `"{SCHEMA["version"]}"`)' in readme
 
 
 def _host_methods() -> list[tuple[str, str, Any, list[dict[str, Any]]]]:

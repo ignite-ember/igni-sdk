@@ -1,4 +1,4 @@
-// GENERATED from the igni host schema 1.13.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+// GENERATED from the igni host schema 1.13.1 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 //
 // `bridge.host` as an extension's page sees it. Read
 // igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -11,7 +11,7 @@ import { HostObject, Property, Signal, type HostLink, type JsonValue } from "./h
  * It moves when igni's host model moves. The bridge carries it on the
  * wire, so a host and a page can say which model they are speaking.
  */
-export const SCHEMA_VERSION = "1.13.0";
+export const SCHEMA_VERSION = "1.13.1";
 
 /** One change anywhere in the model, as `host.changed` reports it. */
 export interface Change {
@@ -33,12 +33,15 @@ export interface Display {
   output_styles: string[];
   /** `auto`, `light` or `dark`. */
   color_theme: string;
+  /** Whether the agent's reasoning is shown. */
   show_reasoning: boolean;
+  /** Whether the agent's tool calls are shown. */
   show_tool_calls: boolean;
 }
 
 /** Whether igni can reach a model and its server. */
 export interface Connection {
+  /** Whether igni can reach igni server. */
   cloud_connected: boolean;
   /** False when runs would reach no model. */
   model_configured: boolean;
@@ -46,13 +49,17 @@ export interface Connection {
 
 /** A newer igni than the one running. */
 export interface UpdateInfo {
+  /** The version running now. */
   current_version: string;
+  /** The version on offer. */
   latest_version: string;
+  /** Where to get it. */
   download_url: string;
 }
 
 /** One key of an extension's own state. */
 export interface StateChange {
+  /** The key that changed. */
   key: string;
   /** `None` when the key was deleted. */
   value?: string | null;
@@ -64,11 +71,13 @@ export interface WindowInfo {
   id: string;
   /** `tauri` or `web`. */
   kind: string;
+  /** Whether the window is connected now. */
   connected: boolean;
   /** Whether the person is using this window: it has focus. */
   focused: boolean;
   /** The session it shows. */
   session_id?: string | null;
+  /** The folder it shows; `None` for none. */
   project_dir?: string | null;
 }
 
@@ -76,30 +85,39 @@ export interface WindowInfo {
 export interface Page {
   /** `plugins`, `extensions`, an extension's page kind, … */
   kind: string;
+  /** The name shown for this page. */
   label: string;
+  /** The page's parameters, as text: what the page was opened with. */
   params?: Record<string, string>;
 }
 
 /** Where a window is: its page stack, empty for the chat. */
 export interface Route {
+  /** The window the route belongs to. */
   window: string;
+  /** The page stack; empty when the chat is showing. */
   pages: Page[];
 }
 
 /** The panel open over a window's chat: `notifications`, `search` (find in the conversation), `login` or `dir-picker`. One at a time. */
 export interface Panel {
+  /** What kind of panel this is: `notifications`, `search`, `login` or `dir-picker`. */
   kind: string;
+  /** The panel's own parameters: what the panel shows, in the panel's own shape. */
   params?: Record<string, JsonValue>;
 }
 
 /** A window's panel opened or closed. */
 export interface PanelChange {
+  /** The window whose panel changed. */
   window: string;
+  /** The panel now open; `None` when it closed. */
   panel?: Panel | null;
 }
 
 /** A window's sidebar. */
 export interface Sidebar {
+  /** Whether the sidebar is open. */
   open: boolean;
   /** Its width in pixels; `None` for igni's own. */
   width?: number | null;
@@ -109,18 +127,23 @@ export interface Sidebar {
 
 /** A window's sidebar changed. */
 export interface SidebarChange {
+  /** The window whose sidebar changed. */
   window: string;
+  /** The sidebar as it now is. */
   sidebar: Sidebar;
 }
 
 /** The file previewed in a window. */
 export interface Preview {
+  /** The path of the file being previewed. */
   path: string;
 }
 
 /** A window's preview changed. */
 export interface PreviewChange {
+  /** The window whose preview changed. */
   window: string;
+  /** The file previewed; `None` when the preview closed. */
   preview?: Preview | null;
 }
 
@@ -136,7 +159,9 @@ export interface SelectionState {
 
 /** A window's selection changed. */
 export interface SelectionChange {
+  /** The window whose selection changed. */
   window: string;
+  /** What is selected now. */
   selection: SelectionState;
 }
 
@@ -152,7 +177,9 @@ export interface Composer {
 
 /** A window's draft changed. */
 export interface ComposerChange {
+  /** The window whose draft changed. */
   window: string;
+  /** The composer as it now is. */
   composer: Composer;
 }
 
@@ -160,6 +187,7 @@ export interface ComposerChange {
 export interface Toast {
   /** Always `toast`: what this is. */
   type: string;
+  /** The toast's own id: two writers cannot collide. */
   id: string;
   /** Its first line. */
   text: string;
@@ -175,7 +203,9 @@ export interface Toast {
 
 /** A toast appeared or went away. */
 export interface ToastChange {
+  /** The window the toast is on. */
   window: string;
+  /** The toast itself. */
   toast: Toast;
 }
 
@@ -183,7 +213,9 @@ export interface ToastChange {
 export interface Dialog {
   /** Always `dialog`: what this is. */
   type: string;
+  /** The dialog's own id: two writers cannot collide. */
   id: string;
+  /** What the dialog shows: igni's own spec, or an extension's. */
   spec: JsonValue;
   /** The extension that asked; `None` for igni. */
   source?: string | null;
@@ -191,7 +223,9 @@ export interface Dialog {
 
 /** A dialog opened or closed. */
 export interface DialogChange {
+  /** The window the dialog is on. */
   window: string;
+  /** The dialog itself. */
   dialog: Dialog;
   /** What the person answered, when it closed: `{button, value}`; `None` when it was dismissed or replaced. */
   answer?: JsonValue;
@@ -209,44 +243,61 @@ export interface Scroll {
 
 /** One session, as the session list shows it. */
 export interface SessionInfo {
+  /** The session's id. */
   session_id: string;
+  /** Its name; empty while it has none. */
   name: string;
+  /** When it was created, in Unix seconds. */
   created_at: number;
+  /** When it last changed, in Unix seconds. */
   updated_at: number;
+  /** How many runs it has had. */
   run_count: number;
+  /** The summary that stands in for the conversation so far. */
   summary: string;
+  /** The agent it belongs to; most sessions are the main agent's. */
   agent_name: string;
 }
 
 /** A window moved to another session. */
 export interface SessionChange {
+  /** The session the window moved to. */
   session_id: string;
+  /** The window that moved; `None` when none did. */
   window?: string | null;
 }
 
 /** The session list, as it was just read. */
 export interface SessionList {
+  /** The sessions, as they were just read. */
   sessions: SessionInfo[];
 }
 
 /** `/clear`: a session carries on under a new id. */
 export interface SessionCleared {
+  /** The session that was cleared. */
   session_id: string;
+  /** The session's id from now on; it may be the same as before. */
   new_session_id: string;
+  /** The summary that now stands in for the earlier conversation; empty when there is none. */
   summary: string;
 }
 
 /** A session was given its name. */
 export interface SessionNamed {
+  /** The session that was named. */
   session_id: string;
+  /** The name it was given. */
   name: string;
 }
 
 /** What one chat is doing, and whether it has a finished run the person has not seen. */
 export interface SessionState {
+  /** The chat's session id. */
   session_id: string;
   /** `idle`, `waiting` or `running`. */
   state: string;
+  /** How many approvals in the chat wait on the person. */
   waiting_approvals: number;
   /** A run finished after the person last looked at the chat. Read state is the person's, across windows and devices. */
   unread: boolean;
@@ -256,6 +307,7 @@ export interface SessionState {
 
 /** The chats that are running, waiting or unread; any other chat is idle and read. */
 export interface SessionStates {
+  /** The chats that are running, waiting or unread, each once. */
   sessions: SessionState[];
   /** `activity`: a run moved. `seen`: a chat was marked seen. */
   cause: string;
@@ -263,13 +315,17 @@ export interface SessionStates {
 
 /** A session bound, and the folder it works in. */
 export interface SessionAttached {
+  /** The session that was made live. */
   session_id: string;
+  /** The folder it works in. */
   project_dir: string;
 }
 
 /** A message posted in a chat. */
 export interface ChatMessage {
+  /** The session the message was posted in. */
   session_id: string;
+  /** The message's text. */
   text: string;
   /** For the next turn rather than now. */
   queued: boolean;
@@ -281,6 +337,7 @@ export interface ChatMessage {
 
 /** Turns were removed from a session's history. */
 export interface HistoryChange {
+  /** The session the turns were removed from. */
   session_id: string;
   /** `truncated` or `discarded`. */
   what: string;
@@ -290,14 +347,19 @@ export interface HistoryChange {
 
 /** A piece of the agent's answer as it streams. */
 export interface ContentDelta {
+  /** The session the answer is streaming in. */
   session_id: string;
+  /** The next piece of text, to append to the earlier ones. */
   text: string;
+  /** True when the text is the model's reasoning rather than its visible reply. */
   thinking: boolean;
 }
 
 /** Which run. */
 export interface RunRef {
+  /** The session the run is in. */
   session_id: string;
+  /** The run's id. */
   run_id: string;
   /** Set for a sub-agent's run. */
   parent_run_id: string;
@@ -305,20 +367,31 @@ export interface RunRef {
 
 /** A run started. */
 export interface RunStart {
+  /** The session the run is in. */
   session_id: string;
+  /** The run's id. */
   run_id: string;
+  /** The run that delegated this one; empty for the main agent's own runs. */
   parent_run_id: string;
+  /** The agent the run is. */
   agent_name: string;
+  /** The model the run uses. */
   model: string;
 }
 
 /** A finished run. */
 export interface Run {
+  /** The session the run was in. */
   session_id: string;
+  /** The run's id. */
   run_id: string;
+  /** The run that delegated this one; empty for the main agent's own runs. */
   parent_run_id: string;
+  /** Tokens the model read. */
   input_tokens: number;
+  /** Tokens the model wrote. */
   output_tokens: number;
+  /** Of those, the tokens the model spent on reasoning. */
   reasoning_tokens: number;
   /** Seconds. */
   duration: number;
@@ -328,17 +401,25 @@ export interface Run {
 
 /** A run stopped with an error. */
 export interface RunFailure {
+  /** The session the run was in. */
   session_id: string;
+  /** Why it stopped. */
   error: string;
 }
 
 /** The agent asking to act. */
 export interface Approval {
+  /** The request's id: the answer names it. */
   requirement_id: string;
+  /** The session the request was made in. */
   session_id: string;
+  /** The tool asked about. */
   tool_name: string;
+  /** The tool's name as the person sees it. */
   friendly_name: string;
+  /** The arguments the tool was about to be called with. */
   tool_args: JsonValue;
+  /** Why the agent is asking, in a sentence. */
   details: string;
   /** Which sub-agent is asking, outermost first. */
   agent_path: string[];
@@ -346,21 +427,29 @@ export interface Approval {
 
 /** A run waiting on approvals. */
 export interface RunPause {
+  /** The session the run is in. */
   session_id: string;
+  /** The run that is waiting. */
   run_id: string;
+  /** The requests it waits on. */
   requirements: Approval[];
 }
 
 /** An approval was answered, by anyone. */
 export interface ApprovalResolved {
+  /** The session the request was made in. */
   session_id: string;
+  /** The request that was answered. */
   requirement_id: string;
 }
 
 /** An approval began or stopped waiting on a person — however it ended: answered in a window or through the API, after a restart, or dropped with its run. */
 export interface ApprovalChange {
+  /** The session the request was made in. */
   session_id: string;
+  /** The request that appeared or went away. */
   requirement_id: string;
+  /** The run it belongs to. */
   run_id: string;
   /** `waiting` or `resolved`. */
   state: string;
@@ -372,9 +461,11 @@ export interface ApprovalChange {
 
 /** One session's share of `Activity`. */
 export interface SessionActivity {
+  /** The session's id. */
   session_id: string;
   /** `idle`, `waiting` or `running`. */
   state: string;
+  /** How many approvals in the chat wait on the person. */
   waiting_approvals: number;
 }
 
@@ -384,7 +475,9 @@ export interface Activity {
   state: string;
   /** Nothing is running and nothing is busy. */
   suspendable: boolean;
+  /** How many approvals wait on the person, in all. */
   waiting_approvals: number;
+  /** Each session's share of the activity. */
   sessions: SessionActivity[];
   /** What holds igni busy outside a run's turn: calls out, scheduled tasks, processes, extensions that said they are working (`self.busy`). */
   busy: BusyLease[];
@@ -394,11 +487,13 @@ export interface Activity {
 
 /** One thing igni is busy with. A lease with `expires_at` stops counting then, whether or not it was let go. */
 export interface BusyLease {
+  /** The lease's id: one extension's `reason` holds one lease. */
   id: string;
   /** `post_run`, `model_call`, `http_call`, `mcp_call`, `extension_call`, `scheduled_task`, `process`, `monitor`, `extension` or `background`. */
   kind: string;
   /** Who holds it: an extension id, a server, a task. */
   holder: string;
+  /** What the extension is busy with, in its own words. */
   reason: string;
   /** ISO 8601. */
   since: string;
@@ -408,13 +503,17 @@ export interface BusyLease {
 
 /** The reason for an approval, arriving after it. */
 export interface ApprovalDetails {
+  /** The session the request was made in. */
   session_id: string;
+  /** The request the reason belongs to. */
   requirement_id: string;
+  /** Why the agent is asking, in a sentence. */
   details: string;
 }
 
 /** One answer to one approval. */
 export interface ApprovalAnswer {
+  /** The request the answer is for. */
   requirement_id: string;
   /** `confirm` or `reject`. */
   action: string;
@@ -424,75 +523,113 @@ export interface ApprovalAnswer {
 
 /** The agent started calling a tool. */
 export interface ToolCall {
+  /** The session the call was made in. */
   session_id: string;
+  /** The run that made it. */
   run_id: string;
+  /** The run that delegated this one; empty for the main agent's own runs. */
   parent_run_id: string;
+  /** The tool's name. */
   tool_name: string;
+  /** The tool's name as the person sees it. */
   friendly_name: string;
+  /** The arguments, in one line. */
   args_summary: string;
 }
 
 /** A tool call finished. */
 export interface ToolResult {
+  /** The session the call was made in. */
   session_id: string;
+  /** The run that made it. */
   run_id: string;
+  /** The run that delegated this one; empty for the main agent's own runs. */
   parent_run_id: string;
+  /** What the call did, in one line. */
   summary: string;
+  /** Whether the call failed. */
   is_error: boolean;
+  /** Whether the person refused it. */
   is_rejected: boolean;
 }
 
 /** A tool call failed. */
 export interface ToolFailure {
+  /** The session the call was made in. */
   session_id: string;
+  /** The run that made it. */
   run_id: string;
+  /** The run that delegated this one; empty for the main agent's own runs. */
   parent_run_id: string;
+  /** Why it failed. */
   error: string;
 }
 
 /** One model call's tokens. */
 export interface ModelUsage {
+  /** The session the model call was made in. */
   session_id: string;
+  /** The run the call belongs to. */
   run_id: string;
+  /** The run that delegated this one; empty for the main agent's own runs. */
   parent_run_id: string;
+  /** Tokens the model read. */
   input_tokens: number;
+  /** Tokens the model wrote. */
   output_tokens: number;
 }
 
 /** Someone's draft in a session, live. */
 export interface Typing {
+  /** The session the draft is in. */
   session_id: string;
+  /** The whole draft so far; empty when it was sent or cleared. */
   text: string;
+  /** The window the draft is written in; `None` when it is not known. */
   window?: string | null;
 }
 
 /** A session's status line. */
 export interface Status {
+  /** The session the status line belongs to. */
   session_id: string;
+  /** The model in use. */
   model: string;
+  /** False when runs would reach no model. */
   model_configured: boolean;
+  /** What the agent may do without asking. */
   permission_mode: string;
+  /** Tokens read into the session. */
   input_tokens: number;
+  /** Tokens written out of it. */
   output_tokens: number;
+  /** Tokens the context holds now. */
   context_tokens: number;
+  /** Tokens the context may hold. */
   max_context: number;
 }
 
 /** An info or error line in a session. */
 export interface Notice {
+  /** The session the line was written in. */
   session_id: string;
+  /** The line itself. */
   text: string;
 }
 
 /** How full the context is, and with what. */
 export interface ContextUsage {
+  /** Tokens the context holds now. */
   tokens: number;
+  /** Tokens the context may hold. */
   max: number;
+  /** What fills the context, as the backend counts it. */
   breakdown: JsonValue;
 }
 
 /** Laya read the person's message as pleased or displeased with igni. */
 export interface Sentiment {
+  /** The session the judged message is in. */
   session_id: string;
   /** `positive` or `negative`. */
   sentiment: string;
@@ -516,6 +653,7 @@ export interface LabelProbability {
 
 /** The label Laya chose, and every label's probability. */
 export interface SentimentAspect {
+  /** The label Laya chose. */
   answer: string;
   /** In the question's order. */
   probabilities: LabelProbability[];
@@ -543,6 +681,7 @@ export interface SentimentAspects {
 
 /** The agent wrote a file. */
 export interface FileEdited {
+  /** The session the file was written in. */
   session_id: string;
   /** Relative to the project; only within the workspace grant. */
   path: string;
@@ -550,23 +689,31 @@ export interface FileEdited {
 
 /** Progress of a sub-agent or a team, as the transcript shows it. */
 export interface AgentEvent {
+  /** The session the event is in. */
   session_id: string;
+  /** What happened, in the host's word for it. */
   kind: string;
+  /** What it carried. */
   payload: JsonValue;
 }
 
 /** A network call being retried, and whether it recovered. */
 export interface Retry {
+  /** The session the call was made in. */
   session_id: string;
   /** `attempt` or `succeeded`. */
   kind: string;
+  /** What the call was, and how it went. */
   payload: JsonValue;
 }
 
 /** A json-render block in the transcript. */
 export interface View {
+  /** The view's id: what `replace` names. */
   view_id: string;
+  /** The session the view is in. */
   session_id: string;
+  /** The title above it. */
   title: string;
   /** A json-render spec: `{root, elements}`. */
   spec: JsonValue;
@@ -576,14 +723,19 @@ export interface View {
 
 /** The person used a control inside a view. */
 export interface ViewAction {
+  /** The session the view is in. */
   session_id: string;
+  /** The control's name. */
   action: string;
+  /** What the control carried. */
   params: JsonValue;
 }
 
 /** The plan the agent proposed in plan mode. */
 export interface Plan {
+  /** The plan as it stands now. */
   latest: string;
+  /** The plans before it, oldest first. */
   history: string[];
   /** The todo list the plan carries. */
   tasks: TodoItem[];
@@ -593,47 +745,67 @@ export interface Plan {
 
 /** A plan was submitted or decided. */
 export interface PlanChange {
+  /** The session the plan belongs to. */
   session_id: string;
   /** `submitted` or `decided`. */
   kind: string;
+  /** What the plan change carried. */
   payload: JsonValue;
 }
 
 /** A sub-agent task created or updated. */
 export interface TaskEvent {
+  /** The session the task belongs to. */
   session_id: string;
+  /** The task's id. */
   task_id: string;
+  /** What the task is, in a few words. */
   title: string;
+  /** The name of the member doing it; empty when unassigned. */
   assignee: string;
+  /** The task's status: `pending`, `running`, `completed`, `failed` or `cancelled`. Other values may appear; treat them as unknown. */
   status: string;
 }
 
 /** A task loop's iteration count. */
 export interface TaskIteration {
+  /** The session the loop is in. */
   session_id: string;
+  /** The number of the round now under way. */
   iteration: number;
+  /** The most rounds the run will take. */
   max_iterations: number;
 }
 
 /** Every task, as it now stands. */
 export interface TaskSnapshot {
+  /** The session the tasks belong to. */
   session_id: string;
+  /** Every task, as the host holds it. */
   tasks: JsonValue[];
 }
 
 /** The agent's todo list. */
 export interface Todos {
+  /** The session the list belongs to. */
   session_id: string;
+  /** The todo list, as it stands. */
   todos: TodoItem[];
 }
 
 /** `/loop`, as it stands. */
 export interface LoopStatus {
+  /** Whether the loop is running. */
   active: boolean;
+  /** Whether it waits for the person. */
   paused: boolean;
+  /** The prompt it repeats. */
   prompt: string;
+  /** How many iterations it has taken. */
   iteration_index: number;
+  /** How many it may still take. */
   iterations_remaining: number;
+  /** Whether the cap was asked for. */
   cap_explicit: boolean;
   /** How many iterations were announced, when it is known. */
   announced_total: number | null;
@@ -641,8 +813,11 @@ export interface LoopStatus {
 
 /** What a slash command answered. */
 export interface CommandOutcome {
+  /** What the command answered: `info`, `error`, or a kind of its own. */
   kind: string;
+  /** The answer, as text. */
   content: string;
+  /** The answer, as it is shown. */
   display_content: string;
 }
 
@@ -658,15 +833,21 @@ export interface CollectionChange {
 
 /** A workflow started. */
 export interface WorkflowRun {
+  /** The run's id. */
   workflow_run_id: string;
+  /** The workflow's name. */
   name: string;
 }
 
 /** A scheduled task started, finished or changed. */
 export interface SchedulerEvent {
+  /** What happened: `started`, `completed` or `failed`. */
   kind: string;
+  /** The scheduled task's id. */
   task_id: string;
+  /** What the task does, as it was scheduled. */
   description: string;
+  /** The task's output when it finished, or the error when it failed; empty when it started. */
   result: string;
 }
 
@@ -674,6 +855,7 @@ export interface SchedulerEvent {
 export interface ProcessEvent {
   /** `started`, `line`, `exited` or `done`. */
   kind: string;
+  /** What happened, as the host reports it. */
   payload: JsonValue;
 }
 
@@ -693,12 +875,15 @@ export interface FileBytes {
 
 /** The project's git HEAD. */
 export interface Head {
+  /** The commit HEAD points at. */
   commit_sha: string;
+  /** The branch checked out; empty when HEAD is detached. */
   branch: string;
 }
 
 /** Files git sees as changed, within the extension's workspace grant. */
 export interface FilesChanged {
+  /** The paths, relative to the project. */
   paths: string[];
   /** The list was capped: rescan rather than trust it. */
   truncated: boolean;
@@ -706,13 +891,17 @@ export interface FilesChanged {
 
 /** The model in use changed. */
 export interface ModelChange {
+  /** The model in use now. */
   current: string;
 }
 
 /** An installed extension. */
 export interface ExtensionInfo {
+  /** Its manifest id. */
   id: string;
+  /** Its name, as the person sees it. */
   name: string;
+  /** Its version. */
   version: string;
   /** `PREPARING`, `READY`, `FAILED` or `DISABLED`. */
   state: string;
@@ -732,18 +921,23 @@ export interface ExtensionInfo {
 export interface Withheld {
   /** `prompt:main`, `prompt:main#workflow`, `prompt:agent:explorer+notes`, `command:/review`, `anchor:NAME`. */
   claim: string;
+  /** Why it does not get it. */
   reason: string;
 }
 
 /** An extension's health moved. */
 export interface ExtensionStateChange {
+  /** The extension whose health moved. */
   extension_id: string;
+  /** Its state now. */
   state: string;
+  /** Why it is not READY, and what to do. */
   reason: string;
 }
 
 /** The session's permission mode changed. */
 export interface PermissionModeChange {
+  /** The mode now in force. */
   mode: string;
   /** The mode before this one; `None` when the push named none. */
   previous?: string | null;
@@ -751,38 +945,53 @@ export interface PermissionModeChange {
 
 /** Who is signed in to igni, without any credential. */
 export interface Account {
+  /** Whether anyone is signed in. */
   signed_in: boolean;
+  /** Their email address; empty when nobody is signed in. */
   email: string;
+  /** Their name; empty when nobody is signed in. */
   name: string;
+  /** The organisation they belong to; empty when nobody is signed in. */
   org: string;
 }
 
 /** Where opening a notification goes: one of an extension's pages. */
 export interface NotificationTarget {
+  /** The id of the extension's page to open. */
   page: string;
+  /** The parameters to open the page with. Always strings: a number or a flag is given as its JSON text. */
   params?: Record<string, string>;
 }
 
 /** One notification, from igni server or from an extension on this machine. */
 export interface NotificationEntry {
+  /** The notification's id. */
   id: string;
   /** `server` or `local`. */
   origin: string;
   /** The extension it belongs to. */
   source: string;
+  /** The extension's word for what happened. */
   kind: string;
+  /** Its first line. */
   title: string;
+  /** Its second line; empty when it has none. */
   body: string;
+  /** Who caused it; empty when nobody did. */
   actor: string;
+  /** Where opening it goes; `None` when it goes nowhere. */
   target?: NotificationTarget | null;
   /** ISO 8601. */
   created_at?: string | null;
+  /** Whether the person has read it. */
   read: boolean;
 }
 
 /** Unread notifications, in all and per extension. */
 export interface NotificationCounts {
+  /** Unread notifications in all. */
   unread: number;
+  /** Unread notifications per extension id; an extension with none is left out. */
   by_source: Record<string, number>;
 }
 
@@ -790,6 +999,7 @@ export interface NotificationCounts {
 export interface LocalNotification {
   /** The extension's word for what happened. */
   kind: string;
+  /** Its first line. */
   title: string;
   /** One line. */
   body?: string;
@@ -801,6 +1011,7 @@ export interface LocalNotification {
 
 /** An extension's settings, as now configured. */
 export interface SettingsChange {
+  /** Every setting and its value. */
   values: Record<string, JsonValue>;
 }
 
@@ -820,6 +1031,7 @@ export interface DecisionQuestion {
 
 /** One question's answer, with the probabilities it came from. */
 export interface DecisionAnswer {
+  /** The question's kind: `choice`, `score` or `noul`. */
   kind: string;
   /** The option chosen, the level reached, or `yes` / `no`. */
   answer: string;
@@ -851,22 +1063,29 @@ export interface ModelRegistry {
 
 /** One model in the registry — and never its credential: only whether it has a key. */
 export interface ModelEntry {
+  /** The model's id. */
   model_id: string;
+  /** Who serves it. */
   provider: string;
   /** The endpoint, when the provider names one. */
   url: string | null;
   /** Whether the entry says where its key comes from. Never the key, never the environment variable, never the command. */
   has_api_key: boolean;
+  /** Its temperature, when the entry sets one. */
   temperature: number | null;
+  /** The most tokens it may write, when the entry sets one. */
   max_tokens: number | null;
   /** Seconds before a request to it is given up on. */
   timeout: number;
   /** Whether it reads images. */
   vision: boolean;
+  /** The tokens of context it holds, when the entry sets one. */
   context_window: number | null;
   /** How it is asked to think. */
   thinking: Record<string, JsonValue> | null;
+  /** How hard it is asked to think, when the entry sets one. */
   effort: string | null;
+  /** Whether it caches its prompt. */
   prompt_caching: boolean;
   /** Where the entry came from: `cloud` or the local configuration. */
   source: string;
@@ -874,14 +1093,19 @@ export interface ModelEntry {
 
 /** One MCP server: its name, and whether it is connected. */
 export interface McpServer {
+  /** The server's name. */
   name: string;
+  /** Whether it is connected now. */
   connected: boolean;
 }
 
 /** One MCP server and what it carries. */
 export interface McpServerDetails {
+  /** The server's name, as configured. */
   name: string;
+  /** Whether igni is connected to it now. */
   connected: boolean;
+  /** How igni talks to it, e.g. `stdio` or `sse`; `unknown` if it has no config. */
   transport: string;
   /** The tools it offers. */
   tool_names: string[];
@@ -901,15 +1125,21 @@ export interface McpServerDetails {
 
 /** One resource an MCP server offers. */
 export interface McpResource {
+  /** The resource's URI. */
   uri: string;
+  /** Its name. */
   name: string;
+  /** What it is. */
   description: string;
+  /** Its media type. */
   mime_type: string;
 }
 
 /** One prompt an MCP server offers. */
 export interface McpPrompt {
+  /** The prompt's name. */
   name: string;
+  /** What it does. */
   description: string;
   /** The arguments it takes. */
   arguments: string[];
@@ -929,27 +1159,41 @@ export interface McpInit {
 
 /** One tool of one server, offered or withheld. */
 export interface McpToolToggle {
+  /** The server the tool belongs to. */
   server: string;
+  /** The tool's name. */
   tool: string;
+  /** Whether it is offered to the agent. */
   enabled: boolean;
 }
 
 /** One installed plugin. */
 export interface PluginInfo {
+  /** Plugin name from its manifest. */
   name: string;
+  /** Version from the plugin's manifest. Empty when not given. */
   version: string;
+  /** What the plugin does. Empty when not given. */
   description: string;
   /** Where it was installed from. */
   source_root: string;
   /** Where it lives on this machine. */
   path: string;
+  /** True when the plugin is active in this session. */
   enabled: boolean;
+  /** True when the plugin bundles skills. */
   has_skills: boolean;
+  /** True when the plugin bundles agents. */
   has_agents: boolean;
+  /** True when the plugin bundles hooks. */
   has_hooks: boolean;
+  /** True when the plugin bundles MCP server configurations. */
   has_mcp: boolean;
+  /** True when the plugin bundles tools. */
   has_tools: boolean;
+  /** True when the plugin bundles language-server configurations. */
   has_lsp: boolean;
+  /** True when the plugin bundles monitors. */
   has_monitors: boolean;
   /** Whether igni keeps it up to date itself. */
   managed: boolean;
@@ -959,7 +1203,9 @@ export interface PluginInfo {
 
 /** One marketplace of plugins. */
 export interface Marketplace {
+  /** The marketplace's name. */
   name: string;
+  /** Where it is fetched from. */
   url: string;
   /** When it was last read. */
   last_fetched: string;
@@ -969,23 +1215,35 @@ export interface Marketplace {
 
 /** One plugin a marketplace offers. */
 export interface MarketplacePlugin {
+  /** Plugin name; install it as `@<marketplace>/<name>`. */
   name: string;
+  /** Where the plugin is fetched from: a git URL, followed by `[<subdirectory>]` when the plugin lives in a subdirectory of that repository. */
   source: string;
+  /** What the plugin does. Empty when not given. */
   description: string;
+  /** Version listed in the catalog. Empty when not given. */
   version: string;
+  /** Git branch to install from. Empty for the repository's default branch. */
   branch: string;
 }
 
 /** What a plugin carries. */
 export interface PluginContents {
+  /** The plugin's name. */
   name: string;
   /** Where it lives on this machine. */
   root_path: string;
+  /** Skills the plugin provides. */
   skills: PluginSkill[];
+  /** Agents the plugin provides. */
   agents: PluginAgent[];
+  /** Hooks the plugin registers, per event. */
   hooks: PluginHook[];
+  /** MCP servers the plugin provides. */
   mcp_servers: PluginMcpServer[];
+  /** Custom tools the plugin provides. */
   tools: PluginTool[];
+  /** The plugin's README (Markdown); empty if it has none. */
   readme: string;
   /** Why it could not be read, when it could not. */
   error: string;
@@ -995,50 +1253,67 @@ export interface PluginContents {
 
 /** One skill a plugin carries. */
 export interface PluginSkill {
+  /** The skill's name. */
   name: string;
+  /** What the skill does; may be empty. */
   description: string;
 }
 
 /** One agent a plugin carries. */
 export interface PluginAgent {
+  /** The agent's name. */
   name: string;
+  /** What the agent does; may be empty. */
   description: string;
 }
 
 /** One hook a plugin carries: the event, and how many it registers. */
 export interface PluginHook {
+  /** The hook event, e.g. `PreToolUse` or `Stop`. */
   event: string;
+  /** Number of hook handlers the plugin registers for the event. */
   count: number;
 }
 
 /** One MCP server a plugin carries. */
 export interface PluginMcpServer {
+  /** The server's name. */
   name: string;
+  /** How igni talks to the server, e.g. `stdio` or `sse`. */
   transport: string;
+  /** The command that starts it, for a `stdio` server. */
   command: string;
 }
 
 /** One tool a plugin carries. */
 export interface PluginTool {
+  /** The tool's name. */
   name: string;
 }
 
 /** Where a plugin would come from. */
 export interface PluginPreviewSource {
+  /** The plugin's git repository URL. */
   url: string;
+  /** Folder inside the repository that holds the plugin; empty for the root. */
   subdir: string;
 }
 
 /** One hook igni has. */
 export interface HookEntry {
+  /** The event the hook runs on. */
   event: string;
   /** How it runs: `command`, `url` or another. */
   type: string;
+  /** The command it runs; empty for a hook that runs none. */
   command: string;
+  /** The URL it calls; empty for a hook that calls none. */
   url: string;
   /** What it matches, when it matches something. */
   matcher: string;
+  /** How long it may take, in milliseconds. */
   timeout_ms: number;
+  /** Whether it runs without holding the turn up. */
   background: boolean;
   /** The names of the headers an `http` hook sends. Never their values, which may be credentials. */
   header_names: string[];
@@ -1046,8 +1321,11 @@ export interface HookEntry {
 
 /** The group's policy pack. */
 export interface PolicyPack {
+  /** The group's id; `None` when no group is signed in. */
   group_id: string | null;
+  /** The group's name; `None` when no group is signed in. */
   group_name: string | null;
+  /** When the pack was last read; `None` when it never was. */
   fetched_at: string | null;
   /** How many rules it holds. */
   entry_count: number;
@@ -1063,6 +1341,7 @@ export interface PlanDecision {
   decision: string;
   /** What the plan mode says now. */
   mode_status: string;
+  /** Whether the decision went through. */
   ok: boolean;
   /** Why it went wrong, when it did. */
   error: string | null;
@@ -1082,12 +1361,19 @@ export interface TodoItem {
 export interface LoopAdvance {
   /** `completed`, `safety_paused` or `step`. */
   kind: string;
+  /** True when `kind` is `completed`. */
   completed: boolean;
+  /** Number of iterations the loop ran. Set only when `kind` is `completed`. */
   total_iterations: number;
+  /** True when `kind` is `safety_paused`. */
   safety_cap_paused: boolean;
+  /** Full text sent to the agent for this iteration, including igni's loop instructions. Set only when `kind` is `step`. */
   prompt: string;
+  /** The user's own prompt text, for showing in the chat. Set only when `kind` is `step`. */
   display_prompt: string;
+  /** 1-based number of the iteration about to run (`step`), or the number reached when the loop paused (`safety_paused`). */
   iteration: number;
+  /** Iterations left after this one. Set only when `kind` is `step`. */
   remaining: number;
   /** Whether the cap was asked for. */
   cap_explicit: boolean;
@@ -1101,6 +1387,7 @@ export interface SlashCommand {
   source: string;
   /** With its slash: `/ctx`. */
   name: string;
+  /** What it does, in one line. */
   description: string;
   /** What it takes, as a hint. */
   argument_hint: string;
@@ -1110,7 +1397,9 @@ export interface SlashCommand {
 
 /** One skill, as the agent is given it. */
 export interface SkillDefinition {
+  /** The skill's name, as typed after `/`. */
   name: string;
+  /** What the skill does, in one line. */
   description: string;
   /** Its body: what the agent is told to do. */
   prompt: string;
@@ -1118,15 +1407,23 @@ export interface SkillDefinition {
 
 /** One skill, as the person sees it. */
 export interface SkillDetails {
+  /** The skill's name, as typed after `/`. */
   name: string;
+  /** What the skill does, in one line. */
   description: string;
+  /** Its version; empty when it has none. */
   version: string;
+  /** The group it is listed under. */
   category: string;
+  /** What it takes, as a hint. */
   argument_hint: string;
+  /** When the agent should reach for it. */
   context: string;
+  /** The agent it belongs to, when it has one. */
   agent: string;
   /** Whether the person may invoke it as `/name`. */
   user_invocable: boolean;
+  /** Its body: what the agent is told to do. */
   body: string;
   /** Where it lives on this machine. */
   source_dir: string;
@@ -1134,17 +1431,23 @@ export interface SkillDetails {
 
 /** One agent. */
 export interface AgentInfo {
+  /** Agent name; plugin agents are prefixed with the plugin name (`plugin:agent`). */
   name: string;
+  /** What the agent is for. Empty when not given. */
   description: string;
   /** The tools it may use. */
   tools: string[];
+  /** Model the agent runs on. Empty to use the session's default model. */
   model: string;
+  /** Display color declared for the agent. Empty when none. */
   color: string;
   /** Whether it may run other agents. */
   can_orchestrate: boolean;
   /** The MCP servers it is given. */
   mcp_servers: string[];
+  /** Free-form tags declared for the agent. */
   tags: string[];
+  /** The agent's system prompt (the body of its definition file). */
   system_prompt: string;
   /** Where it lives on this machine. */
   source_path: string;
@@ -1156,7 +1459,9 @@ export interface AgentInfo {
 
 /** What became of an agent made for one task. */
 export interface PromoteResult {
+  /** Whether the agent was kept. */
   ok: boolean;
+  /** The agent's name. */
   name: string;
   /** Where it was kept, when it was. */
   dest: string;
@@ -1166,7 +1471,9 @@ export interface PromoteResult {
 
 /** What became of an agent made for one task, dropped. */
 export interface DiscardResult {
+  /** Whether the agent was dropped. */
   ok: boolean;
+  /** The agent's name. */
   name: string;
   /** Why it was not, when it was not. */
   reason: string;
@@ -1174,7 +1481,9 @@ export interface DiscardResult {
 
 /** One workflow. */
 export interface Workflow {
+  /** The workflow's name. */
   name: string;
+  /** What it does. */
   description: string;
   /** When the agent should reach for it. */
   whenToUse: string;
@@ -1186,16 +1495,19 @@ export interface Workflow {
 
 /** One phase of a workflow. */
 export interface WorkflowPhase {
+  /** Short name of the phase. */
   title: string;
+  /** Longer explanation of what the phase does; may be empty. */
   detail: string;
 }
 
 /** One scheduled task. */
 export interface ScheduledTask {
+  /** Short identifier of the task (8 hex characters). */
   id: string;
   /** What the agent is asked to do. */
   description: string;
-  /** ISO 8601, when it is next due. */
+  /** ISO 8601 wall time in `time_zone`, when it is next due. */
   scheduled_at: string;
   /** ISO 8601, when it was made. */
   created_at: string;
@@ -1207,13 +1519,25 @@ export interface ScheduledTask {
   error: string;
   /** How it repeats, when it does. */
   recurrence: string;
+  /** The id every occurrence of a recurring task shares. */
+  series_id: string;
+  /** How its runs treat approvals: `default` (Ask), `bypassPermissions` (Auto), `dontAsk` (Strict). */
+  permission_mode: string;
+  /** The IANA zone `scheduled_at` is read in. */
+  time_zone: string;
+  /** ISO 8601 in UTC, when it is next due. */
+  due_at: string;
 }
 
 /** One background shell. */
 export interface ProcessRow {
+  /** Operating-system process id. */
   pid: number;
+  /** The command line that started the process. */
   cmd: string;
+  /** How long the process has run (or ran), in seconds. */
   elapsed_seconds: number;
+  /** True while the process is still running. */
   is_running: boolean;
   /** How it ended, when it has. */
   exit_code: number | null;
@@ -1221,8 +1545,11 @@ export interface ProcessRow {
 
 /** A background shell's last lines. */
 export interface ProcessTail {
+  /** The process's id. */
   pid: number;
+  /** Its last lines. */
   output: string;
+  /** True while the process is still running. */
   is_running: boolean;
   /** How it ended, when it has. */
   exit_code: number | null;
@@ -1230,14 +1557,19 @@ export interface ProcessTail {
 
 /** What stopping a background shell did. */
 export interface ProcessStop {
+  /** The process's id. */
   pid: number;
+  /** Whether the process was killed. */
   killed: boolean;
+  /** What stopping it did. */
   message: string;
 }
 
 /** What a command in the project printed. */
 export interface ShellResult {
+  /** What the command printed. */
   output: string;
+  /** How it ended. */
   exit_code: number;
   /** The process's id, once it started; `null` when it could not. */
   pid: number | null;
@@ -1279,7 +1611,7 @@ export class HostAppState extends HostObject {
   /**
    * One value, or `None`.
    *
-   * @param key — The key to read the value of.
+   * @param key — The key to read.
    */
   get(key: string): Promise<string | null> {
     return this.call<string | null>("get", { key });
@@ -1288,7 +1620,7 @@ export class HostAppState extends HostObject {
   /**
    * Store one value.
    *
-   * @param key — The key to store the value under.
+   * @param key — The key to store under.
    * @param value — The value to store.
    */
   set(key: string, value: string): Promise<void> {
@@ -1348,7 +1680,7 @@ export class HostChatApprovals extends HostObject {
   /**
    * Answer one request, as the person's dialog does.
    *
-   * @param requirement_id — The waiting request to answer, by its id.
+   * @param requirement_id — The request to answer.
    * @param action — `confirm` or `reject`.
    * @param choice — `once`, `always` or `similar`.
    */
@@ -1359,7 +1691,7 @@ export class HostChatApprovals extends HostObject {
   /**
    * Answer every request of a pause at once.
    *
-   * @param answers — The answers to give, one per waiting request.
+   * @param answers — The answers, one per request, each naming its request.
    */
   answer_all(answers: ApprovalAnswer[]): Promise<void> {
     return this.call<void>("answer_all", { answers });
@@ -1403,9 +1735,9 @@ export class HostChatViews extends HostObject {
   /**
    * Act on a view as if the person had.
    *
-   * @param view_id — The view the action was used on, by its id.
-   * @param action — The control's action name.
-   * @param params — The values the view attached to the action.
+   * @param view_id — The view to act on.
+   * @param action — The control's name.
+   * @param params — What the control carried.
    */
   dispatch(view_id: string, action: string, params?: Record<string, JsonValue>): Promise<JsonValue> {
     return this.call<JsonValue>("dispatch", { view_id, action, params });
@@ -1470,7 +1802,7 @@ export class HostApp extends HostObject {
   /**
    * Show or hide routing detail.
    *
-   * @param on — Whether routing detail is shown.
+   * @param on — True to show routing detail, false to hide it.
    */
   set_verbose(on: boolean): Promise<Display> {
     return this.call<Display>("set_verbose", { on });
@@ -1479,7 +1811,7 @@ export class HostApp extends HostObject {
   /**
    * Switch the output style, as `/output-style <name>` does.
    *
-   * @param name — The output style to switch to, by its name.
+   * @param name — The style's name, as `app.display.output_styles` lists them.
    */
   set_output_style(name: string): Promise<Display> {
     return this.call<Display>("set_output_style", { name });
@@ -1654,7 +1986,7 @@ export class HostUi extends HostObject {
    * Open a panel over the chat, closing the one that was open.
    *
    * @param kind — `notifications`, `search`, `login` or `dir-picker`.
-   * @param params — The panel's own parameters: what the panel shows, in the panel's own shape.
+   * @param params — The panel's own parameters: what it shows, in the panel's own shape.
    */
   open_panel(kind: string, params?: Record<string, JsonValue>): Promise<Panel> {
     return this.call<Panel>("open_panel", { kind, params });
@@ -1668,7 +2000,7 @@ export class HostUi extends HostObject {
   /**
    * Open or close the sidebar, and size it or bring a section into view.
    *
-   * @param open — Whether the sidebar is open.
+   * @param open — True to open the sidebar, false to close it.
    * @param width — In pixels, 180 to 600.
    * @param section — `links` or `sessions`.
    */
@@ -1679,7 +2011,7 @@ export class HostUi extends HostObject {
   /**
    * Preview a file of the project. (`preview` is the property.)
    *
-   * @param path — The file to preview, by its path in the project.
+   * @param path — The file to preview, relative to the project.
    */
   open_preview(path: string): Promise<Preview> {
     return this.call<Preview>("open_preview", { path });
@@ -1693,7 +2025,7 @@ export class HostUi extends HostObject {
   /**
    * Select a message, text or file. The parts left out are cleared.
    *
-   * @param selection — What is selected: a message, text or a file; the parts left out are cleared.
+   * @param selection — What to select: a message, a piece of text or a file.
    */
   select(selection: SelectionState): Promise<SelectionState> {
     return this.call<SelectionState>("select", { selection });
@@ -1702,7 +2034,7 @@ export class HostUi extends HostObject {
   /**
    * Replace the draft.
    *
-   * @param text — The draft to put in the composer.
+   * @param text — The whole draft to write.
    * @param attachments — Files to refer to: each becomes an `@path` the draft does not already have.
    * @param mode — `chat`, `command` or `shell`; unchanged if left out.
    */
@@ -1734,7 +2066,7 @@ export class HostUi extends HostObject {
   /**
    * Show a dialog and wait for the person's answer. `spec` is `{title, body, buttons: [{id, label, primary}], input: {label, placeholder, value}}` — `buttons` defaults to one OK, `input` is optional. Answers `{button, value}`, or `None` when the dialog was dismissed, or replaced by another. (`dialog` is the property.)
    *
-   * @param spec — The dialog to show: its title, body, buttons and input.
+   * @param spec — What the dialog shows: `{title, body, buttons: [{id, label, primary}], input: {label, placeholder, value}}`.
    */
   show_dialog(spec: JsonValue): Promise<JsonValue> {
     return this.call<JsonValue>("show_dialog", { spec });
@@ -1743,7 +2075,7 @@ export class HostUi extends HostObject {
   /**
    * Scroll the transcript to a message, by its run; `bottom` for the newest.
    *
-   * @param message_id — The message to scroll to, named by the run it belongs to; `bottom` for the newest.
+   * @param message_id — The message to scroll to, by its run; `bottom` for the newest.
    */
   scroll_to(message_id: string): Promise<Scroll> {
     return this.call<Scroll>("scroll_to", { message_id });
@@ -1802,7 +2134,7 @@ export class HostSessions extends HostObject {
   /**
    * Show a session in the active window.
    *
-   * @param session_id — The session to open, by its id.
+   * @param session_id — The session to show.
    */
   open(session_id: string): Promise<SessionChange> {
     return this.call<SessionChange>("open", { session_id });
@@ -1811,7 +2143,7 @@ export class HostSessions extends HostObject {
   /**
    * Start a new session, in a folder or in this project. It moves no window unless `focus` is true: reach it with `host.sessions.chat(session_id)`. A `title` names it at once, kept as a service's chat title is, so no auto-name replaces it.
    *
-   * @param project_dir — The folder the new session works in; this project when left out.
+   * @param project_dir — The folder it works in; empty for this project.
    * @param title — Its name in the session list.
    * @param focus — Show it in the caller's window — a page's own, else the active one. False by default.
    */
@@ -1822,8 +2154,8 @@ export class HostSessions extends HostObject {
   /**
    * Make sure a session is live, without showing it.
    *
-   * @param session_id — The session to make live, by its id.
-   * @param project_dir — The folder the session works in; it must belong to that session.
+   * @param session_id — The session to make live.
+   * @param project_dir — The folder it works in; empty for this project.
    */
   attach(session_id: string, project_dir?: string): Promise<SessionAttached> {
     return this.call<SessionAttached>("attach", { session_id, project_dir });
@@ -1832,7 +2164,7 @@ export class HostSessions extends HostObject {
   /**
    * Mark a chat seen, so its finished runs are no longer unread — for the person, in every window.
    *
-   * @param session_id — The chat the person looked at, by its id.
+   * @param session_id — The session to mark seen.
    */
   mark_seen(session_id: string): Promise<SessionStates> {
     return this.call<SessionStates>("mark_seen", { session_id });
@@ -1969,7 +2301,7 @@ export class HostChat extends HostObject {
   /**
    * Post a message in the chat, labelled as this extension. The agent sees it and answers in the chat as usual. In a session that is not on screen it starts a run, or is queued for the run going there (working or waiting on an approval) — then without attachments. In the session on screen a run waiting on an approval ends with it, which refuses the approval, so there it needs `chat.approvals` too.
    *
-   * @param text — The message to post, labelled as this extension's.
+   * @param text — The message to post.
    * @param attachments — Path → content.
    */
   post(text: string, attachments?: Record<string, string>): Promise<void> {
@@ -1979,7 +2311,7 @@ export class HostChat extends HostObject {
   /**
    * Post a message for the next turn, labelled as this extension.
    *
-   * @param text — The message to queue for the next turn.
+   * @param text — The message to post on the next turn.
    */
   queue(text: string): Promise<void> {
     return this.call<void>("queue", { text });
@@ -1989,7 +2321,7 @@ export class HostChat extends HostObject {
    * Show a json-render block in the transcript. Shown to the person, never sent to the model. Returns its id.
    *
    * @param view — A json-render spec: `{root, elements}`.
-   * @param title — The view's title, as it is shown in the transcript.
+   * @param title — The title above the block.
    */
   append(view: JsonValue, title?: string): Promise<string> {
     return this.call<string>("append", { view, title });
@@ -1998,9 +2330,9 @@ export class HostChat extends HostObject {
   /**
    * Replace a block this extension appended.
    *
-   * @param view_id — The view to replace, by the id `append` returned.
-   * @param view — The new json-render spec: `{root, elements}`.
-   * @param title — The view's new title.
+   * @param view_id — The block to replace, by the id `append` returned.
+   * @param view — The json-render spec to show instead: `{root, elements}`.
+   * @param title — The title above the block.
    */
   replace(view_id: string, view: JsonValue, title?: string): Promise<void> {
     return this.call<void>("replace", { view_id, view, title });
@@ -2009,7 +2341,7 @@ export class HostChat extends HostObject {
   /**
    * Search the transcript.
    *
-   * @param query — The text to find in the transcript.
+   * @param query — The text to look for.
    * @param limit — At most this many; 50 by default.
    */
   search(query: string, limit?: number): Promise<JsonValue[]> {
@@ -2019,7 +2351,7 @@ export class HostChat extends HostObject {
   /**
    * Search the transcripts of every session in the project.
    *
-   * @param query — The text to find in every session's transcript.
+   * @param query — The text to look for.
    * @param limit — At most this many in total; 50 by default.
    */
   search_all(query: string, limit?: number): Promise<JsonValue[]> {
@@ -2034,7 +2366,7 @@ export class HostChat extends HostObject {
   /**
    * Stop one sub-agent's run.
    *
-   * @param run_id — The sub-agent's run to stop, by its id.
+   * @param run_id — The sub-agent's run to stop.
    */
   cancel_agent(run_id: string): Promise<void> {
     return this.call<void>("cancel_agent", { run_id });
@@ -2043,7 +2375,7 @@ export class HostChat extends HostObject {
   /**
    * Remove a run and everything after it.
    *
-   * @param run_id — The run to remove, with every run after it.
+   * @param run_id — The run to remove, with everything after it.
    */
   truncate(run_id: string): Promise<JsonValue> {
     return this.call<JsonValue>("truncate", { run_id });
@@ -2057,8 +2389,8 @@ export class HostChat extends HostObject {
   /**
    * Have the agent note what a turn taught it.
    *
-   * @param user_msg — The turn's message, the one the person wrote.
-   * @param assistant_msg — The turn's answer, the one the agent gave.
+   * @param user_msg — What the person said.
+   * @param assistant_msg — What the agent answered.
    */
   extract_learnings(user_msg: string, assistant_msg: string): Promise<void> {
     return this.call<void>("extract_learnings", { user_msg, assistant_msg });
@@ -2067,7 +2399,7 @@ export class HostChat extends HostObject {
   /**
    * Forget an interrupted run.
    *
-   * @param message_id — The interrupted run to forget, named by the message that started it.
+   * @param message_id — The interrupted run's message.
    */
   discard_interrupted(message_id: string): Promise<JsonValue> {
     return this.call<JsonValue>("discard_interrupted", { message_id });
@@ -2076,7 +2408,7 @@ export class HostChat extends HostObject {
   /**
    * Forget a message whose run never finished.
    *
-   * @param message_id — The pending message to forget, by its id.
+   * @param message_id — The message whose run never finished.
    */
   discard_pending(message_id: string): Promise<JsonValue> {
     return this.call<JsonValue>("discard_pending", { message_id });
@@ -2085,7 +2417,7 @@ export class HostChat extends HostObject {
   /**
    * Upload an attachment for a later `post`.
    *
-   * @param filename — The file's name, made safe for the disk.
+   * @param filename — The name to file the attachment under.
    * @param content_base64 — The file's bytes, base64-encoded.
    */
   upload(filename: string, content_base64: string): Promise<JsonValue> {
@@ -2127,7 +2459,7 @@ export class HostPlan extends HostObject {
   /**
    * Approve the plan.
    *
-   * @param run_id — The run that submitted the plan.
+   * @param run_id — The run whose plan it is.
    */
   approve(run_id?: string): Promise<PlanDecision> {
     return this.call<PlanDecision>("approve", { run_id });
@@ -2136,7 +2468,7 @@ export class HostPlan extends HostObject {
   /**
    * Send the plan back.
    *
-   * @param run_id — The run that submitted the plan.
+   * @param run_id — The run whose plan it is.
    */
   dismiss(run_id?: string): Promise<PlanDecision> {
     return this.call<PlanDecision>("dismiss", { run_id });
@@ -2320,7 +2652,7 @@ export class HostAgents extends HostObject {
   /**
    * Keep an agent made for one task, as `/agents promote` does.
    *
-   * @param name — The agent to keep, by its name.
+   * @param name — The agent to keep.
    * @param target — `project` (the default): `.igni/agents/`, committed and the team's, as `--project`; or `personal`: `.igni/agents.local/`, kept out of git and yours only, as `--personal`.
    */
   promote_ephemeral(name: string, target?: string): Promise<PromoteResult> {
@@ -2330,7 +2662,7 @@ export class HostAgents extends HostObject {
   /**
    * Drop an agent made for one task.
    *
-   * @param name — The agent to drop, by its name.
+   * @param name — The agent to drop.
    */
   discard_ephemeral(name: string): Promise<DiscardResult> {
     return this.call<DiscardResult>("discard_ephemeral", { name });
@@ -2371,8 +2703,8 @@ export class HostWorkflows extends HostObject {
   /**
    * Start a workflow.
    *
-   * @param name — The workflow to start, by its name.
-   * @param input — The workflow's input, a JSON object it reads as it defines.
+   * @param name — The workflow's name.
+   * @param input — What the workflow works on, as its own words.
    */
   run(name: string, input?: Record<string, JsonValue>): Promise<WorkflowRun> {
     return this.call<WorkflowRun>("run", { name, input });
@@ -2381,7 +2713,7 @@ export class HostWorkflows extends HostObject {
   /**
    * Stop a workflow run.
    *
-   * @param workflow_run_id — The run to stop, by its id.
+   * @param workflow_run_id — The run to stop.
    */
   cancel(workflow_run_id: string): Promise<boolean> {
     return this.call<boolean>("cancel", { workflow_run_id });
@@ -2427,7 +2759,7 @@ export class HostScheduler extends HostObject {
   /**
    * Run a scheduled task now.
    *
-   * @param task_id — The scheduled task to run now, by its id.
+   * @param task_id — The scheduled task to run.
    */
   run_now(task_id: string): Promise<string> {
     return this.call<string>("run_now", { task_id });
@@ -2436,7 +2768,7 @@ export class HostScheduler extends HostObject {
   /**
    * Cancel a scheduled task.
    *
-   * @param task_id — The scheduled task to cancel, by its id.
+   * @param task_id — The scheduled task to cancel.
    */
   cancel(task_id: string): Promise<void> {
     return this.call<void>("cancel", { task_id });
@@ -2477,7 +2809,7 @@ export class HostProcesses extends HostObject {
   /**
    * A shell's last lines.
    *
-   * @param pid — The shell to read the last lines of, by its process id.
+   * @param pid — The shell to read.
    * @param lines — 200 by default.
    */
   tail(pid: number, lines?: number): Promise<ProcessTail> {
@@ -2487,7 +2819,7 @@ export class HostProcesses extends HostObject {
   /**
    * Stop a shell.
    *
-   * @param pid — The shell to stop, by its process id.
+   * @param pid — The shell to stop.
    */
   stop(pid: number): Promise<ProcessStop> {
     return this.call<ProcessStop>("stop", { pid });
@@ -2496,7 +2828,7 @@ export class HostProcesses extends HostObject {
   /**
    * Run a command in the project and wait for it.
    *
-   * @param command — The command line to run in the project.
+   * @param command — The command line to run, in the project.
    */
   run(command: string): Promise<ShellResult> {
     return this.call<ShellResult>("run", { command });
@@ -2543,7 +2875,7 @@ export class HostWorkspace extends HostObject {
   /**
    * Read a file in the project.
    *
-   * @param path — The file to read, by its path in the project.
+   * @param path — The file to read, relative to the project.
    */
   read(path: string): Promise<JsonValue> {
     return this.call<JsonValue>("read", { path });
@@ -2552,7 +2884,7 @@ export class HostWorkspace extends HostObject {
   /**
    * Read a file in the project as bytes: base64-encoded, with its media type.
    *
-   * @param path — The file to read, by its path in the project.
+   * @param path — The file to read, relative to the project.
    */
   read_bytes(path: string): Promise<FileBytes> {
     return this.call<FileBytes>("read_bytes", { path });
@@ -2561,7 +2893,7 @@ export class HostWorkspace extends HostObject {
   /**
    * List a directory in the project.
    *
-   * @param dir — The directory to list, by its path in the project; the project itself when left out.
+   * @param dir — The directory to list, relative to the project.
    */
   list(dir?: string): Promise<JsonValue> {
     return this.call<JsonValue>("list", { dir });
@@ -2570,7 +2902,7 @@ export class HostWorkspace extends HostObject {
   /**
    * Complete a path, as `@` does.
    *
-   * @param prefix — The path typed so far after `@`.
+   * @param prefix — What the person has typed so far, as `@` sees it.
    */
   complete(prefix: string): Promise<JsonValue> {
     return this.call<JsonValue>("complete", { prefix });
@@ -2579,7 +2911,7 @@ export class HostWorkspace extends HostObject {
   /**
    * Search the code.
    *
-   * @param query — The text to search the code for.
+   * @param query — The text to look for.
    */
   search(query: string): Promise<JsonValue> {
     return this.call<JsonValue>("search", { query });
@@ -2675,7 +3007,7 @@ export class HostMcp extends HostObject {
   /**
    * Connect a server.
    *
-   * @param name — The server to connect, by its name in the MCP configuration.
+   * @param name — The server to connect.
    */
   connect(name: string): Promise<void> {
     return this.call<void>("connect", { name });
@@ -2684,7 +3016,7 @@ export class HostMcp extends HostObject {
   /**
    * Disconnect a server.
    *
-   * @param name — The server to disconnect, by its name in the MCP configuration.
+   * @param name — The server to disconnect.
    */
   disconnect(name: string): Promise<void> {
     return this.call<void>("disconnect", { name });
@@ -2698,9 +3030,9 @@ export class HostMcp extends HostObject {
   /**
    * Offer or withhold one tool.
    *
-   * @param server — The server the tool belongs to, by its name.
-   * @param tool — The tool to offer or withhold, by its name.
-   * @param on — Whether the tool is offered.
+   * @param server — The server the tool belongs to.
+   * @param tool — The tool's name.
+   * @param on — True to offer the tool, false to withhold it.
    */
   set_tool_enabled(server: string, tool: string, on: boolean): Promise<McpToolToggle> {
     return this.call<McpToolToggle>("set_tool_enabled", { server, tool, on });
@@ -2744,7 +3076,7 @@ export class HostPlugins extends HostObject {
   /**
    * What a plugin carries.
    *
-   * @param name — The installed plugin to describe, by its name.
+   * @param name — The plugin to read.
    */
   contents(name: string): Promise<PluginContents> {
     return this.call<PluginContents>("contents", { name });
@@ -2753,9 +3085,9 @@ export class HostPlugins extends HostObject {
   /**
    * What a plugin would install.
    *
-   * @param source — The plugin's git URL, optionally followed by a subfolder.
-   * @param branch — The branch, tag or commit to read; the default branch when left out.
-   * @param subdir — The plugin's folder inside the repository, which wins over one in `source`.
+   * @param source — Where the plugin is fetched from: a git URL, followed by `[<subdirectory>]` when the plugin lives in a subdirectory of that repository.
+   * @param branch — The branch to read; empty for the repository's default branch.
+   * @param subdir — The folder inside the repository that holds the plugin; empty for its root.
    */
   preview(source: string, branch?: string, subdir?: string): Promise<PluginContents> {
     return this.call<PluginContents>("preview", { source, branch, subdir });
@@ -2764,8 +3096,8 @@ export class HostPlugins extends HostObject {
   /**
    * Install a plugin.
    *
-   * @param ref — The plugin to install: a git URL or `@<marketplace>/<plugin>`.
-   * @param install_ref — The branch, tag or commit to check out; the marketplace's, or the default branch, when left out.
+   * @param ref — A git URL, or `@<marketplace>/<plugin>`.
+   * @param install_ref — The branch, tag or commit to check out; when absent, the marketplace's choice or the default branch.
    */
   install(ref: string, install_ref?: string): Promise<void> {
     return this.call<void>("install", { ref, install_ref });
@@ -2774,8 +3106,8 @@ export class HostPlugins extends HostObject {
   /**
    * Update a plugin.
    *
-   * @param name — The installed plugin to move, by its name.
-   * @param install_ref — The branch, tag or commit to move to; the remote's default branch when left out.
+   * @param name — The plugin to update.
+   * @param install_ref — The branch, tag or commit to move to; when absent, the plugin's own branch.
    */
   update(name: string, install_ref?: string): Promise<void> {
     return this.call<void>("update", { name, install_ref });
@@ -2784,7 +3116,7 @@ export class HostPlugins extends HostObject {
   /**
    * Remove a plugin.
    *
-   * @param name — The installed plugin to remove, by its name.
+   * @param name — The plugin to remove.
    */
   remove(name: string): Promise<void> {
     return this.call<void>("remove", { name });
@@ -2793,8 +3125,8 @@ export class HostPlugins extends HostObject {
   /**
    * Enable or disable a plugin.
    *
-   * @param name — The installed plugin to switch on or off, by its name.
-   * @param on — Whether the plugin is enabled.
+   * @param name — The plugin to turn on or off.
+   * @param on — True to enable the plugin, false to disable it.
    */
   set_enabled(name: string, on: boolean): Promise<void> {
     return this.call<void>("set_enabled", { name, on });
@@ -2812,7 +3144,7 @@ export class HostPlugins extends HostObject {
   /**
    * Remove a marketplace.
    *
-   * @param name — The marketplace to forget, by its name.
+   * @param name — The marketplace to remove.
    */
   remove_marketplace(name: string): Promise<void> {
     return this.call<void>("remove_marketplace", { name });
@@ -2821,7 +3153,7 @@ export class HostPlugins extends HostObject {
   /**
    * Refresh marketplaces.
    *
-   * @param name — The marketplace to fetch again; every one of them when left out.
+   * @param name — The marketplace to refresh; empty for all of them.
    */
   refresh_marketplaces(name?: string): Promise<void> {
     return this.call<void>("refresh_marketplaces", { name });
@@ -2862,7 +3194,7 @@ export class HostExtensions extends HostObject {
   /**
    * Change this extension's own settings.
    *
-   * @param values — The settings to change, as key to value.
+   * @param values — The settings to change, by name; a setting left out keeps its value.
    */
   set_settings(values: Record<string, JsonValue>): Promise<SettingsChange> {
     return this.call<SettingsChange>("set_settings", { values });
@@ -2945,9 +3277,9 @@ export class HostPermissions extends HostObject {
   /**
    * Would this tool call be allowed, asked or denied? One of `allow`, `ask` or `deny`.
    *
-   * @param tool_name — The tool the call would use, by its name.
-   * @param func_name — The function of that tool the call would reach.
-   * @param tool_args — The call's arguments, which argument rules match against.
+   * @param tool_name — The tool the call would make.
+   * @param func_name — The function the call would make, when it is not a tool.
+   * @param tool_args — The arguments the call would carry.
    */
   check(tool_name: string, func_name: string, tool_args?: Record<string, JsonValue>): Promise<string> {
     return this.call<string>("check", { tool_name, func_name, tool_args });
@@ -2956,7 +3288,7 @@ export class HostPermissions extends HostObject {
   /**
    * Save a permission rule.
    *
-   * @param rule — The rule to save: `Bash(git status)`, a tool name.
+   * @param rule — What the rule matches, as the rules are written.
    * @param level — `allow`, `ask` or `deny`.
    */
   save_rule(rule: string, level: string): Promise<void> {
@@ -3072,7 +3404,7 @@ export class HostNotifications extends HostObject {
   /**
    * Tell the person at this machine something. It never leaves the machine.
    *
-   * @param notification — What to tell the person at this machine.
+   * @param notification — The notification to show.
    */
   notify(notification: LocalNotification): Promise<void> {
     return this.call<void>("notify", { notification });
@@ -3081,8 +3413,8 @@ export class HostNotifications extends HostObject {
   /**
    * Mark notifications read: these ids, one source, or all of them.
    *
-   * @param ids — The notifications to mark read, by their ids.
-   * @param source — The source whose notifications to mark read; every one of them when left out.
+   * @param ids — The notifications to mark read; empty with a source marks that source's, empty with neither marks all of them.
+   * @param source — The extension whose notifications to mark read.
    */
   mark_read(ids?: string[], source?: string): Promise<NotificationCounts> {
     return this.call<NotificationCounts>("mark_read", { ids, source });
@@ -3135,7 +3467,7 @@ export class HostSelf extends HostObject {
   /**
    * Say this extension is working inside igni's process, so the process is not suspended under it (in the cloud, its VM). A lease for `reason`: it expires after `ttl_seconds` (default and at most 600) unless renewed by calling again with the same reason, so an extension that stops answering cannot keep igni awake. Shown in `app.activity`'s `busy`.
    *
-   * @param reason — Why the extension is working inside igni's process.
+   * @param reason — What this extension is busy with, in its own words; a second lease for the same reason renews the first.
    * @param ttl_seconds — Default and at most 600.
    */
   busy(reason: string, ttl_seconds?: number): Promise<BusyLease> {
@@ -3145,7 +3477,7 @@ export class HostSelf extends HostObject {
   /**
    * Let go of the lease `busy` took for `reason`. Nothing happens if there is none.
    *
-   * @param reason — The reason the lease was taken for.
+   * @param reason — The lease to let go of.
    */
   done(reason: string): Promise<void> {
     return this.call<void>("done", { reason });
@@ -3256,7 +3588,7 @@ export class Host extends HostObject {
    * Ask igni's local decision model (Laya) typed questions about a context, in one pass on this machine. `context` is named text fields — at most 8, 6,000 characters in all — that the questions quote in backticks; `questions` are 1–16 `DecisionQuestion`s. A context the model would have to cut is refused (`invalid`), never answered from part of it; a model that cannot be loaded answers `unavailable`. Zero-shot accuracy is modest: measure it on your own data before acting on an answer, and use the probabilities, not just the answer.
    *
    * @param context — Named text fields.
-   * @param questions — The questions to ask, each with its own text and answer type.
+   * @param questions — The questions to answer: 1–16 `DecisionQuestion`s.
    */
   decide(context: Record<string, string>, questions: DecisionQuestion[]): Promise<Decision> {
     return this.call<Decision>("decide", { context, questions });
@@ -3265,8 +3597,8 @@ export class Host extends HostObject {
   /**
    * `decide` for up to 16 contexts at once, sharing forward passes. One decision per context, in order.
    *
-   * @param contexts — The contexts to ask about, one decision each, in order.
-   * @param questions — The questions to ask of every context.
+   * @param contexts — The contexts to answer in: at most 16, each a set of named text fields.
+   * @param questions — The questions to answer about every context: 1–16 `DecisionQuestion`s.
    */
   decide_batch(contexts: (Record<string, string>)[], questions: DecisionQuestion[]): Promise<Decision[]> {
     return this.call<Decision[]>("decide_batch", { contexts, questions });

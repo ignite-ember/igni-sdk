@@ -824,7 +824,7 @@
       "package": "igni-client",
       "slug": "scheduler",
       "title": "Scheduled tasks",
-      "description": "Scheduled tasks of this session's project.",
+      "description": "Scheduled tasks of this session's project. The person's time zone, which new scheduled tasks are read in.",
       "category": "reference",
       "order": 23,
       "file": "igni-client/scheduler.md",
@@ -846,8 +846,18 @@
         },
         {
           "level": 2,
+          "id": "session-scheduler-runs",
+          "title": "session.scheduler.runs()"
+        },
+        {
+          "level": 2,
           "id": "session-scheduler-start",
           "title": "session.scheduler.start()"
+        },
+        {
+          "level": 2,
+          "id": "igni-scheduler-set-time-zone",
+          "title": "igni.scheduler.set_time_zone()"
         }
       ]
     },
@@ -1546,6 +1556,11 @@
         },
         {
           "level": 3,
+          "id": "scheduledrun",
+          "title": "ScheduledRun"
+        },
+        {
+          "level": 3,
           "id": "scheduledtask",
           "title": "ScheduledTask"
         },
@@ -1553,6 +1568,11 @@
           "level": 3,
           "id": "scheduledtaskrunresult",
           "title": "ScheduledTaskRunResult"
+        },
+        {
+          "level": 3,
+          "id": "timezoneresult",
+          "title": "TimeZoneResult"
         },
         {
           "level": 2,
@@ -2051,6 +2071,16 @@
         },
         {
           "level": 3,
+          "id": "terminalexitedpayload",
+          "title": "TerminalExitedPayload"
+        },
+        {
+          "level": 3,
+          "id": "terminaloutputpayload",
+          "title": "TerminalOutputPayload"
+        },
+        {
+          "level": 3,
           "id": "todosupdatedeventpayload",
           "title": "TodosUpdatedEventPayload"
         },
@@ -2176,8 +2206,18 @@
         },
         {
           "level": 3,
+          "id": "runoutcome",
+          "title": "RunOutcome"
+        },
+        {
+          "level": 3,
           "id": "sentimentkind",
           "title": "SentimentKind"
+        },
+        {
+          "level": 3,
+          "id": "taskrunmode",
+          "title": "TaskRunMode"
         },
         {
           "level": 3,
@@ -2474,6 +2514,16 @@
           "level": 3,
           "id": "sessionstateschangedpush",
           "title": "SessionStatesChangedPush"
+        },
+        {
+          "level": 3,
+          "id": "terminalexitedpush",
+          "title": "TerminalExitedPush"
+        },
+        {
+          "level": 3,
+          "id": "terminaloutputpush",
+          "title": "TerminalOutputPush"
         },
         {
           "level": 3,

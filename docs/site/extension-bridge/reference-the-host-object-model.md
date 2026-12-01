@@ -2,7 +2,7 @@
 
 # The host object model
 
-How igni appears to a page: the objects, their properties and their signals. The generated half comes from igni's own host schema, and `SCHEMA_VERSION` says which version of it. A field the schema does not describe is listed without a description: the SDK has none to give, and would rather say nothing than write what it does not know.
+How igni appears to a page: the objects, their properties and their signals. The generated half comes from igni's own host schema, and `SCHEMA_VERSION` says which version of it. Every field carries the schema's own description: the schema refuses a member it cannot describe, so there is none the SDK would have to say nothing about.
 
 Read from the source: every name below, its signature, its JSDoc, and — for a type or a class — its own members.
 
@@ -299,7 +299,7 @@ the model their topic strings (`session.switched`, …).
 ## SCHEMA_VERSION
 
 ```typescript
-const SCHEMA_VERSION = "1.13.0"
+const SCHEMA_VERSION = "1.13.1"
 ```
 
 The version of igni's host schema this file was generated from.
@@ -335,8 +335,8 @@ How igni presents the conversation.
 | `output_style` | field | `string` | The active output style; empty for none. |
 | `output_styles` | field | `string[]` | The styles that can be chosen. |
 | `color_theme` | field | `string` | `auto`, `light` or `dark`. |
-| `show_reasoning` | field | `boolean` |  |
-| `show_tool_calls` | field | `boolean` |  |
+| `show_reasoning` | field | `boolean` | Whether the agent's reasoning is shown. |
+| `show_tool_calls` | field | `boolean` | Whether the agent's tool calls are shown. |
 
 ## Connection
 
@@ -348,7 +348,7 @@ Whether igni can reach a model and its server.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `cloud_connected` | field | `boolean` |  |
+| `cloud_connected` | field | `boolean` | Whether igni can reach igni server. |
 | `model_configured` | field | `boolean` | False when runs would reach no model. |
 
 ## UpdateInfo
@@ -359,11 +359,11 @@ interface UpdateInfo
 
 A newer igni than the one running.
 
-| Member | Kind | Type |
-|---|---|---|
-| `current_version` | field | `string` |
-| `latest_version` | field | `string` |
-| `download_url` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `current_version` | field | `string` | The version running now. |
+| `latest_version` | field | `string` | The version on offer. |
+| `download_url` | field | `string` | Where to get it. |
 
 ## StateChange
 
@@ -375,7 +375,7 @@ One key of an extension's own state.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `key` | field | `string` |  |
+| `key` | field | `string` | The key that changed. |
 | `value?` | field | `string \| null` | `None` when the key was deleted. |
 
 ## WindowInfo
@@ -390,10 +390,10 @@ One igni window: a desktop window or a browser tab.
 |---|---|---|---|
 | `id` | field | `string` | Stable across reloads of the same window. |
 | `kind` | field | `string` | `tauri` or `web`. |
-| `connected` | field | `boolean` |  |
+| `connected` | field | `boolean` | Whether the window is connected now. |
 | `focused` | field | `boolean` | Whether the person is using this window: it has focus. |
 | `session_id?` | field | `string \| null` | The session it shows. |
-| `project_dir?` | field | `string \| null` |  |
+| `project_dir?` | field | `string \| null` | The folder it shows; `None` for none. |
 
 ## Page
 
@@ -406,8 +406,8 @@ One level of a window's page stack.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `kind` | field | `string` | `plugins`, `extensions`, an extension's page kind, … |
-| `label` | field | `string` |  |
-| `params?` | field | `Record<string, string>` |  |
+| `label` | field | `string` | The name shown for this page. |
+| `params?` | field | `Record<string, string>` | The page's parameters, as text: what the page was opened with. |
 
 ## Route
 
@@ -417,10 +417,10 @@ interface Route
 
 Where a window is: its page stack, empty for the chat.
 
-| Member | Kind | Type |
-|---|---|---|
-| `window` | field | `string` |
-| `pages` | field | `Page[]` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `window` | field | `string` | The window the route belongs to. |
+| `pages` | field | `Page[]` | The page stack; empty when the chat is showing. |
 
 ## Panel
 
@@ -430,10 +430,10 @@ interface Panel
 
 The panel open over a window's chat: `notifications`, `search` (find in the conversation), `login` or `dir-picker`. One at a time.
 
-| Member | Kind | Type |
-|---|---|---|
-| `kind` | field | `string` |
-| `params?` | field | `Record<string, JsonValue>` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `kind` | field | `string` | What kind of panel this is: `notifications`, `search`, `login` or `dir-picker`. |
+| `params?` | field | `Record<string, JsonValue>` | The panel's own parameters: what the panel shows, in the panel's own shape. |
 
 ## PanelChange
 
@@ -443,10 +443,10 @@ interface PanelChange
 
 A window's panel opened or closed.
 
-| Member | Kind | Type |
-|---|---|---|
-| `window` | field | `string` |
-| `panel?` | field | `Panel \| null` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `window` | field | `string` | The window whose panel changed. |
+| `panel?` | field | `Panel \| null` | The panel now open; `None` when it closed. |
 
 ## Sidebar
 
@@ -458,7 +458,7 @@ A window's sidebar.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `open` | field | `boolean` |  |
+| `open` | field | `boolean` | Whether the sidebar is open. |
 | `width?` | field | `number \| null` | Its width in pixels; `None` for igni's own. |
 | `section?` | field | `string \| null` | The part of it in view: `links` (the destinations) or `sessions`. |
 
@@ -470,10 +470,10 @@ interface SidebarChange
 
 A window's sidebar changed.
 
-| Member | Kind | Type |
-|---|---|---|
-| `window` | field | `string` |
-| `sidebar` | field | `Sidebar` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `window` | field | `string` | The window whose sidebar changed. |
+| `sidebar` | field | `Sidebar` | The sidebar as it now is. |
 
 ## Preview
 
@@ -483,9 +483,9 @@ interface Preview
 
 The file previewed in a window.
 
-| Member | Kind | Type |
-|---|---|---|
-| `path` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `path` | field | `string` | The path of the file being previewed. |
 
 ## PreviewChange
 
@@ -495,10 +495,10 @@ interface PreviewChange
 
 A window's preview changed.
 
-| Member | Kind | Type |
-|---|---|---|
-| `window` | field | `string` |
-| `preview?` | field | `Preview \| null` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `window` | field | `string` | The window whose preview changed. |
+| `preview?` | field | `Preview \| null` | The file previewed; `None` when the preview closed. |
 
 ## SelectionState
 
@@ -522,10 +522,10 @@ interface SelectionChange
 
 A window's selection changed.
 
-| Member | Kind | Type |
-|---|---|---|
-| `window` | field | `string` |
-| `selection` | field | `SelectionState` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `window` | field | `string` | The window whose selection changed. |
+| `selection` | field | `SelectionState` | What is selected now. |
 
 ## Composer
 
@@ -549,10 +549,10 @@ interface ComposerChange
 
 A window's draft changed.
 
-| Member | Kind | Type |
-|---|---|---|
-| `window` | field | `string` |
-| `composer` | field | `Composer` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `window` | field | `string` | The window whose draft changed. |
+| `composer` | field | `Composer` | The composer as it now is. |
 
 ## Toast
 
@@ -565,7 +565,7 @@ A transient message on screen.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `type` | field | `string` | Always `toast`: what this is. |
-| `id` | field | `string` |  |
+| `id` | field | `string` | The toast's own id: two writers cannot collide. |
 | `text` | field | `string` | Its first line. |
 | `kind` | field | `string` | `info`, `success`, `warning` or `error`. |
 | `body?` | field | `string \| null` | A second line. |
@@ -580,10 +580,10 @@ interface ToastChange
 
 A toast appeared or went away.
 
-| Member | Kind | Type |
-|---|---|---|
-| `window` | field | `string` |
-| `toast` | field | `Toast` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `window` | field | `string` | The window the toast is on. |
+| `toast` | field | `Toast` | The toast itself. |
 
 ## Dialog
 
@@ -596,8 +596,8 @@ A dialog on screen: igni's own (`spec.kind` is `update`) or an extension's (`sho
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `type` | field | `string` | Always `dialog`: what this is. |
-| `id` | field | `string` |  |
-| `spec` | field | `JsonValue` |  |
+| `id` | field | `string` | The dialog's own id: two writers cannot collide. |
+| `spec` | field | `JsonValue` | What the dialog shows: igni's own spec, or an extension's. |
 | `source?` | field | `string \| null` | The extension that asked; `None` for igni. |
 
 ## DialogChange
@@ -610,8 +610,8 @@ A dialog opened or closed.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `window` | field | `string` |  |
-| `dialog` | field | `Dialog` |  |
+| `window` | field | `string` | The window the dialog is on. |
+| `dialog` | field | `Dialog` | The dialog itself. |
 | `answer?` | field | `JsonValue` | What the person answered, when it closed: `{button, value}`; `None` when it was dismissed or replaced. |
 
 ## Scroll
@@ -636,15 +636,15 @@ interface SessionInfo
 
 One session, as the session list shows it.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `name` | field | `string` |
-| `created_at` | field | `number` |
-| `updated_at` | field | `number` |
-| `run_count` | field | `number` |
-| `summary` | field | `string` |
-| `agent_name` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session's id. |
+| `name` | field | `string` | Its name; empty while it has none. |
+| `created_at` | field | `number` | When it was created, in Unix seconds. |
+| `updated_at` | field | `number` | When it last changed, in Unix seconds. |
+| `run_count` | field | `number` | How many runs it has had. |
+| `summary` | field | `string` | The summary that stands in for the conversation so far. |
+| `agent_name` | field | `string` | The agent it belongs to; most sessions are the main agent's. |
 
 ## SessionChange
 
@@ -654,10 +654,10 @@ interface SessionChange
 
 A window moved to another session.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `window?` | field | `string \| null` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the window moved to. |
+| `window?` | field | `string \| null` | The window that moved; `None` when none did. |
 
 ## SessionList
 
@@ -667,9 +667,9 @@ interface SessionList
 
 The session list, as it was just read.
 
-| Member | Kind | Type |
-|---|---|---|
-| `sessions` | field | `SessionInfo[]` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `sessions` | field | `SessionInfo[]` | The sessions, as they were just read. |
 
 ## SessionCleared
 
@@ -679,11 +679,11 @@ interface SessionCleared
 
 `/clear`: a session carries on under a new id.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `new_session_id` | field | `string` |
-| `summary` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session that was cleared. |
+| `new_session_id` | field | `string` | The session's id from now on; it may be the same as before. |
+| `summary` | field | `string` | The summary that now stands in for the earlier conversation; empty when there is none. |
 
 ## SessionNamed
 
@@ -693,10 +693,10 @@ interface SessionNamed
 
 A session was given its name.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `name` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session that was named. |
+| `name` | field | `string` | The name it was given. |
 
 ## SessionState
 
@@ -708,9 +708,9 @@ What one chat is doing, and whether it has a finished run the person has not see
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
+| `session_id` | field | `string` | The chat's session id. |
 | `state` | field | `string` | `idle`, `waiting` or `running`. |
-| `waiting_approvals` | field | `number` |  |
+| `waiting_approvals` | field | `number` | How many approvals in the chat wait on the person. |
 | `unread` | field | `boolean` | A run finished after the person last looked at the chat. Read state is the person's, across windows and devices. |
 | `last_message_at` | field | `number` | When a message last went in or a reply came out, in Unix milliseconds; `0` when none was recorded. |
 
@@ -724,7 +724,7 @@ The chats that are running, waiting or unread; any other chat is idle and read.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `sessions` | field | `SessionState[]` |  |
+| `sessions` | field | `SessionState[]` | The chats that are running, waiting or unread, each once. |
 | `cause` | field | `string` | `activity`: a run moved. `seen`: a chat was marked seen. |
 
 ## SessionAttached
@@ -735,10 +735,10 @@ interface SessionAttached
 
 A session bound, and the folder it works in.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `project_dir` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session that was made live. |
+| `project_dir` | field | `string` | The folder it works in. |
 
 ## ChatMessage
 
@@ -750,8 +750,8 @@ A message posted in a chat.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
-| `text` | field | `string` |  |
+| `session_id` | field | `string` | The session the message was posted in. |
+| `text` | field | `string` | The message's text. |
 | `queued` | field | `boolean` | For the next turn rather than now. |
 | `from_extension?` | field | `string \| null` | The extension that posted it, or whose service sent it; `None` for the person. |
 | `from_service?` | field | `string \| null` | The client id of the service that sent it, when the extension's service did (a message item, posted as sent); `None` for a post an extension made itself and for the person's. |
@@ -766,7 +766,7 @@ Turns were removed from a session's history.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
+| `session_id` | field | `string` | The session the turns were removed from. |
 | `what` | field | `string` | `truncated` or `discarded`. |
 | `run_id` | field | `string` | The run removed from, or the message discarded. |
 
@@ -778,11 +778,11 @@ interface ContentDelta
 
 A piece of the agent's answer as it streams.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `text` | field | `string` |
-| `thinking` | field | `boolean` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the answer is streaming in. |
+| `text` | field | `string` | The next piece of text, to append to the earlier ones. |
+| `thinking` | field | `boolean` | True when the text is the model's reasoning rather than its visible reply. |
 
 ## RunRef
 
@@ -794,8 +794,8 @@ Which run.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
-| `run_id` | field | `string` |  |
+| `session_id` | field | `string` | The session the run is in. |
+| `run_id` | field | `string` | The run's id. |
 | `parent_run_id` | field | `string` | Set for a sub-agent's run. |
 
 ## RunStart
@@ -806,13 +806,13 @@ interface RunStart
 
 A run started.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `run_id` | field | `string` |
-| `parent_run_id` | field | `string` |
-| `agent_name` | field | `string` |
-| `model` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the run is in. |
+| `run_id` | field | `string` | The run's id. |
+| `parent_run_id` | field | `string` | The run that delegated this one; empty for the main agent's own runs. |
+| `agent_name` | field | `string` | The agent the run is. |
+| `model` | field | `string` | The model the run uses. |
 
 ## Run
 
@@ -824,12 +824,12 @@ A finished run.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
-| `run_id` | field | `string` |  |
-| `parent_run_id` | field | `string` |  |
-| `input_tokens` | field | `number` |  |
-| `output_tokens` | field | `number` |  |
-| `reasoning_tokens` | field | `number` |  |
+| `session_id` | field | `string` | The session the run was in. |
+| `run_id` | field | `string` | The run's id. |
+| `parent_run_id` | field | `string` | The run that delegated this one; empty for the main agent's own runs. |
+| `input_tokens` | field | `number` | Tokens the model read. |
+| `output_tokens` | field | `number` | Tokens the model wrote. |
+| `reasoning_tokens` | field | `number` | Of those, the tokens the model spent on reasoning. |
 | `duration` | field | `number` | Seconds. |
 | `changed_files` | field | `string[]` | Files the run edited, relative to the project — only those within the extension's workspace grant, and none without one. |
 
@@ -841,10 +841,10 @@ interface RunFailure
 
 A run stopped with an error.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `error` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the run was in. |
+| `error` | field | `string` | Why it stopped. |
 
 ## Approval
 
@@ -856,12 +856,12 @@ The agent asking to act.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `requirement_id` | field | `string` |  |
-| `session_id` | field | `string` |  |
-| `tool_name` | field | `string` |  |
-| `friendly_name` | field | `string` |  |
-| `tool_args` | field | `JsonValue` |  |
-| `details` | field | `string` |  |
+| `requirement_id` | field | `string` | The request's id: the answer names it. |
+| `session_id` | field | `string` | The session the request was made in. |
+| `tool_name` | field | `string` | The tool asked about. |
+| `friendly_name` | field | `string` | The tool's name as the person sees it. |
+| `tool_args` | field | `JsonValue` | The arguments the tool was about to be called with. |
+| `details` | field | `string` | Why the agent is asking, in a sentence. |
 | `agent_path` | field | `string[]` | Which sub-agent is asking, outermost first. |
 
 ## RunPause
@@ -872,11 +872,11 @@ interface RunPause
 
 A run waiting on approvals.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `run_id` | field | `string` |
-| `requirements` | field | `Approval[]` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the run is in. |
+| `run_id` | field | `string` | The run that is waiting. |
+| `requirements` | field | `Approval[]` | The requests it waits on. |
 
 ## ApprovalResolved
 
@@ -886,10 +886,10 @@ interface ApprovalResolved
 
 An approval was answered, by anyone.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `requirement_id` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the request was made in. |
+| `requirement_id` | field | `string` | The request that was answered. |
 
 ## ApprovalChange
 
@@ -901,9 +901,9 @@ An approval began or stopped waiting on a person — however it ended: answered 
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
-| `requirement_id` | field | `string` |  |
-| `run_id` | field | `string` |  |
+| `session_id` | field | `string` | The session the request was made in. |
+| `requirement_id` | field | `string` | The request that appeared or went away. |
+| `run_id` | field | `string` | The run it belongs to. |
 | `state` | field | `string` | `waiting` or `resolved`. |
 | `origin` | field | `string` | `main` (the main agent) or `sub_agent`. |
 | `tool_name` | field | `string` | The tool asked about; empty when resolved. |
@@ -918,9 +918,9 @@ One session's share of `Activity`.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
+| `session_id` | field | `string` | The session's id. |
 | `state` | field | `string` | `idle`, `waiting` or `running`. |
-| `waiting_approvals` | field | `number` |  |
+| `waiting_approvals` | field | `number` | How many approvals in the chat wait on the person. |
 
 ## Activity
 
@@ -934,8 +934,8 @@ Whether igni is doing anything. A run waiting only on a person — on an approva
 |---|---|---|---|
 | `state` | field | `string` | `idle`, `waiting` or `running`. |
 | `suspendable` | field | `boolean` | Nothing is running and nothing is busy. |
-| `waiting_approvals` | field | `number` |  |
-| `sessions` | field | `SessionActivity[]` |  |
+| `waiting_approvals` | field | `number` | How many approvals wait on the person, in all. |
+| `sessions` | field | `SessionActivity[]` | Each session's share of the activity. |
 | `busy` | field | `BusyLease[]` | What holds igni busy outside a run's turn: calls out, scheduled tasks, processes, extensions that said they are working (`self.busy`). |
 | `wake_at` | field | `string \| null` | When something is next due while nothing runs (ISO 8601, UTC): when a suspended igni should be woken. |
 
@@ -949,10 +949,10 @@ One thing igni is busy with. A lease with `expires_at` stops counting then, whet
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `id` | field | `string` |  |
+| `id` | field | `string` | The lease's id: one extension's `reason` holds one lease. |
 | `kind` | field | `string` | `post_run`, `model_call`, `http_call`, `mcp_call`, `extension_call`, `scheduled_task`, `process`, `monitor`, `extension` or `background`. |
 | `holder` | field | `string` | Who holds it: an extension id, a server, a task. |
-| `reason` | field | `string` |  |
+| `reason` | field | `string` | What the extension is busy with, in its own words. |
 | `since` | field | `string` | ISO 8601. |
 | `expires_at` | field | `string \| null` | ISO 8601; `None` until let go. |
 
@@ -964,11 +964,11 @@ interface ApprovalDetails
 
 The reason for an approval, arriving after it.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `requirement_id` | field | `string` |
-| `details` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the request was made in. |
+| `requirement_id` | field | `string` | The request the reason belongs to. |
+| `details` | field | `string` | Why the agent is asking, in a sentence. |
 
 ## ApprovalAnswer
 
@@ -980,7 +980,7 @@ One answer to one approval.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `requirement_id` | field | `string` |  |
+| `requirement_id` | field | `string` | The request the answer is for. |
 | `action` | field | `string` | `confirm` or `reject`. |
 | `choice?` | field | `string` | `once`, `always` or `similar`; empty with `reject`. |
 
@@ -992,14 +992,14 @@ interface ToolCall
 
 The agent started calling a tool.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `run_id` | field | `string` |
-| `parent_run_id` | field | `string` |
-| `tool_name` | field | `string` |
-| `friendly_name` | field | `string` |
-| `args_summary` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the call was made in. |
+| `run_id` | field | `string` | The run that made it. |
+| `parent_run_id` | field | `string` | The run that delegated this one; empty for the main agent's own runs. |
+| `tool_name` | field | `string` | The tool's name. |
+| `friendly_name` | field | `string` | The tool's name as the person sees it. |
+| `args_summary` | field | `string` | The arguments, in one line. |
 
 ## ToolResult
 
@@ -1009,14 +1009,14 @@ interface ToolResult
 
 A tool call finished.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `run_id` | field | `string` |
-| `parent_run_id` | field | `string` |
-| `summary` | field | `string` |
-| `is_error` | field | `boolean` |
-| `is_rejected` | field | `boolean` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the call was made in. |
+| `run_id` | field | `string` | The run that made it. |
+| `parent_run_id` | field | `string` | The run that delegated this one; empty for the main agent's own runs. |
+| `summary` | field | `string` | What the call did, in one line. |
+| `is_error` | field | `boolean` | Whether the call failed. |
+| `is_rejected` | field | `boolean` | Whether the person refused it. |
 
 ## ToolFailure
 
@@ -1026,12 +1026,12 @@ interface ToolFailure
 
 A tool call failed.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `run_id` | field | `string` |
-| `parent_run_id` | field | `string` |
-| `error` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the call was made in. |
+| `run_id` | field | `string` | The run that made it. |
+| `parent_run_id` | field | `string` | The run that delegated this one; empty for the main agent's own runs. |
+| `error` | field | `string` | Why it failed. |
 
 ## ModelUsage
 
@@ -1041,13 +1041,13 @@ interface ModelUsage
 
 One model call's tokens.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `run_id` | field | `string` |
-| `parent_run_id` | field | `string` |
-| `input_tokens` | field | `number` |
-| `output_tokens` | field | `number` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the model call was made in. |
+| `run_id` | field | `string` | The run the call belongs to. |
+| `parent_run_id` | field | `string` | The run that delegated this one; empty for the main agent's own runs. |
+| `input_tokens` | field | `number` | Tokens the model read. |
+| `output_tokens` | field | `number` | Tokens the model wrote. |
 
 ## Typing
 
@@ -1057,11 +1057,11 @@ interface Typing
 
 Someone's draft in a session, live.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `text` | field | `string` |
-| `window?` | field | `string \| null` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the draft is in. |
+| `text` | field | `string` | The whole draft so far; empty when it was sent or cleared. |
+| `window?` | field | `string \| null` | The window the draft is written in; `None` when it is not known. |
 
 ## Status
 
@@ -1071,16 +1071,16 @@ interface Status
 
 A session's status line.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `model` | field | `string` |
-| `model_configured` | field | `boolean` |
-| `permission_mode` | field | `string` |
-| `input_tokens` | field | `number` |
-| `output_tokens` | field | `number` |
-| `context_tokens` | field | `number` |
-| `max_context` | field | `number` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the status line belongs to. |
+| `model` | field | `string` | The model in use. |
+| `model_configured` | field | `boolean` | False when runs would reach no model. |
+| `permission_mode` | field | `string` | What the agent may do without asking. |
+| `input_tokens` | field | `number` | Tokens read into the session. |
+| `output_tokens` | field | `number` | Tokens written out of it. |
+| `context_tokens` | field | `number` | Tokens the context holds now. |
+| `max_context` | field | `number` | Tokens the context may hold. |
 
 ## Notice
 
@@ -1090,10 +1090,10 @@ interface Notice
 
 An info or error line in a session.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `text` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the line was written in. |
+| `text` | field | `string` | The line itself. |
 
 ## ContextUsage
 
@@ -1103,11 +1103,11 @@ interface ContextUsage
 
 How full the context is, and with what.
 
-| Member | Kind | Type |
-|---|---|---|
-| `tokens` | field | `number` |
-| `max` | field | `number` |
-| `breakdown` | field | `JsonValue` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `tokens` | field | `number` | Tokens the context holds now. |
+| `max` | field | `number` | Tokens the context may hold. |
+| `breakdown` | field | `JsonValue` | What fills the context, as the backend counts it. |
 
 ## Sentiment
 
@@ -1119,7 +1119,7 @@ Laya read the person's message as pleased or displeased with igni.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
+| `session_id` | field | `string` | The session the judged message is in. |
 | `sentiment` | field | `string` | `positive` or `negative`. |
 | `confidence` | field | `number` | How sure Laya is, from 0 to 1. |
 | `message_run_id?` | field | `string \| null` | The run the judged message started. |
@@ -1149,7 +1149,7 @@ The label Laya chose, and every label's probability.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `answer` | field | `string` |  |
+| `answer` | field | `string` | The label Laya chose. |
 | `probabilities` | field | `LabelProbability[]` | In the question's order. |
 
 ## SentimentAspects
@@ -1181,7 +1181,7 @@ The agent wrote a file.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
+| `session_id` | field | `string` | The session the file was written in. |
 | `path` | field | `string` | Relative to the project; only within the workspace grant. |
 
 ## AgentEvent
@@ -1192,11 +1192,11 @@ interface AgentEvent
 
 Progress of a sub-agent or a team, as the transcript shows it.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `kind` | field | `string` |
-| `payload` | field | `JsonValue` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the event is in. |
+| `kind` | field | `string` | What happened, in the host's word for it. |
+| `payload` | field | `JsonValue` | What it carried. |
 
 ## Retry
 
@@ -1208,9 +1208,9 @@ A network call being retried, and whether it recovered.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
+| `session_id` | field | `string` | The session the call was made in. |
 | `kind` | field | `string` | `attempt` or `succeeded`. |
-| `payload` | field | `JsonValue` |  |
+| `payload` | field | `JsonValue` | What the call was, and how it went. |
 
 ## View
 
@@ -1222,9 +1222,9 @@ A json-render block in the transcript.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `view_id` | field | `string` |  |
-| `session_id` | field | `string` |  |
-| `title` | field | `string` |  |
+| `view_id` | field | `string` | The view's id: what `replace` names. |
+| `session_id` | field | `string` | The session the view is in. |
+| `title` | field | `string` | The title above it. |
 | `spec` | field | `JsonValue` | A json-render spec: `{root, elements}`. |
 | `source` | field | `string` | `visualizer`, or the extension that appended it. |
 
@@ -1236,11 +1236,11 @@ interface ViewAction
 
 The person used a control inside a view.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `action` | field | `string` |
-| `params` | field | `JsonValue` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the view is in. |
+| `action` | field | `string` | The control's name. |
+| `params` | field | `JsonValue` | What the control carried. |
 
 ## Plan
 
@@ -1252,8 +1252,8 @@ The plan the agent proposed in plan mode.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `latest` | field | `string` |  |
-| `history` | field | `string[]` |  |
+| `latest` | field | `string` | The plan as it stands now. |
+| `history` | field | `string[]` | The plans before it, oldest first. |
 | `tasks` | field | `TodoItem[]` | The todo list the plan carries. |
 | `state` | field | `string` | `pending`, or empty when there is none. |
 
@@ -1267,9 +1267,9 @@ A plan was submitted or decided.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `session_id` | field | `string` |  |
+| `session_id` | field | `string` | The session the plan belongs to. |
 | `kind` | field | `string` | `submitted` or `decided`. |
-| `payload` | field | `JsonValue` |  |
+| `payload` | field | `JsonValue` | What the plan change carried. |
 
 ## TaskEvent
 
@@ -1279,13 +1279,13 @@ interface TaskEvent
 
 A sub-agent task created or updated.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `task_id` | field | `string` |
-| `title` | field | `string` |
-| `assignee` | field | `string` |
-| `status` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the task belongs to. |
+| `task_id` | field | `string` | The task's id. |
+| `title` | field | `string` | What the task is, in a few words. |
+| `assignee` | field | `string` | The name of the member doing it; empty when unassigned. |
+| `status` | field | `string` | The task's status: `pending`, `running`, `completed`, `failed` or `cancelled`. Other values may appear; treat them as unknown. |
 
 ## TaskIteration
 
@@ -1295,11 +1295,11 @@ interface TaskIteration
 
 A task loop's iteration count.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `iteration` | field | `number` |
-| `max_iterations` | field | `number` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the loop is in. |
+| `iteration` | field | `number` | The number of the round now under way. |
+| `max_iterations` | field | `number` | The most rounds the run will take. |
 
 ## TaskSnapshot
 
@@ -1309,10 +1309,10 @@ interface TaskSnapshot
 
 Every task, as it now stands.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `tasks` | field | `JsonValue[]` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the tasks belong to. |
+| `tasks` | field | `JsonValue[]` | Every task, as the host holds it. |
 
 ## Todos
 
@@ -1322,10 +1322,10 @@ interface Todos
 
 The agent's todo list.
 
-| Member | Kind | Type |
-|---|---|---|
-| `session_id` | field | `string` |
-| `todos` | field | `TodoItem[]` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `session_id` | field | `string` | The session the list belongs to. |
+| `todos` | field | `TodoItem[]` | The todo list, as it stands. |
 
 ## LoopStatus
 
@@ -1337,12 +1337,12 @@ interface LoopStatus
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `active` | field | `boolean` |  |
-| `paused` | field | `boolean` |  |
-| `prompt` | field | `string` |  |
-| `iteration_index` | field | `number` |  |
-| `iterations_remaining` | field | `number` |  |
-| `cap_explicit` | field | `boolean` |  |
+| `active` | field | `boolean` | Whether the loop is running. |
+| `paused` | field | `boolean` | Whether it waits for the person. |
+| `prompt` | field | `string` | The prompt it repeats. |
+| `iteration_index` | field | `number` | How many iterations it has taken. |
+| `iterations_remaining` | field | `number` | How many it may still take. |
+| `cap_explicit` | field | `boolean` | Whether the cap was asked for. |
 | `announced_total` | field | `number \| null` | How many iterations were announced, when it is known. |
 
 ## CommandOutcome
@@ -1353,11 +1353,11 @@ interface CommandOutcome
 
 What a slash command answered.
 
-| Member | Kind | Type |
-|---|---|---|
-| `kind` | field | `string` |
-| `content` | field | `string` |
-| `display_content` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `kind` | field | `string` | What the command answered: `info`, `error`, or a kind of its own. |
+| `content` | field | `string` | The answer, as text. |
+| `display_content` | field | `string` | The answer, as it is shown. |
 
 ## CollectionChange
 
@@ -1381,10 +1381,10 @@ interface WorkflowRun
 
 A workflow started.
 
-| Member | Kind | Type |
-|---|---|---|
-| `workflow_run_id` | field | `string` |
-| `name` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `workflow_run_id` | field | `string` | The run's id. |
+| `name` | field | `string` | The workflow's name. |
 
 ## SchedulerEvent
 
@@ -1394,12 +1394,12 @@ interface SchedulerEvent
 
 A scheduled task started, finished or changed.
 
-| Member | Kind | Type |
-|---|---|---|
-| `kind` | field | `string` |
-| `task_id` | field | `string` |
-| `description` | field | `string` |
-| `result` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `kind` | field | `string` | What happened: `started`, `completed` or `failed`. |
+| `task_id` | field | `string` | The scheduled task's id. |
+| `description` | field | `string` | What the task does, as it was scheduled. |
+| `result` | field | `string` | The task's output when it finished, or the error when it failed; empty when it started. |
 
 ## ProcessEvent
 
@@ -1412,7 +1412,7 @@ A background shell started, printed, or exited.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `kind` | field | `string` | `started`, `line`, `exited` or `done`. |
-| `payload` | field | `JsonValue` |  |
+| `payload` | field | `JsonValue` | What happened, as the host reports it. |
 
 ## FileBytes
 
@@ -1438,10 +1438,10 @@ interface Head
 
 The project's git HEAD.
 
-| Member | Kind | Type |
-|---|---|---|
-| `commit_sha` | field | `string` |
-| `branch` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `commit_sha` | field | `string` | The commit HEAD points at. |
+| `branch` | field | `string` | The branch checked out; empty when HEAD is detached. |
 
 ## FilesChanged
 
@@ -1453,7 +1453,7 @@ Files git sees as changed, within the extension's workspace grant.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `paths` | field | `string[]` |  |
+| `paths` | field | `string[]` | The paths, relative to the project. |
 | `truncated` | field | `boolean` | The list was capped: rescan rather than trust it. |
 
 ## ModelChange
@@ -1464,9 +1464,9 @@ interface ModelChange
 
 The model in use changed.
 
-| Member | Kind | Type |
-|---|---|---|
-| `current` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `current` | field | `string` | The model in use now. |
 
 ## ExtensionInfo
 
@@ -1478,9 +1478,9 @@ An installed extension.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `id` | field | `string` |  |
-| `name` | field | `string` |  |
-| `version` | field | `string` |  |
+| `id` | field | `string` | Its manifest id. |
+| `name` | field | `string` | Its name, as the person sees it. |
+| `version` | field | `string` | Its version. |
 | `state` | field | `string` | `PREPARING`, `READY`, `FAILED` or `DISABLED`. |
 | `reason` | field | `string` | Why it is not READY, and what to do. |
 | `web_url?` | field | `string \| null` | Its home on the web — its service's URL, which is the service's `client_uri` — when one is known. |
@@ -1499,7 +1499,7 @@ One thing an extension declared and does not get, and why.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `claim` | field | `string` | `prompt:main`, `prompt:main#workflow`, `prompt:agent:explorer+notes`, `command:/review`, `anchor:NAME`. |
-| `reason` | field | `string` |  |
+| `reason` | field | `string` | Why it does not get it. |
 
 ## ExtensionStateChange
 
@@ -1509,11 +1509,11 @@ interface ExtensionStateChange
 
 An extension's health moved.
 
-| Member | Kind | Type |
-|---|---|---|
-| `extension_id` | field | `string` |
-| `state` | field | `string` |
-| `reason` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `extension_id` | field | `string` | The extension whose health moved. |
+| `state` | field | `string` | Its state now. |
+| `reason` | field | `string` | Why it is not READY, and what to do. |
 
 ## PermissionModeChange
 
@@ -1525,7 +1525,7 @@ The session's permission mode changed.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `mode` | field | `string` |  |
+| `mode` | field | `string` | The mode now in force. |
 | `previous?` | field | `string \| null` | The mode before this one; `None` when the push named none. |
 
 ## Account
@@ -1536,12 +1536,12 @@ interface Account
 
 Who is signed in to igni, without any credential.
 
-| Member | Kind | Type |
-|---|---|---|
-| `signed_in` | field | `boolean` |
-| `email` | field | `string` |
-| `name` | field | `string` |
-| `org` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `signed_in` | field | `boolean` | Whether anyone is signed in. |
+| `email` | field | `string` | Their email address; empty when nobody is signed in. |
+| `name` | field | `string` | Their name; empty when nobody is signed in. |
+| `org` | field | `string` | The organisation they belong to; empty when nobody is signed in. |
 
 ## NotificationTarget
 
@@ -1551,10 +1551,10 @@ interface NotificationTarget
 
 Where opening a notification goes: one of an extension's pages.
 
-| Member | Kind | Type |
-|---|---|---|
-| `page` | field | `string` |
-| `params?` | field | `Record<string, string>` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `page` | field | `string` | The id of the extension's page to open. |
+| `params?` | field | `Record<string, string>` | The parameters to open the page with. Always strings: a number or a flag is given as its JSON text. |
 
 ## NotificationEntry
 
@@ -1566,16 +1566,16 @@ One notification, from igni server or from an extension on this machine.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `id` | field | `string` |  |
+| `id` | field | `string` | The notification's id. |
 | `origin` | field | `string` | `server` or `local`. |
 | `source` | field | `string` | The extension it belongs to. |
-| `kind` | field | `string` |  |
-| `title` | field | `string` |  |
-| `body` | field | `string` |  |
-| `actor` | field | `string` |  |
-| `target?` | field | `NotificationTarget \| null` |  |
+| `kind` | field | `string` | The extension's word for what happened. |
+| `title` | field | `string` | Its first line. |
+| `body` | field | `string` | Its second line; empty when it has none. |
+| `actor` | field | `string` | Who caused it; empty when nobody did. |
+| `target?` | field | `NotificationTarget \| null` | Where opening it goes; `None` when it goes nowhere. |
 | `created_at?` | field | `string \| null` | ISO 8601. |
-| `read` | field | `boolean` |  |
+| `read` | field | `boolean` | Whether the person has read it. |
 
 ## NotificationCounts
 
@@ -1585,10 +1585,10 @@ interface NotificationCounts
 
 Unread notifications, in all and per extension.
 
-| Member | Kind | Type |
-|---|---|---|
-| `unread` | field | `number` |
-| `by_source` | field | `Record<string, number>` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `unread` | field | `number` | Unread notifications in all. |
+| `by_source` | field | `Record<string, number>` | Unread notifications per extension id; an extension with none is left out. |
 
 ## LocalNotification
 
@@ -1601,7 +1601,7 @@ Something to tell the person at this machine. It never leaves it.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `kind` | field | `string` | The extension's word for what happened. |
-| `title` | field | `string` |  |
+| `title` | field | `string` | Its first line. |
 | `body?` | field | `string` | One line. |
 | `target` | field | `NotificationTarget` | One of this extension's pages. |
 | `event_key` | field | `string` | The same event is shown once, however often it is sent. |
@@ -1614,9 +1614,9 @@ interface SettingsChange
 
 An extension's settings, as now configured.
 
-| Member | Kind | Type |
-|---|---|---|
-| `values` | field | `Record<string, JsonValue>` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `values` | field | `Record<string, JsonValue>` | Every setting and its value. |
 
 ## DecisionQuestion
 
@@ -1644,7 +1644,7 @@ One question's answer, with the probabilities it came from.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `kind` | field | `string` |  |
+| `kind` | field | `string` | The question's kind: `choice`, `score` or `noul`. |
 | `answer` | field | `string` | The option chosen, the level reached, or `yes` / `no`. |
 | `confidence` | field | `number` | The probability of that answer. |
 | `probabilities` | field | `Record<string, number>` | Every option's, level's, or `yes` and `no`'s probability. |
@@ -1687,18 +1687,18 @@ One model in the registry — and never its credential: only whether it has a ke
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `model_id` | field | `string` |  |
-| `provider` | field | `string` |  |
+| `model_id` | field | `string` | The model's id. |
+| `provider` | field | `string` | Who serves it. |
 | `url` | field | `string \| null` | The endpoint, when the provider names one. |
 | `has_api_key` | field | `boolean` | Whether the entry says where its key comes from. Never the key, never the environment variable, never the command. |
-| `temperature` | field | `number \| null` |  |
-| `max_tokens` | field | `number \| null` |  |
+| `temperature` | field | `number \| null` | Its temperature, when the entry sets one. |
+| `max_tokens` | field | `number \| null` | The most tokens it may write, when the entry sets one. |
 | `timeout` | field | `number` | Seconds before a request to it is given up on. |
 | `vision` | field | `boolean` | Whether it reads images. |
-| `context_window` | field | `number \| null` |  |
+| `context_window` | field | `number \| null` | The tokens of context it holds, when the entry sets one. |
 | `thinking` | field | `Record<string, JsonValue> \| null` | How it is asked to think. |
-| `effort` | field | `string \| null` |  |
-| `prompt_caching` | field | `boolean` |  |
+| `effort` | field | `string \| null` | How hard it is asked to think, when the entry sets one. |
+| `prompt_caching` | field | `boolean` | Whether it caches its prompt. |
 | `source` | field | `string` | Where the entry came from: `cloud` or the local configuration. |
 
 ## McpServer
@@ -1709,10 +1709,10 @@ interface McpServer
 
 One MCP server: its name, and whether it is connected.
 
-| Member | Kind | Type |
-|---|---|---|
-| `name` | field | `string` |
-| `connected` | field | `boolean` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `name` | field | `string` | The server's name. |
+| `connected` | field | `boolean` | Whether it is connected now. |
 
 ## McpServerDetails
 
@@ -1724,9 +1724,9 @@ One MCP server and what it carries.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
-| `connected` | field | `boolean` |  |
-| `transport` | field | `string` |  |
+| `name` | field | `string` | The server's name, as configured. |
+| `connected` | field | `boolean` | Whether igni is connected to it now. |
+| `transport` | field | `string` | How igni talks to it, e.g. `stdio` or `sse`; `unknown` if it has no config. |
 | `tool_names` | field | `string[]` | The tools it offers. |
 | `tool_descriptions` | field | `Record<string, string>` | What each tool says it does. |
 | `tools_disabled` | field | `string[]` | The tools withheld from the agent. |
@@ -1743,12 +1743,12 @@ interface McpResource
 
 One resource an MCP server offers.
 
-| Member | Kind | Type |
-|---|---|---|
-| `uri` | field | `string` |
-| `name` | field | `string` |
-| `description` | field | `string` |
-| `mime_type` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `uri` | field | `string` | The resource's URI. |
+| `name` | field | `string` | Its name. |
+| `description` | field | `string` | What it is. |
+| `mime_type` | field | `string` | Its media type. |
 
 ## McpPrompt
 
@@ -1760,8 +1760,8 @@ One prompt an MCP server offers.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
-| `description` | field | `string` |  |
+| `name` | field | `string` | The prompt's name. |
+| `description` | field | `string` | What it does. |
 | `arguments` | field | `string[]` | The arguments it takes. |
 
 ## McpInit
@@ -1787,11 +1787,11 @@ interface McpToolToggle
 
 One tool of one server, offered or withheld.
 
-| Member | Kind | Type |
-|---|---|---|
-| `server` | field | `string` |
-| `tool` | field | `string` |
-| `enabled` | field | `boolean` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `server` | field | `string` | The server the tool belongs to. |
+| `tool` | field | `string` | The tool's name. |
+| `enabled` | field | `boolean` | Whether it is offered to the agent. |
 
 ## PluginInfo
 
@@ -1803,19 +1803,19 @@ One installed plugin.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
-| `version` | field | `string` |  |
-| `description` | field | `string` |  |
+| `name` | field | `string` | Plugin name from its manifest. |
+| `version` | field | `string` | Version from the plugin's manifest. Empty when not given. |
+| `description` | field | `string` | What the plugin does. Empty when not given. |
 | `source_root` | field | `string` | Where it was installed from. |
 | `path` | field | `string` | Where it lives on this machine. |
-| `enabled` | field | `boolean` |  |
-| `has_skills` | field | `boolean` |  |
-| `has_agents` | field | `boolean` |  |
-| `has_hooks` | field | `boolean` |  |
-| `has_mcp` | field | `boolean` |  |
-| `has_tools` | field | `boolean` |  |
-| `has_lsp` | field | `boolean` |  |
-| `has_monitors` | field | `boolean` |  |
+| `enabled` | field | `boolean` | True when the plugin is active in this session. |
+| `has_skills` | field | `boolean` | True when the plugin bundles skills. |
+| `has_agents` | field | `boolean` | True when the plugin bundles agents. |
+| `has_hooks` | field | `boolean` | True when the plugin bundles hooks. |
+| `has_mcp` | field | `boolean` | True when the plugin bundles MCP server configurations. |
+| `has_tools` | field | `boolean` | True when the plugin bundles tools. |
+| `has_lsp` | field | `boolean` | True when the plugin bundles language-server configurations. |
+| `has_monitors` | field | `boolean` | True when the plugin bundles monitors. |
 | `managed` | field | `boolean` | Whether igni keeps it up to date itself. |
 | `pin` | field | `string` | The version it is pinned to, when it is. |
 
@@ -1829,8 +1829,8 @@ One marketplace of plugins.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
-| `url` | field | `string` |  |
+| `name` | field | `string` | The marketplace's name. |
+| `url` | field | `string` | Where it is fetched from. |
 | `last_fetched` | field | `string` | When it was last read. |
 | `plugins` | field | `MarketplacePlugin[]` | The plugins it offers. |
 
@@ -1842,13 +1842,13 @@ interface MarketplacePlugin
 
 One plugin a marketplace offers.
 
-| Member | Kind | Type |
-|---|---|---|
-| `name` | field | `string` |
-| `source` | field | `string` |
-| `description` | field | `string` |
-| `version` | field | `string` |
-| `branch` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `name` | field | `string` | Plugin name; install it as `@<marketplace>/<name>`. |
+| `source` | field | `string` | Where the plugin is fetched from: a git URL, followed by `[<subdirectory>]` when the plugin lives in a subdirectory of that repository. |
+| `description` | field | `string` | What the plugin does. Empty when not given. |
+| `version` | field | `string` | Version listed in the catalog. Empty when not given. |
+| `branch` | field | `string` | Git branch to install from. Empty for the repository's default branch. |
 
 ## PluginContents
 
@@ -1860,14 +1860,14 @@ What a plugin carries.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
+| `name` | field | `string` | The plugin's name. |
 | `root_path` | field | `string` | Where it lives on this machine. |
-| `skills` | field | `PluginSkill[]` |  |
-| `agents` | field | `PluginAgent[]` |  |
-| `hooks` | field | `PluginHook[]` |  |
-| `mcp_servers` | field | `PluginMcpServer[]` |  |
-| `tools` | field | `PluginTool[]` |  |
-| `readme` | field | `string` |  |
+| `skills` | field | `PluginSkill[]` | Skills the plugin provides. |
+| `agents` | field | `PluginAgent[]` | Agents the plugin provides. |
+| `hooks` | field | `PluginHook[]` | Hooks the plugin registers, per event. |
+| `mcp_servers` | field | `PluginMcpServer[]` | MCP servers the plugin provides. |
+| `tools` | field | `PluginTool[]` | Custom tools the plugin provides. |
+| `readme` | field | `string` | The plugin's README (Markdown); empty if it has none. |
 | `error` | field | `string` | Why it could not be read, when it could not. |
 | `preview_source` | field | `PluginPreviewSource \| null` | Where it would come from. |
 
@@ -1879,10 +1879,10 @@ interface PluginSkill
 
 One skill a plugin carries.
 
-| Member | Kind | Type |
-|---|---|---|
-| `name` | field | `string` |
-| `description` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `name` | field | `string` | The skill's name. |
+| `description` | field | `string` | What the skill does; may be empty. |
 
 ## PluginAgent
 
@@ -1892,10 +1892,10 @@ interface PluginAgent
 
 One agent a plugin carries.
 
-| Member | Kind | Type |
-|---|---|---|
-| `name` | field | `string` |
-| `description` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `name` | field | `string` | The agent's name. |
+| `description` | field | `string` | What the agent does; may be empty. |
 
 ## PluginHook
 
@@ -1905,10 +1905,10 @@ interface PluginHook
 
 One hook a plugin carries: the event, and how many it registers.
 
-| Member | Kind | Type |
-|---|---|---|
-| `event` | field | `string` |
-| `count` | field | `number` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `event` | field | `string` | The hook event, e.g. `PreToolUse` or `Stop`. |
+| `count` | field | `number` | Number of hook handlers the plugin registers for the event. |
 
 ## PluginMcpServer
 
@@ -1918,11 +1918,11 @@ interface PluginMcpServer
 
 One MCP server a plugin carries.
 
-| Member | Kind | Type |
-|---|---|---|
-| `name` | field | `string` |
-| `transport` | field | `string` |
-| `command` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `name` | field | `string` | The server's name. |
+| `transport` | field | `string` | How igni talks to the server, e.g. `stdio` or `sse`. |
+| `command` | field | `string` | The command that starts it, for a `stdio` server. |
 
 ## PluginTool
 
@@ -1932,9 +1932,9 @@ interface PluginTool
 
 One tool a plugin carries.
 
-| Member | Kind | Type |
-|---|---|---|
-| `name` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `name` | field | `string` | The tool's name. |
 
 ## PluginPreviewSource
 
@@ -1944,10 +1944,10 @@ interface PluginPreviewSource
 
 Where a plugin would come from.
 
-| Member | Kind | Type |
-|---|---|---|
-| `url` | field | `string` |
-| `subdir` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `url` | field | `string` | The plugin's git repository URL. |
+| `subdir` | field | `string` | Folder inside the repository that holds the plugin; empty for the root. |
 
 ## HookEntry
 
@@ -1959,13 +1959,13 @@ One hook igni has.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `event` | field | `string` |  |
+| `event` | field | `string` | The event the hook runs on. |
 | `type` | field | `string` | How it runs: `command`, `url` or another. |
-| `command` | field | `string` |  |
-| `url` | field | `string` |  |
+| `command` | field | `string` | The command it runs; empty for a hook that runs none. |
+| `url` | field | `string` | The URL it calls; empty for a hook that calls none. |
 | `matcher` | field | `string` | What it matches, when it matches something. |
-| `timeout_ms` | field | `number` |  |
-| `background` | field | `boolean` |  |
+| `timeout_ms` | field | `number` | How long it may take, in milliseconds. |
+| `background` | field | `boolean` | Whether it runs without holding the turn up. |
 | `header_names` | field | `string[]` | The names of the headers an `http` hook sends. Never their values, which may be credentials. |
 
 ## PolicyPack
@@ -1978,9 +1978,9 @@ The group's policy pack.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `group_id` | field | `string \| null` |  |
-| `group_name` | field | `string \| null` |  |
-| `fetched_at` | field | `string \| null` |  |
+| `group_id` | field | `string \| null` | The group's id; `None` when no group is signed in. |
+| `group_name` | field | `string \| null` | The group's name; `None` when no group is signed in. |
+| `fetched_at` | field | `string \| null` | When the pack was last read; `None` when it never was. |
 | `entry_count` | field | `number` | How many rules it holds. |
 | `default_model` | field | `string \| null` | The model it points every group at. |
 
@@ -1997,7 +1997,7 @@ What was decided about a plan.
 | `run_id` | field | `string` | The run the plan belonged to. |
 | `decision` | field | `string` | `approved` or `dismissed`. |
 | `mode_status` | field | `string` | What the plan mode says now. |
-| `ok` | field | `boolean` |  |
+| `ok` | field | `boolean` | Whether the decision went through. |
 | `error` | field | `string \| null` | Why it went wrong, when it did. |
 
 ## TodoItem
@@ -2025,13 +2025,13 @@ One iteration of a loop, taken.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `kind` | field | `string` | `completed`, `safety_paused` or `step`. |
-| `completed` | field | `boolean` |  |
-| `total_iterations` | field | `number` |  |
-| `safety_cap_paused` | field | `boolean` |  |
-| `prompt` | field | `string` |  |
-| `display_prompt` | field | `string` |  |
-| `iteration` | field | `number` |  |
-| `remaining` | field | `number` |  |
+| `completed` | field | `boolean` | True when `kind` is `completed`. |
+| `total_iterations` | field | `number` | Number of iterations the loop ran. Set only when `kind` is `completed`. |
+| `safety_cap_paused` | field | `boolean` | True when `kind` is `safety_paused`. |
+| `prompt` | field | `string` | Full text sent to the agent for this iteration, including igni's loop instructions. Set only when `kind` is `step`. |
+| `display_prompt` | field | `string` | The user's own prompt text, for showing in the chat. Set only when `kind` is `step`. |
+| `iteration` | field | `number` | 1-based number of the iteration about to run (`step`), or the number reached when the loop paused (`safety_paused`). |
+| `remaining` | field | `number` | Iterations left after this one. Set only when `kind` is `step`. |
 | `cap_explicit` | field | `boolean` | Whether the cap was asked for. |
 | `auto_extended` | field | `boolean` | Whether the cap was extended by itself. |
 
@@ -2047,7 +2047,7 @@ One slash command.
 |---|---|---|---|
 | `source` | field | `string` | `builtin`, `markdown`, `skill` or `extension`. |
 | `name` | field | `string` | With its slash: `/ctx`. |
-| `description` | field | `string` |  |
+| `description` | field | `string` | What it does, in one line. |
 | `argument_hint` | field | `string` | What it takes, as a hint. |
 | `owner?` | field | `string \| null` | The extension that answers it, when an extension does. |
 
@@ -2061,8 +2061,8 @@ One skill, as the agent is given it.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
-| `description` | field | `string` |  |
+| `name` | field | `string` | The skill's name, as typed after `/`. |
+| `description` | field | `string` | What the skill does, in one line. |
 | `prompt` | field | `string` | Its body: what the agent is told to do. |
 
 ## SkillDetails
@@ -2075,15 +2075,15 @@ One skill, as the person sees it.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
-| `description` | field | `string` |  |
-| `version` | field | `string` |  |
-| `category` | field | `string` |  |
-| `argument_hint` | field | `string` |  |
-| `context` | field | `string` |  |
-| `agent` | field | `string` |  |
+| `name` | field | `string` | The skill's name, as typed after `/`. |
+| `description` | field | `string` | What the skill does, in one line. |
+| `version` | field | `string` | Its version; empty when it has none. |
+| `category` | field | `string` | The group it is listed under. |
+| `argument_hint` | field | `string` | What it takes, as a hint. |
+| `context` | field | `string` | When the agent should reach for it. |
+| `agent` | field | `string` | The agent it belongs to, when it has one. |
 | `user_invocable` | field | `boolean` | Whether the person may invoke it as `/name`. |
-| `body` | field | `string` |  |
+| `body` | field | `string` | Its body: what the agent is told to do. |
 | `source_dir` | field | `string` | Where it lives on this machine. |
 
 ## AgentInfo
@@ -2096,15 +2096,15 @@ One agent.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
-| `description` | field | `string` |  |
+| `name` | field | `string` | Agent name; plugin agents are prefixed with the plugin name (`plugin:agent`). |
+| `description` | field | `string` | What the agent is for. Empty when not given. |
 | `tools` | field | `string[]` | The tools it may use. |
-| `model` | field | `string` |  |
-| `color` | field | `string` |  |
+| `model` | field | `string` | Model the agent runs on. Empty to use the session's default model. |
+| `color` | field | `string` | Display color declared for the agent. Empty when none. |
 | `can_orchestrate` | field | `boolean` | Whether it may run other agents. |
 | `mcp_servers` | field | `string[]` | The MCP servers it is given. |
-| `tags` | field | `string[]` |  |
-| `system_prompt` | field | `string` |  |
+| `tags` | field | `string[]` | Free-form tags declared for the agent. |
+| `system_prompt` | field | `string` | The agent's system prompt (the body of its definition file). |
 | `source_path` | field | `string` | Where it lives on this machine. |
 | `is_ephemeral` | field | `boolean` | Whether it was made for one task only. |
 | `unknown_tools` | field | `string[]` | The tools it names that do not exist. |
@@ -2119,8 +2119,8 @@ What became of an agent made for one task.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `ok` | field | `boolean` |  |
-| `name` | field | `string` |  |
+| `ok` | field | `boolean` | Whether the agent was kept. |
+| `name` | field | `string` | The agent's name. |
 | `dest` | field | `string` | Where it was kept, when it was. |
 | `reason` | field | `string` | Why it was not, when it was not. |
 
@@ -2134,8 +2134,8 @@ What became of an agent made for one task, dropped.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `ok` | field | `boolean` |  |
-| `name` | field | `string` |  |
+| `ok` | field | `boolean` | Whether the agent was dropped. |
+| `name` | field | `string` | The agent's name. |
 | `reason` | field | `string` | Why it was not, when it was not. |
 
 ## Workflow
@@ -2148,8 +2148,8 @@ One workflow.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `name` | field | `string` |  |
-| `description` | field | `string` |  |
+| `name` | field | `string` | The workflow's name. |
+| `description` | field | `string` | What it does. |
 | `whenToUse` | field | `string` | When the agent should reach for it. |
 | `phases` | field | `WorkflowPhase[]` | The phases it runs through. |
 | `path` | field | `string` | Where it lives on this machine. |
@@ -2162,10 +2162,10 @@ interface WorkflowPhase
 
 One phase of a workflow.
 
-| Member | Kind | Type |
-|---|---|---|
-| `title` | field | `string` |
-| `detail` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `title` | field | `string` | Short name of the phase. |
+| `detail` | field | `string` | Longer explanation of what the phase does; may be empty. |
 
 ## ScheduledTask
 
@@ -2177,14 +2177,18 @@ One scheduled task.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `id` | field | `string` |  |
+| `id` | field | `string` | Short identifier of the task (8 hex characters). |
 | `description` | field | `string` | What the agent is asked to do. |
-| `scheduled_at` | field | `string` | ISO 8601, when it is next due. |
+| `scheduled_at` | field | `string` | ISO 8601 wall time in `time_zone`, when it is next due. |
 | `created_at` | field | `string` | ISO 8601, when it was made. |
 | `status` | field | `string` | `pending`, `running`, `completed`, `failed` or `cancelled`. |
 | `result` | field | `string` | What it left behind, when it has run. |
 | `error` | field | `string` | Why it failed, when it did. |
 | `recurrence` | field | `string` | How it repeats, when it does. |
+| `series_id` | field | `string` | The id every occurrence of a recurring task shares. |
+| `permission_mode` | field | `string` | How its runs treat approvals: `default` (Ask), `bypassPermissions` (Auto), `dontAsk` (Strict). |
+| `time_zone` | field | `string` | The IANA zone `scheduled_at` is read in. |
+| `due_at` | field | `string` | ISO 8601 in UTC, when it is next due. |
 
 ## ProcessRow
 
@@ -2196,10 +2200,10 @@ One background shell.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `pid` | field | `number` |  |
-| `cmd` | field | `string` |  |
-| `elapsed_seconds` | field | `number` |  |
-| `is_running` | field | `boolean` |  |
+| `pid` | field | `number` | Operating-system process id. |
+| `cmd` | field | `string` | The command line that started the process. |
+| `elapsed_seconds` | field | `number` | How long the process has run (or ran), in seconds. |
+| `is_running` | field | `boolean` | True while the process is still running. |
 | `exit_code` | field | `number \| null` | How it ended, when it has. |
 
 ## ProcessTail
@@ -2212,9 +2216,9 @@ A background shell's last lines.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `pid` | field | `number` |  |
-| `output` | field | `string` |  |
-| `is_running` | field | `boolean` |  |
+| `pid` | field | `number` | The process's id. |
+| `output` | field | `string` | Its last lines. |
+| `is_running` | field | `boolean` | True while the process is still running. |
 | `exit_code` | field | `number \| null` | How it ended, when it has. |
 
 ## ProcessStop
@@ -2225,11 +2229,11 @@ interface ProcessStop
 
 What stopping a background shell did.
 
-| Member | Kind | Type |
-|---|---|---|
-| `pid` | field | `number` |
-| `killed` | field | `boolean` |
-| `message` | field | `string` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `pid` | field | `number` | The process's id. |
+| `killed` | field | `boolean` | Whether the process was killed. |
+| `message` | field | `string` | What stopping it did. |
 
 ## ShellResult
 
@@ -2241,8 +2245,8 @@ What a command in the project printed.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `output` | field | `string` |  |
-| `exit_code` | field | `number` |  |
+| `output` | field | `string` | What the command printed. |
+| `exit_code` | field | `number` | How it ended. |
 | `pid` | field | `number \| null` | The process's id, once it started; `null` when it could not. |
 | `backgrounded` | field | `boolean` | `true` when the command is still running, in the background. |
 
@@ -2277,13 +2281,13 @@ Key–value state of the extension's own, kept by the host across restarts. An e
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `key` | `string` | required | The key to read the value of. |
+| `key` | `string` | required | The key to read. |
 
 ### HostAppState.set()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `key` | `string` | required | The key to store the value under. |
+| `key` | `string` | required | The key to store under. |
 | `value` | `string` | required | The value to store. |
 
 ### HostAppState.delete()
@@ -2325,7 +2329,7 @@ The agent asking to act, and the answers. Through `host.sessions.chat(id)` `wait
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `requirement_id` | `string` | required | The waiting request to answer, by its id. |
+| `requirement_id` | `string` | required | The request to answer. |
 | `action` | `string` | required | `confirm` or `reject`. |
 | `choice` | `string` | optional | `once`, `always` or `similar`. |
 
@@ -2333,7 +2337,7 @@ The agent asking to act, and the answers. Through `host.sessions.chat(id)` `wait
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `answers` | `ApprovalAnswer[]` | required | The answers to give, one per waiting request. |
+| `answers` | `ApprovalAnswer[]` | required | The answers, one per request, each naming its request. |
 
 ## HostChatViews
 
@@ -2365,9 +2369,9 @@ json-render blocks in the transcript — the visualizer's and extensions'. Throu
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `view_id` | `string` | required | The view the action was used on, by its id. |
-| `action` | `string` | required | The control's action name. |
-| `params` | `Record<string, JsonValue>` | optional | The values the view attached to the action. |
+| `view_id` | `string` | required | The view to act on. |
+| `action` | `string` | required | The control's name. |
+| `params` | `Record<string, JsonValue>` | optional | What the control carried. |
 
 ## HostApp
 
@@ -2409,13 +2413,13 @@ igni itself: how it presents things, which version, whether it is connected.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `on` | `boolean` | required | Whether routing detail is shown. |
+| `on` | `boolean` | required | True to show routing detail, false to hide it. |
 
 ### HostApp.set_output_style()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The output style to switch to, by its name. |
+| `name` | `string` | required | The style's name, as `app.display.output_styles` lists them. |
 
 ### HostApp.open_external()
 
@@ -2524,13 +2528,13 @@ What a window shows — the model its views bind to. `host.ui` is the active win
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `kind` | `string` | required | `notifications`, `search`, `login` or `dir-picker`. |
-| `params` | `Record<string, JsonValue>` | optional | The panel's own parameters: what the panel shows, in the panel's own shape. |
+| `params` | `Record<string, JsonValue>` | optional | The panel's own parameters: what it shows, in the panel's own shape. |
 
 ### HostUi.set_sidebar()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `open` | `boolean` | required | Whether the sidebar is open. |
+| `open` | `boolean` | required | True to open the sidebar, false to close it. |
 | `width` | `number` | optional | In pixels, 180 to 600. |
 | `section` | `string` | optional | `links` or `sessions`. |
 
@@ -2538,19 +2542,19 @@ What a window shows — the model its views bind to. `host.ui` is the active win
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `path` | `string` | required | The file to preview, by its path in the project. |
+| `path` | `string` | required | The file to preview, relative to the project. |
 
 ### HostUi.select()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `selection` | `SelectionState` | required | What is selected: a message, text or a file; the parts left out are cleared. |
+| `selection` | `SelectionState` | required | What to select: a message, a piece of text or a file. |
 
 ### HostUi.set_composer()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `text` | `string` | required | The draft to put in the composer. |
+| `text` | `string` | required | The whole draft to write. |
 | `attachments` | `string[]` | optional | Files to refer to: each becomes an `@path` the draft does not already have. |
 | `mode` | `string` | optional | `chat`, `command` or `shell`; unchanged if left out. |
 
@@ -2573,13 +2577,13 @@ What a window shows — the model its views bind to. `host.ui` is the active win
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `spec` | `JsonValue` | required | The dialog to show: its title, body, buttons and input. |
+| `spec` | `JsonValue` | required | What the dialog shows: `{title, body, buttons: [{id, label, primary}], input: {label, placeholder, value}}`. |
 
 ### HostUi.scroll_to()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `message_id` | `string` | required | The message to scroll to, named by the run it belongs to; `bottom` for the newest. |
+| `message_id` | `string` | required | The message to scroll to, by its run; `bottom` for the newest. |
 
 ## HostSessions
 
@@ -2620,13 +2624,13 @@ The sessions of this project, and which one the active window shows. Reach any s
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `session_id` | `string` | required | The session to open, by its id. |
+| `session_id` | `string` | required | The session to show. |
 
 ### HostSessions.create()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `project_dir` | `string` | optional | The folder the new session works in; this project when left out. |
+| `project_dir` | `string` | optional | The folder it works in; empty for this project. |
 | `title` | `string` | optional | Its name in the session list. |
 | `focus` | `boolean` | optional | Show it in the caller's window — a page's own, else the active one. False by default. |
 
@@ -2634,14 +2638,14 @@ The sessions of this project, and which one the active window shows. Reach any s
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `session_id` | `string` | required | The session to make live, by its id. |
-| `project_dir` | `string` | optional | The folder the session works in; it must belong to that session. |
+| `session_id` | `string` | required | The session to make live. |
+| `project_dir` | `string` | optional | The folder it works in; empty for this project. |
 
 ### HostSessions.mark_seen()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `session_id` | `string` | required | The chat the person looked at, by its id. |
+| `session_id` | `string` | required | The session to mark seen. |
 
 ### HostSessions.chat()
 
@@ -2720,80 +2724,80 @@ The conversation in the current session. Signals carry the session they happened
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `text` | `string` | required | The message to post, labelled as this extension's. |
+| `text` | `string` | required | The message to post. |
 | `attachments` | `Record<string, string>` | optional | Path → content. |
 
 ### HostChat.queue()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `text` | `string` | required | The message to queue for the next turn. |
+| `text` | `string` | required | The message to post on the next turn. |
 
 ### HostChat.append()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `view` | `JsonValue` | required | A json-render spec: `{root, elements}`. |
-| `title` | `string` | optional | The view's title, as it is shown in the transcript. |
+| `title` | `string` | optional | The title above the block. |
 
 ### HostChat.replace()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `view_id` | `string` | required | The view to replace, by the id `append` returned. |
-| `view` | `JsonValue` | required | The new json-render spec: `{root, elements}`. |
-| `title` | `string` | optional | The view's new title. |
+| `view_id` | `string` | required | The block to replace, by the id `append` returned. |
+| `view` | `JsonValue` | required | The json-render spec to show instead: `{root, elements}`. |
+| `title` | `string` | optional | The title above the block. |
 
 ### HostChat.search()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `query` | `string` | required | The text to find in the transcript. |
+| `query` | `string` | required | The text to look for. |
 | `limit` | `number` | optional | At most this many; 50 by default. |
 
 ### HostChat.search_all()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `query` | `string` | required | The text to find in every session's transcript. |
+| `query` | `string` | required | The text to look for. |
 | `limit` | `number` | optional | At most this many in total; 50 by default. |
 
 ### HostChat.cancel_agent()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `run_id` | `string` | required | The sub-agent's run to stop, by its id. |
+| `run_id` | `string` | required | The sub-agent's run to stop. |
 
 ### HostChat.truncate()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `run_id` | `string` | required | The run to remove, with every run after it. |
+| `run_id` | `string` | required | The run to remove, with everything after it. |
 
 ### HostChat.extract_learnings()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `user_msg` | `string` | required | The turn's message, the one the person wrote. |
-| `assistant_msg` | `string` | required | The turn's answer, the one the agent gave. |
+| `user_msg` | `string` | required | What the person said. |
+| `assistant_msg` | `string` | required | What the agent answered. |
 
 ### HostChat.discard_interrupted()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `message_id` | `string` | required | The interrupted run to forget, named by the message that started it. |
+| `message_id` | `string` | required | The interrupted run's message. |
 
 ### HostChat.discard_pending()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `message_id` | `string` | required | The pending message to forget, by its id. |
+| `message_id` | `string` | required | The message whose run never finished. |
 
 ### HostChat.upload()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `filename` | `string` | required | The file's name, made safe for the disk. |
+| `filename` | `string` | required | The name to file the attachment under. |
 | `content_base64` | `string` | required | The file's bytes, base64-encoded. |
 
 ## HostPlan
@@ -2826,13 +2830,13 @@ Plan mode: the plan the agent proposed.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `run_id` | `string` | optional | The run that submitted the plan. |
+| `run_id` | `string` | optional | The run whose plan it is. |
 
 ### HostPlan.dismiss()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `run_id` | `string` | optional | The run that submitted the plan. |
+| `run_id` | `string` | optional | The run whose plan it is. |
 
 ## HostTasks
 
@@ -2953,14 +2957,14 @@ Agent definitions.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The agent to keep, by its name. |
+| `name` | `string` | required | The agent to keep. |
 | `target` | `string` | optional | `project` (the default): `.igni/agents/`, committed and the team's, as `--project`; or `personal`: `.igni/agents.local/`, kept out of git and yours only, as `--personal`. |
 
 ### HostAgents.discard_ephemeral()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The agent to drop, by its name. |
+| `name` | `string` | required | The agent to drop. |
 
 ## HostWorkflows
 
@@ -2992,14 +2996,14 @@ Workflows: scripted runs.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The workflow to start, by its name. |
-| `input` | `Record<string, JsonValue>` | optional | The workflow's input, a JSON object it reads as it defines. |
+| `name` | `string` | required | The workflow's name. |
+| `input` | `Record<string, JsonValue>` | optional | What the workflow works on, as its own words. |
 
 ### HostWorkflows.cancel()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `workflow_run_id` | `string` | required | The run to stop, by its id. |
+| `workflow_run_id` | `string` | required | The run to stop. |
 
 ## HostScheduler
 
@@ -3032,13 +3036,13 @@ Scheduled tasks.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `task_id` | `string` | required | The scheduled task to run now, by its id. |
+| `task_id` | `string` | required | The scheduled task to run. |
 
 ### HostScheduler.cancel()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `task_id` | `string` | required | The scheduled task to cancel, by its id. |
+| `task_id` | `string` | required | The scheduled task to cancel. |
 
 ## HostProcesses
 
@@ -3071,20 +3075,20 @@ Background shells.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `pid` | `number` | required | The shell to read the last lines of, by its process id. |
+| `pid` | `number` | required | The shell to read. |
 | `lines` | `number` | optional | 200 by default. |
 
 ### HostProcesses.stop()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `pid` | `number` | required | The shell to stop, by its process id. |
+| `pid` | `number` | required | The shell to stop. |
 
 ### HostProcesses.run()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `command` | `string` | required | The command line to run in the project. |
+| `command` | `string` | required | The command line to run, in the project. |
 
 ## HostWorkspace
 
@@ -3123,31 +3127,31 @@ The project, as far as the extension's workspace grant reaches.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `path` | `string` | required | The file to read, by its path in the project. |
+| `path` | `string` | required | The file to read, relative to the project. |
 
 ### HostWorkspace.read_bytes()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `path` | `string` | required | The file to read, by its path in the project. |
+| `path` | `string` | required | The file to read, relative to the project. |
 
 ### HostWorkspace.list()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `dir` | `string` | optional | The directory to list, by its path in the project; the project itself when left out. |
+| `dir` | `string` | optional | The directory to list, relative to the project. |
 
 ### HostWorkspace.complete()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `prefix` | `string` | required | The path typed so far after `@`. |
+| `prefix` | `string` | required | What the person has typed so far, as `@` sees it. |
 
 ### HostWorkspace.search()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `query` | `string` | required | The text to search the code for. |
+| `query` | `string` | required | The text to look for. |
 
 ### HostWorkspace.open()
 
@@ -3214,21 +3218,21 @@ MCP servers.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The server to connect, by its name in the MCP configuration. |
+| `name` | `string` | required | The server to connect. |
 
 ### HostMcp.disconnect()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The server to disconnect, by its name in the MCP configuration. |
+| `name` | `string` | required | The server to disconnect. |
 
 ### HostMcp.set_tool_enabled()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `server` | `string` | required | The server the tool belongs to, by its name. |
-| `tool` | `string` | required | The tool to offer or withhold, by its name. |
-| `on` | `boolean` | required | Whether the tool is offered. |
+| `server` | `string` | required | The server the tool belongs to. |
+| `tool` | `string` | required | The tool's name. |
+| `on` | `boolean` | required | True to offer the tool, false to withhold it. |
 
 ## HostPlugins
 
@@ -3268,42 +3272,42 @@ Plugins and marketplaces.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The installed plugin to describe, by its name. |
+| `name` | `string` | required | The plugin to read. |
 
 ### HostPlugins.preview()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `source` | `string` | required | The plugin's git URL, optionally followed by a subfolder. |
-| `branch` | `string` | optional | The branch, tag or commit to read; the default branch when left out. |
-| `subdir` | `string` | optional | The plugin's folder inside the repository, which wins over one in `source`. |
+| `source` | `string` | required | Where the plugin is fetched from: a git URL, followed by `[<subdirectory>]` when the plugin lives in a subdirectory of that repository. |
+| `branch` | `string` | optional | The branch to read; empty for the repository's default branch. |
+| `subdir` | `string` | optional | The folder inside the repository that holds the plugin; empty for its root. |
 
 ### HostPlugins.install()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `ref` | `string` | required | The plugin to install: a git URL or `@<marketplace>/<plugin>`. |
-| `install_ref` | `string` | optional | The branch, tag or commit to check out; the marketplace's, or the default branch, when left out. |
+| `ref` | `string` | required | A git URL, or `@<marketplace>/<plugin>`. |
+| `install_ref` | `string` | optional | The branch, tag or commit to check out; when absent, the marketplace's choice or the default branch. |
 
 ### HostPlugins.update()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The installed plugin to move, by its name. |
-| `install_ref` | `string` | optional | The branch, tag or commit to move to; the remote's default branch when left out. |
+| `name` | `string` | required | The plugin to update. |
+| `install_ref` | `string` | optional | The branch, tag or commit to move to; when absent, the plugin's own branch. |
 
 ### HostPlugins.remove()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The installed plugin to remove, by its name. |
+| `name` | `string` | required | The plugin to remove. |
 
 ### HostPlugins.set_enabled()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The installed plugin to switch on or off, by its name. |
-| `on` | `boolean` | required | Whether the plugin is enabled. |
+| `name` | `string` | required | The plugin to turn on or off. |
+| `on` | `boolean` | required | True to enable the plugin, false to disable it. |
 
 ### HostPlugins.add_marketplace()
 
@@ -3315,13 +3319,13 @@ Plugins and marketplaces.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | required | The marketplace to forget, by its name. |
+| `name` | `string` | required | The marketplace to remove. |
 
 ### HostPlugins.refresh_marketplaces()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `string` | optional | The marketplace to fetch again; every one of them when left out. |
+| `name` | `string` | optional | The marketplace to refresh; empty for all of them. |
 
 ## HostExtensions
 
@@ -3352,7 +3356,7 @@ Installed extensions. Read-only, apart from this extension's own settings.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `values` | `Record<string, JsonValue>` | required | The settings to change, as key to value. |
+| `values` | `Record<string, JsonValue>` | required | The settings to change, by name; a setting left out keeps its value. |
 
 ## HostHooks
 
@@ -3410,15 +3414,15 @@ What the agent may do without asking.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `tool_name` | `string` | required | The tool the call would use, by its name. |
-| `func_name` | `string` | required | The function of that tool the call would reach. |
-| `tool_args` | `Record<string, JsonValue>` | optional | The call's arguments, which argument rules match against. |
+| `tool_name` | `string` | required | The tool the call would make. |
+| `func_name` | `string` | required | The function the call would make, when it is not a tool. |
+| `tool_args` | `Record<string, JsonValue>` | optional | The arguments the call would carry. |
 
 ### HostPermissions.save_rule()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `rule` | `string` | required | The rule to save: `Bash(git status)`, a tool name. |
+| `rule` | `string` | required | What the rule matches, as the rules are written. |
 | `level` | `string` | required | `allow`, `ask` or `deny`. |
 
 ## HostPolicy
@@ -3501,14 +3505,14 @@ The floor's notifications. Its own always; everyone's with `notifications`.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `notification` | `LocalNotification` | required | What to tell the person at this machine. |
+| `notification` | `LocalNotification` | required | The notification to show. |
 
 ### HostNotifications.mark_read()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `ids` | `string[]` | optional | The notifications to mark read, by their ids. |
-| `source` | `string` | optional | The source whose notifications to mark read; every one of them when left out. |
+| `ids` | `string[]` | optional | The notifications to mark read; empty with a source marks that source's, empty with neither marks all of them. |
+| `source` | `string` | optional | The extension whose notifications to mark read. |
 
 ## HostSelf
 
@@ -3544,14 +3548,14 @@ This extension, as the host sees it.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `reason` | `string` | required | Why the extension is working inside igni's process. |
+| `reason` | `string` | required | What this extension is busy with, in its own words; a second lease for the same reason renews the first. |
 | `ttl_seconds` | `number` | optional | Default and at most 600. |
 
 ### HostSelf.done()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `reason` | `string` | required | The reason the lease was taken for. |
+| `reason` | `string` | required | The lease to let go of. |
 
 ## Host
 
@@ -3607,11 +3611,11 @@ The root. `changed` reports every change anywhere in the model, for an extension
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `context` | `Record<string, string>` | required | Named text fields. |
-| `questions` | `DecisionQuestion[]` | required | The questions to ask, each with its own text and answer type. |
+| `questions` | `DecisionQuestion[]` | required | The questions to answer: 1–16 `DecisionQuestion`s. |
 
 ### Host.decide_batch()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `contexts` | `(Record<string, string>)[]` | required | The contexts to ask about, one decision each, in order. |
-| `questions` | `DecisionQuestion[]` | required | The questions to ask of every context. |
+| `contexts` | `(Record<string, string>)[]` | required | The contexts to answer in: at most 16, each a set of named text fields. |
+| `questions` | `DecisionQuestion[]` | required | The questions to answer about every context: 1–16 `DecisionQuestion`s. |

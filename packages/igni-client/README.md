@@ -1657,6 +1657,7 @@ by the token it offers:
 | [`igni.marketplaces`](#ignimarketplaces) | `add`, `list`, `refresh`, `remove` |
 | [`igni.notifications`](#igninotifications) | `counts`, `list`, `mark_read` |
 | [`igni.processes`](#igniprocesses) | `list`, `stop`, `tail` |
+| [`igni.scheduler`](#ignischeduler) | `set_time_zone` |
 | [`igni.sessions`](#ignisessions) | `attach`, `mark_seen`, `states` |
 | [`igni.window`](#igniwindow) | `model` |
 | [`session`](#session) | `cancel`, `command`, `current_id`, `display_config`, `extract_learnings`, `fire_session_start_hook`, `get_project_dir`, `is_processing`, `list_sessions`, `output_styles`, `run_shell`, `run_timeout`, `shutdown`, `slash_commands`, `status`, `switch`, `todos`, `toggle_verbose`, `typing`, `upload_attachment`, `visualization_action`, `visualization_verdict` |
@@ -1673,7 +1674,7 @@ by the token it offers:
 | [`session.plan`](#sessionplan) | `approve`, `dismiss`, `latest` |
 | [`session.plugins`](#sessionplugins) | `contents`, `install`, `list`, `preview`, `remove`, `set_enabled`, `update` |
 | [`session.runs`](#sessionruns) | `discard_interrupted`, `discard_pending`, `interrupted`, `pending_messages` |
-| [`session.scheduler`](#sessionscheduler) | `cancel`, `execute`, `list`, `start` |
+| [`session.scheduler`](#sessionscheduler) | `cancel`, `execute`, `list`, `runs`, `start` |
 | [`session.skills`](#sessionskills) | `definitions`, `list`, `names` |
 | [`session.workflows`](#sessionworkflows) | `cancel`, `list`, `run` |
 | [`session.workspace`](#sessionworkspace) | `set_trust`, `trust` |
@@ -2050,6 +2051,23 @@ Read the last lines a background process printed.
 Returns its `output`, whether it `is_running`, and its
 `exit_code` once it has ended. An unknown `pid` answers empty
 output, not running.
+
+</details>
+
+#### igni.scheduler
+
+The person's time zone, which new scheduled tasks are read in.
+
+<details>
+<summary><code>await igni.scheduler.set_time_zone(time_zone: str)</code> → <code>TimeZoneResult</code></summary>
+
+Wire method `set_time_zone` · access `client`
+
+Tell igni the person's time zone: new scheduled tasks are read in it.
+
+A task keeps the zone it was made in, and its runs fire by that zone's
+wall clock, daylight saving included. Until a client says, new tasks
+take the machine's zone. Fails for a name the zone database does not know.
 
 </details>
 
@@ -3386,6 +3404,24 @@ created, its `status`, its `result` or `error`, and its
 </details>
 
 <details>
+<summary><code>await session.scheduler.runs(task_id: str)</code> → <code>list[ScheduledRun]</code></summary>
+
+Wire method `get_scheduled_task_runs` · access `client`
+
+List the runs of a scheduled task of this session's project, newest first.
+
+`task_id` is any occurrence's `id`: every occurrence of a recurring
+task shares its `series_id`, and its runs are listed under it. Each
+run has the session it ran in (`session_id` — attach it to open the
+run), when it fired, its `outcome` (`running`, `succeeded`,
+`failed`, `waiting` on the person, or `gave_up`), how long it
+took, the tokens it spent, the mode it ran in and whether the
+organisation's policy made that stricter. A task keeps the sessions of
+its last runs only; an older run's line stays with `session_deleted`.
+
+</details>
+
+<details>
 <summary><code>session.scheduler.start()</code> → <code>Call[None, StartSchedulerEvent]</code></summary>
 
 Wire method `start_scheduler` · access `client` · streams `scheduler_completed`, `scheduler_started`
@@ -3545,6 +3581,11 @@ configuration are not loaded.
 | `deliver_service_events` | the platform's call: Fleet delivers an extension service's events on its own control connection |
 | `extension_service_token` | an extension page's call: it hands the page its service's token, and only igni's window speaks for a page |
 | `host_model` | an extension page's call: igni's window makes it for the page it hosts, setting `caller`, which igni honours from no other connection |
+| `set_scheduled_task_mode` | igni's window's call: Auto runs without asking, which is the person's decision, so neither the agent nor a program reaches it |
+| `terminal_close` | igni's window's call: a terminal is the window's own |
+| `terminal_input` | igni's window's call: a terminal is the window's own |
+| `terminal_open` | igni's window's call: a terminal is the window's own, its output reaches that window alone, and it ends with that window's connection |
+| `terminal_resize` | igni's window's call: a terminal is the window's own |
 | `vm_sign_in` | the platform's call: Fleet signs a VM's igni in on its control connection |
 
 | Message | Why a client does not send it |

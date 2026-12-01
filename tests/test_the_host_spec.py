@@ -67,7 +67,7 @@ def _tree() -> HostSchema:
             "",
             properties=(prop("version", "str", "d", constant=True),),
             signals=(signal("ready", "None", "d"),),
-            methods=(method("ping", "d", param("n", "int")),),
+            methods=(method("ping", "d", param("n", "int", "d")),),
         ),
         _object(
             "chat",
@@ -82,11 +82,11 @@ def _tree() -> HostSchema:
                 signal("moved", "None", "d", wire="chat_moved", always=True),
             ),
             methods=(
-                method("post", "d", param("text", "str"), elsewhere="files"),
+                method("post", "d", param("text", "str", "d"), elsewhere="files"),
                 method("peek", "d", result="list[Item] | None", always=True),
             ),
         ),
-        types=(typedef("Item", "d", field("id", "str")),),
+        types=(typedef("Item", "d", field("id", "str", "d")),),
     )
 
 
@@ -180,7 +180,7 @@ def test_an_undeclared_permission_is_refused_wherever_it_is_named() -> None:
 def test_a_member_or_parameter_name_that_is_not_lowercase_is_refused(name: str) -> None:
     member = _refusal(_object("a", signals=(signal(name, "str", "d"),)))
     assert "not a lowercase name" in member
-    parameter = _refusal(_object("a", methods=(method("m", "d", param(name, "str")),)))
+    parameter = _refusal(_object("a", methods=(method("m", "d", param(name, "str", "d")),)))
     assert f"a.m({name}): not a lowercase name" in parameter
 
 
@@ -210,9 +210,9 @@ def test_a_type_word_that_is_neither_scalar_nor_declared_is_refused_everywhere()
             "a",
             properties=(prop("p", "dict[str, Gone]", "d", constant=True),),
             signals=(signal("s", "list[Gone]", "d"),),
-            methods=(method("m", "d", param("x", "Gone | None"), result="Gone"),),
+            methods=(method("m", "d", param("x", "Gone | None", "d"), result="Gone"),),
         ),
-        types=(typedef("Held", "d", field("f", "Gone")),),
+        types=(typedef("Held", "d", field("f", "Gone", "d")),),
     )
     assert "Held.f: unknown type 'Gone' in 'Gone'" in message
     assert "a.p: unknown type 'Gone' in 'dict[str, Gone]'" in message
@@ -473,9 +473,9 @@ def test_type_words_leave_out_list_and_dict_and_keep_scalars() -> None:
 
 
 def test_the_builders_construct_the_specs_with_their_defaults() -> None:
-    assert field("a", "str") == FieldSpec(name="a", type="str", doc="", optional=False)
+    assert field("a", "str", "d") == FieldSpec(name="a", type="str", doc="d", optional=False)
     assert field("a", "str", "d", optional=True).optional is True
-    assert param("a", "int") == ParamSpec(name="a", type="int", doc="", optional=False)
+    assert param("a", "int", "d") == ParamSpec(name="a", type="int", doc="d", optional=False)
     assert param("a", "int", "d", optional=True).doc == "d"
     made = prop("p", "str", "d")
     assert (made.changed_by, made.writable, made.constant, made.permission, made.stage) == (
@@ -491,7 +491,7 @@ def test_the_builders_construct_the_specs_with_their_defaults() -> None:
     assert (full.writable, full.constant, full.inherit_permission) == (True, True, False)
     s = signal("s", "str", "d")
     assert (s.wire, s.permission, s.inherit_permission, s.stage) == (None, None, True, 1)
-    made_method = method("m", "d", param("a", "str"), param("b", "int"))
+    made_method = method("m", "d", param("a", "str", "d"), param("b", "int", "d"))
     assert [p.name for p in made_method.params] == ["a", "b"]
     assert (made_method.result, made_method.elsewhere, made_method.inherit_permission) == (
         "None",
@@ -500,8 +500,20 @@ def test_the_builders_construct_the_specs_with_their_defaults() -> None:
     )
     assert method("m", "d", always=True, stage=2, elsewhere="x").elsewhere == "x"
     assert method("m", "d").params == ()
-    t = typedef("T", "d", field("a", "str"))
+    t = typedef("T", "d", field("a", "str", "d"))
     assert [f.name for f in t.fields] == ["a"]
+
+
+def test_a_member_or_parameter_with_no_description_is_refused() -> None:
+    """A field or a parameter the schema does not describe says nothing to anybody."""
+    with pytest.raises(ValidationError):
+        FieldSpec(name="a", type="str", doc="")
+    with pytest.raises(ValidationError):
+        ParamSpec(name="a", type="str", doc="")
+    with pytest.raises(TypeError):
+        field("a", "str")  # type: ignore[call-arg]
+    with pytest.raises(TypeError):
+        param("a", "str")  # type: ignore[call-arg]
 
 
 def test_the_error_codes_are_the_eight_wire_words() -> None:

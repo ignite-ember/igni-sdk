@@ -1023,7 +1023,7 @@ def test_the_index_of_the_checked_in_pages_gives_each_npm_package_its_registry_f
     ]
 
 
-def test_the_host_model_page_says_a_field_the_schema_does_not_describe_has_no_description(
+def test_the_host_model_page_says_every_field_carries_the_schemas_description(
     pages: list[Page],
 ) -> None:
     page = next(
@@ -1032,7 +1032,7 @@ def test_the_host_model_page_says_a_field_the_schema_does_not_describe_has_no_de
         if p.package == "extension-bridge" and p.slug == "reference-the-host-object-model"
     )
     assert "`SCHEMA_VERSION` says which version of it" in page.body
-    assert "A field the schema does not describe is listed without a description" in page.body
+    assert "Every field carries the schema's own description" in page.body
     schema = json.loads((ROOT / "contracts/host-schema.json").read_text(encoding="utf-8"))
     undescribed = {
         f["name"]
@@ -1040,7 +1040,7 @@ def test_the_host_model_page_says_a_field_the_schema_does_not_describe_has_no_de
         for f in spec.get("fields", [])
         if not (f.get("doc") or "").strip()
     }
-    assert undescribed, "the claim has a field to be about"
+    assert not undescribed, sorted(undescribed)
     rows = [line for line in page.body.split("\n") if line.startswith("| `")]
     blank = [line for line in rows if line.rstrip().endswith("|  |")]
-    assert blank, "such a field is listed with an empty description"
+    assert not blank, blank[:5]

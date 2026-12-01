@@ -207,7 +207,7 @@ and the [access](/docs/sdk/igni-client/concepts#who-may-call-what) it needs.
 | [Agents](/docs/sdk/igni-client/agents) | `session.agents`, `igni.agents` |
 | [Skills, slash commands and output styles](/docs/sdk/igni-client/skills-and-commands) | `session.skills`, `session.command`, `session.slash_commands`, `session.output_styles` |
 | [Hooks](/docs/sdk/igni-client/hooks) | `session.hooks`, `session.fire_session_start_hook` |
-| [Scheduled tasks](/docs/sdk/igni-client/scheduler) | `session.scheduler` |
+| [Scheduled tasks](/docs/sdk/igni-client/scheduler) | `session.scheduler`, `igni.scheduler` |
 | [Workflows](/docs/sdk/igni-client/workflows) | `session.workflows` |
 | [MCP servers](/docs/sdk/igni-client/mcp) | `session.mcp` |
 | [Plugins and marketplaces](/docs/sdk/igni-client/plugins) | `session.plugins`, `igni.marketplaces` |

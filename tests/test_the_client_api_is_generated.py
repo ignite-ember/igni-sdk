@@ -72,8 +72,17 @@ def test_the_reader_takes_the_whole_contract() -> None:
 
 def test_every_method_is_a_client_s_or_says_why_not() -> None:
     assert set(METHODS) | set(NOT_FOR_CLIENTS) == set(CONTRACT.methods)
-    for wire in NOT_FOR_CLIENTS:
-        assert CONTRACT.methods[wire].access in ("page", "platform"), wire
+    for wire, reason in NOT_FOR_CLIENTS.items():
+        method = CONTRACT.methods[wire]
+        # A call anybody may make is for a client; a call only a page, the
+        # platform or igni's own window may make is not.
+        assert method.access in ("page", "platform", "window"), wire
+        assert reason.strip(), wire
+        if method.access == "window":
+            assert "window" in reason, f"{wire}: say whose call it is"
+    for wire, method in CONTRACT.methods.items():
+        if method.access == "client":
+            assert wire in METHODS, f"{wire} is anybody's to call: it is for a client"
     for wire, path in METHODS.items():
         assert path.split(".")[0] == CONTRACT.methods[wire].scope or wire in SCOPE_EXCEPTIONS
 
