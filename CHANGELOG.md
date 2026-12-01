@@ -5,9 +5,11 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.2.4
 
-An extension page can sit under igni's header. igni's app now draws a page's
+0.2.4 follows igni-core 1.0.8. The host object model says what every member
+is, the clients reach a task's scheduled runs and the person's time zone, and
+an extension page can sit under igni's header: igni's app now draws a page's
 frame from the top of the window, so the page scrolls under the header and
 fades there like the chat, and tells the page how much room to leave.
 Nothing is removed.
@@ -41,6 +43,10 @@ Nothing is removed.
 ### `@ignite-ember/ui-react` (npm)
 
 - `Scroll` takes `inset`, which gives it `.ui-inset`.
+
+### Unchanged
+
+- `igni-service`: its version moves for lockstep only.
 
 ## 0.2.3
 
