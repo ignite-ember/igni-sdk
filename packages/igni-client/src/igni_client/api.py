@@ -1933,10 +1933,12 @@ NOT_FOR_CLIENTS: dict[str, str] = {
     "extension_service_token": "an extension page's call: it hands the page its service's token, and only igni's window speaks for a page",
     "host_model": "an extension page's call: igni's window makes it for the page it hosts, setting `caller`, which igni honours from no other connection",
     "set_scheduled_task_mode": "igni's window's call: Auto runs without asking, which is the person's decision, so neither the agent nor a program reaches it",
-    "terminal_close": "igni's window's call: a terminal is the window's own",
-    "terminal_input": "igni's window's call: a terminal is the window's own",
-    "terminal_open": "igni's window's call: a terminal is the window's own, its output reaches that window alone, and it ends with that window's connection",
-    "terminal_resize": "igni's window's call: a terminal is the window's own",
+    "terminal_attach": "igni's window's call: it reattaches the window to its chat's terminal and replays that terminal's output",
+    "terminal_close": "igni's window's call: a terminal belongs to the person's chat",
+    "terminal_input": "igni's window's call: a terminal belongs to the person's chat",
+    "terminal_list": "igni's window's call: it lists the person's chat's own terminals",
+    "terminal_open": "igni's window's call: a terminal belongs to the person's chat in igni's window, and its output reaches the window showing that chat alone",
+    "terminal_resize": "igni's window's call: a terminal belongs to the person's chat",
     "vm_sign_in": "the platform's call: Fleet signs a VM's igni in on its control connection",
 }
 

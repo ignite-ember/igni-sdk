@@ -1896,6 +1896,11 @@
         },
         {
           "level": 3,
+          "id": "workspace",
+          "title": "Workspace"
+        },
+        {
+          "level": 3,
           "id": "written",
           "title": "Written"
         },
@@ -5949,6 +5954,16 @@
           "level": 2,
           "id": "composerchange",
           "title": "ComposerChange"
+        },
+        {
+          "level": 2,
+          "id": "workspace",
+          "title": "Workspace"
+        },
+        {
+          "level": 2,
+          "id": "workspacechange",
+          "title": "WorkspaceChange"
         },
         {
           "level": 2,

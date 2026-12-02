@@ -3322,7 +3322,7 @@ class TeamTurn(Model):
 
 class TerminalExitedPayload(Model):
     """Channel `terminal_exited`. A terminal's shell ended; sent once, only to the
-    window that opened it.
+    windows watching it.
     """
 
     exit_code: int | None
@@ -3333,7 +3333,7 @@ class TerminalExitedPayload(Model):
 
 class TerminalOutputPayload(Model):
     """Channel `terminal_output`. What a terminal's shell printed, sent only to the
-    window that opened it.
+    windows watching it: the one that opened it and each that reattached.
     """
 
     data: str
@@ -4015,6 +4015,12 @@ class WindowModelState(Model):
     """The window's sidebar."""
     toasts: list[Toast] = Field(default_factory=list)
     """The toasts on screen."""
+    workspace: Workspace = Field(
+        default_factory=lambda: Workspace.model_validate(
+            {"active_file": None, "files": [], "folder": "", "terminal": None}
+        )
+    )
+    """The dock's files and terminal for the session."""
 
 
 class WorkflowCancelRequest(Args):
@@ -4132,6 +4138,19 @@ class WorkflowTurn(Model):
     """Position of the run's first event in the session's event log."""
     workflow_run_id: str = ""
     """Id of the workflow run the card is for."""
+
+
+class Workspace(Model):
+    """What a window's dock shows for the session it shows: its own files and terminal."""
+
+    active_file: str | None = None
+    """The file the viewer shows; null for none."""
+    files: list[str] = Field(default_factory=list)
+    """The files open as tabs, in the order opened."""
+    folder: str = ""
+    """Where the file tree is: the folder it is in (ending in `/`) or what it searches for; empty for the project's root."""
+    terminal: str | None = None
+    """The terminal tab shown, by its `terminal_id`; null for none."""
 
 
 class WorkspaceTrustStatus(Model):

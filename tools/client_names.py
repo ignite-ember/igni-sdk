@@ -166,12 +166,17 @@ NOT_FOR_CLIENTS: dict[str, str] = {
         "neither the agent nor a program reaches it"
     ),
     "terminal_open": (
-        "igni's window's call: a terminal is the window's own, its output reaches that "
-        "window alone, and it ends with that window's connection"
+        "igni's window's call: a terminal belongs to the person's chat in igni's window, "
+        "and its output reaches the window showing that chat alone"
     ),
-    "terminal_input": "igni's window's call: a terminal is the window's own",
-    "terminal_resize": "igni's window's call: a terminal is the window's own",
-    "terminal_close": "igni's window's call: a terminal is the window's own",
+    "terminal_input": "igni's window's call: a terminal belongs to the person's chat",
+    "terminal_resize": "igni's window's call: a terminal belongs to the person's chat",
+    "terminal_close": "igni's window's call: a terminal belongs to the person's chat",
+    "terminal_list": "igni's window's call: it lists the person's chat's own terminals",
+    "terminal_attach": (
+        "igni's window's call: it reattaches the window to its chat's terminal and replays "
+        "that terminal's output"
+    ),
 }
 
 #: Methods whose `session_id` argument names the session they act on. On a

@@ -3150,7 +3150,7 @@ export interface TeamTurn {
 
 /**
  * Channel `terminal_exited`. A terminal's shell ended; sent once, only to the
- * window that opened it.
+ * windows watching it.
  */
 export interface TerminalExitedPayload {
   /** The shell's exit code; negative when a signal ended it, `null` when unknown. */
@@ -3161,7 +3161,7 @@ export interface TerminalExitedPayload {
 
 /**
  * Channel `terminal_output`. What a terminal's shell printed, sent only to the
- * window that opened it.
+ * windows watching it: the one that opened it and each that reattached.
  */
 export interface TerminalOutputPayload {
   /** The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push. */
@@ -3808,6 +3808,8 @@ export interface WindowModelState {
   sidebar?: Sidebar;
   /** The toasts on screen. */
   toasts?: Toast[];
+  /** The dock's files and terminal for the session. */
+  workspace?: Workspace;
 }
 
 /** Arguments for cancelling a running workflow. */
@@ -3919,6 +3921,18 @@ export interface WorkflowTurn {
   seq?: number;
   /** Id of the workflow run the card is for. */
   workflow_run_id?: string;
+}
+
+/** What a window's dock shows for the session it shows: its own files and terminal. */
+export interface Workspace {
+  /** The file the viewer shows; null for none. */
+  active_file?: string | null;
+  /** The files open as tabs, in the order opened. */
+  files?: string[];
+  /** Where the file tree is: the folder it is in (ending in `/`) or what it searches for; empty for the project's root. */
+  folder?: string;
+  /** The terminal tab shown, by its `terminal_id`; null for none. */
+  terminal?: string | null;
 }
 
 /**

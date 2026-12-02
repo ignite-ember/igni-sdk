@@ -251,6 +251,32 @@ class ComposerChange(BaseModel):
     """The composer as it now is."""
 
 
+class Workspace(BaseModel):
+    """What a window's dock shows for the session it shows: that session's own open files, file tree and terminal tab. Each session has its own; showing another session shows its workspace."""
+
+    model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
+
+    files: list[str]
+    """The files open as tabs, in the order opened."""
+    active_file: str | None = None
+    """The file the viewer shows."""
+    folder: str | None = None
+    """Where the file tree is: a folder (ending in `/`) or what it searches for; empty for the project's root."""
+    terminal: str | None = None
+    """The terminal tab shown, by its `terminal_id`."""
+
+
+class WorkspaceChange(BaseModel):
+    """A window's workspace changed, or it showed another session's."""
+
+    model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
+
+    window: str
+    """The window whose workspace changed."""
+    workspace: Workspace
+    """The workspace as it now is."""
+
+
 class Toast(BaseModel):
     """A transient message on screen."""
 
@@ -2209,6 +2235,8 @@ class HostUi(HostObject):
         """The open dialog."""
         self.scroll: Property[Scroll] = Property(self, "scroll", Scroll, writable=False)
         """Where the transcript is."""
+        self.workspace: Property[Workspace] = Property(self, "workspace", Workspace, writable=True)
+        """The dock's files and terminal tab for the session shown. Writable."""
         self.navigated: Signal[Route] = Signal("ui.navigated", Route)
         """The page stack changed."""
         self.panel_changed: Signal[PanelChange] = Signal("ui.panel_changed", PanelChange)
@@ -2231,6 +2259,8 @@ class HostUi(HostObject):
         """A dialog closed, with the answer."""
         self.scrolled: Signal[Scroll] = Signal("ui.scrolled", Scroll)
         """The transcript came to rest somewhere else, or started or stopped following the newest message."""
+        self.workspace_changed: Signal[WorkspaceChange] = Signal("ui.workspace_changed", WorkspaceChange)
+        """The workspace changed, or the window showed another session's."""
 
     async def navigate(self, page: str, params: dict[str, str] | None = None) -> list[Page]:
         """Open a page at the top of the stack, as a header link does.
@@ -3646,4 +3676,6 @@ __all__ = [
     "Workflow",
     "WorkflowPhase",
     "WorkflowRun",
+    "Workspace",
+    "WorkspaceChange",
 ]
