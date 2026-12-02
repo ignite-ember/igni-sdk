@@ -39,8 +39,8 @@ export { App } from "./auth/app.js";
 export { Space, Spaces } from "./auth/spaces.js";
 export type { SpaceRecord } from "./auth/spaces.js";
 export type { TokenSource } from "./auth/tokens.js";
-export { AppKey, ALGORITHM } from "./auth/keys.js";
-export type { Jwk, JwkSet } from "./auth/keys.js";
+export { AppKey, ALGORITHM, EC_ALGORITHM } from "./auth/keys.js";
+export type { EcJwk, Jwk, JwkSet, RsaJwk } from "./auth/keys.js";
 
 // Sessions and runs
 export { Session, Sessions } from "./sessions.js";

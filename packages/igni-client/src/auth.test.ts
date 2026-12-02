@@ -1,10 +1,11 @@
-import { generateKeyPairSync } from "node:crypto";
+import { createPublicKey, createVerify, generateKeyPairSync, type JsonWebKey } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "./auth/app.js";
+import { AppKey } from "./auth/keys.js";
 import { ApiKey, Person } from "./auth/person.js";
 import { AuthError } from "./errors.js";
 import { IgniClient } from "./client.js";
@@ -21,7 +22,7 @@ function pem(): string {
 function newApp(keyPem: string, bearer?: string): App {
   const app = new App("app-1", { server: fake.httpUrl, keyPem });
   const jwk = app.publicJwks().keys[0];
-  fake.setApp({ n: jwk.n, e: jwk.e, kid: jwk.kid });
+  fake.setApp(jwk);
   void bearer;
   return app;
 }
@@ -88,5 +89,84 @@ describe("auth sources", () => {
     await expect(spaces.delete("u1")).resolves.toBeUndefined();
     expect(() => spaces.space("")).toThrow(/space id/);
     await expect(spaces.declare("a/b")).rejects.toThrow(/external id/);
+  });
+});
+
+function ecKey(namedCurve = "P-256") {
+  return generateKeyPairSync("ec", { namedCurve }).privateKey;
+}
+
+function registered(keyOpts: { keyPem?: string; keyJwk?: JsonWebKey | string }): App {
+  const app = new App("app-1", { server: fake.httpUrl, ...keyOpts });
+  fake.setApp(app.publicJwks().keys[0]);
+  return app;
+}
+
+describe("an app with an EC P-256 key", () => {
+  beforeEach(async () => {
+    fake = new FakeIgni();
+    await fake.start();
+  });
+  afterEach(() => fake.close());
+
+  it("signs in with ES256 from a PEM", async () => {
+    const pemText = ecKey().export({ type: "pkcs8", format: "pem" }).toString();
+    const app = registered({ keyPem: pemText });
+    expect(app.algorithm).toBe("ES256");
+    expect(await app.token()).toBe("tok-client_credentials");
+    const header = JSON.parse(
+      Buffer.from(fake.tokenForms[0].client_assertion.split(".")[0], "base64url").toString(),
+    );
+    expect(header).toEqual({ alg: "ES256", typ: "JWT", kid: app.thumbprint() });
+  });
+
+  it("signs in with ES256 from a private JWK, keeping its kid", async () => {
+    const jwk = { ...ecKey().export({ format: "jwk" }), kid: "k1" };
+    const app = registered({ keyJwk: JSON.stringify(jwk) });
+    expect(await app.token()).toBe("tok-client_credentials");
+    expect(app.publicJwks().keys[0]).toMatchObject({ kty: "EC", alg: "ES256", crv: "P-256", kid: "k1" });
+  });
+
+  it("still signs in with RS256 from an RSA key", async () => {
+    const app = registered({ keyPem: pem() });
+    expect(app.algorithm).toBe("RS256");
+    expect(await app.token()).toBe("tok-client_credentials");
+  });
+
+  it("writes the signature as raw r || s, 64 bytes, not DER", () => {
+    const privateKey = ecKey();
+    const key = AppKey.fromJwk(privateKey.export({ format: "jwk" }));
+    const token = key.sign({ iss: "a", sub: "a", aud: "x", iat: 1, exp: 2, jti: "j" });
+    const [head, payload, signature] = token.split(".");
+    const raw = Buffer.from(signature, "base64url");
+    expect(raw.length).toBe(64);
+    const ok = createVerify("SHA256")
+      .update(`${head}.${payload}`)
+      .verify({ key: createPublicKey(privateKey), dsaEncoding: "ieee-p1363" }, raw);
+    expect(ok).toBe(true);
+  });
+
+  it("thumbprints the key as RFC 7638 over crv, kty, x, y", () => {
+    const privateKey = ecKey();
+    const fromPem = AppKey.fromPem(privateKey.export({ type: "pkcs8", format: "pem" }).toString());
+    const jwk = fromPem.jwks().keys[0];
+    expect(Object.keys(jwk)).toEqual(["kty", "use", "alg", "kid", "crv", "x", "y"]);
+    expect(fromPem.thumbprint()).toBe(AppKey.fromJwk(privateKey.export({ format: "jwk" })).thumbprint());
+  });
+
+  it("refuses another curve, another kind of key and a public JWK, saying why", () => {
+    const p384 = ecKey("P-384");
+    expect(() => AppKey.fromPem(p384.export({ type: "pkcs8", format: "pem" }).toString())).toThrow(
+      /must be on P-256 \(ES256\); this one is on secp384r1/,
+    );
+    expect(() => AppKey.fromJwk(p384.export({ format: "jwk" }))).toThrow(
+      /must be on P-256 \(ES256\); this one is on P-384/,
+    );
+    const ed = generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    expect(() => AppKey.fromPem(ed)).toThrow(/must be an RSA or EC P-256 private key/);
+    expect(() => AppKey.fromJwk("{nope")).toThrow(/must be an RSA or EC P-256 private key/);
+    const pub = createPublicKey(ecKey()).export({ format: "jwk" });
+    expect(() => AppKey.fromJwk(pub)).toThrow(/this JWK is a public key/);
+    expect(() => new App("app-1", { server: fake.httpUrl })).toThrow(/exactly one of keyFile, keyPem or keyJwk/);
   });
 });

@@ -423,16 +423,18 @@ def test_a_new_key_replacing_a_looser_file_is_still_only_its_owner_s(tmp_path: P
     assert target.read_text().startswith("-----BEGIN PRIVATE KEY-----")
 
 
-def test_a_key_that_is_encrypted_or_not_rsa_is_refused_as_a_value_error() -> None:
+def test_a_key_that_is_encrypted_or_unsupported_is_refused_as_a_value_error() -> None:
     encrypted = _pem(
         rsa.generate_private_key(public_exponent=65537, key_size=2048),
         serialization.BestAvailableEncryption(b"pw"),
     )
-    not_rsa = _pem(ec.generate_private_key(ec.SECP256R1()))
+    off_curve = _pem(ec.generate_private_key(ec.SECP384R1()))
 
-    for pem in (encrypted, not_rsa, "", "not a pem"):
-        with pytest.raises(ValueError, match="RSA private key"):
+    for pem in (encrypted, "", "not a pem"):
+        with pytest.raises(ValueError, match="RSA or EC P-256 private key"):
             AppKey.from_pem(pem)
+    with pytest.raises(ValueError, match="must be on P-256"):
+        AppKey.from_pem(off_curve)
 
 
 def test_a_credentials_file_that_cannot_be_read_says_it_is_not_igni_s(tmp_path: Path) -> None:

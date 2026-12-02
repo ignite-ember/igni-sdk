@@ -31,7 +31,7 @@ from igni_client import (
     Unavailable,
 )
 from igni_client.auth.grants import ACCESS_TOKEN_TYPE, ASSERTION_TYPE, TOKEN_EXCHANGE
-from igni_client.auth.keys import JwkSet
+from igni_client.auth.keys import Jwk, JwkSet
 from igni_client.commands.wire import ProducerRef
 from igni_client.events import Unknown, parse_event
 from igni_client.testing import FakeGateway, FakeIgni, PlayedCommand
@@ -488,6 +488,7 @@ def test_an_app_s_jwk_set_is_the_json_an_admin_pastes(key_file: Path) -> None:
 
 def test_an_app_s_kid_is_its_key_s_rfc_7638_thumbprint(key_file: Path) -> None:
     jwk = _app(key_file, IgniServer()).public_jwks().keys[0]
+    assert isinstance(jwk, Jwk)
 
     # RFC 7638 §3: the required members, sorted, without whitespace, SHA-256, base64url.
     members = json.dumps({"e": jwk.e, "kty": "RSA", "n": jwk.n}, separators=(",", ":"))
@@ -513,9 +514,9 @@ def test_a_new_key_is_a_2048_bit_rsa_key_only_its_owner_reads(
     assert _public_numbers(made) != first, "a second key replaces the first"
 
 
-def test_an_app_needs_its_id_and_an_rsa_key(key_file: Path) -> None:
-    not_rsa = (
-        ec.generate_private_key(ec.SECP256R1())
+def test_an_app_needs_its_id_and_an_rsa_or_p256_key(key_file: Path) -> None:
+    off_curve = (
+        ec.generate_private_key(ec.SECP384R1())
         .private_bytes(
             serialization.Encoding.PEM,
             serialization.PrivateFormat.PKCS8,
@@ -526,8 +527,8 @@ def test_an_app_needs_its_id_and_an_rsa_key(key_file: Path) -> None:
 
     with pytest.raises(ValueError, match="an app needs its app id"):
         App("", server="http://igni.test", key_file=key_file)
-    with pytest.raises(ValueError, match="an app's key must be an RSA private key"):
-        App("app-bot", server="http://igni.test", key_pem=not_rsa)
+    with pytest.raises(ValueError, match="an app's EC key must be on P-256"):
+        App("app-bot", server="http://igni.test", key_pem=off_curve)
 
 
 # ── An app signing in ────────────────────────────────────────────────

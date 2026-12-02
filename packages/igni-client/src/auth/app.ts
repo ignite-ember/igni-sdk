@@ -1,6 +1,6 @@
 // An app of an organisation, signing in as itself.
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, type JsonWebKey } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { clientCredentialsGrant, spaceExchangeGrant } from "./grants.js";
 import { AppKey, type JwkSet } from "./keys.js";
@@ -12,11 +12,18 @@ export interface AppOptions {
   server: string;
   keyFile?: string;
   keyPem?: string;
+  /** A private JWK (RSA, or EC on P-256), as an object or its JSON. */
+  keyJwk?: JsonWebKey | string;
   fetchImpl?: typeof fetch;
   clock?: () => number;
 }
 
-/** An app of an organisation, signing in as itself (`client_credentials` + `private_key_jwt`). */
+/**
+ * An app of an organisation, signing in as itself (`client_credentials` + `private_key_jwt`).
+ *
+ * The key is RSA (signs RS256) or EC P-256 (signs ES256), as an unencrypted
+ * PEM or a private JWK, given as exactly one of `keyFile`, `keyPem` or `keyJwk`.
+ */
 export class App implements TokenSource {
   static readonly RENEW_BEFORE = 60;
   static readonly ASSERTION_LIFETIME = 60;
@@ -30,17 +37,19 @@ export class App implements TokenSource {
     if (!appId) {
       throw new Error("an app needs its app id");
     }
-    let pem: string;
-    if (opts.keyFile !== undefined && opts.keyPem === undefined) {
-      pem = readFileSync(opts.keyFile, "utf-8");
-    } else if (opts.keyPem !== undefined && opts.keyFile === undefined) {
-      pem = opts.keyPem;
-    } else {
-      throw new Error("give the app's key as exactly one of keyFile or keyPem");
+    const given = [opts.keyFile, opts.keyPem, opts.keyJwk].filter((k) => k !== undefined);
+    if (given.length !== 1) {
+      throw new Error("give the app's key as exactly one of keyFile, keyPem or keyJwk");
     }
     this.appId = appId;
     this.clock = opts.clock ?? (() => Date.now() / 1000);
-    this.key = AppKey.fromPem(pem);
+    if (opts.keyJwk !== undefined) {
+      this.key = AppKey.fromJwk(opts.keyJwk);
+    } else if (opts.keyPem !== undefined) {
+      this.key = AppKey.load(opts.keyPem);
+    } else {
+      this.key = AppKey.load(readFileSync(opts.keyFile as string, "utf-8"));
+    }
     this.server = new IgniServer(opts.server, opts.fetchImpl);
     this.tokens = new TokenCache(() => this.clock(), () => App.RENEW_BEFORE);
   }
@@ -55,7 +64,12 @@ export class App implements TokenSource {
     return AppKey.generate(path);
   }
 
-  /** The key's RFC 7638 thumbprint: its `kid`, and what an admin compares. */
+  /** What the app's assertions are signed with: `RS256` or `ES256`, as its key is. */
+  get algorithm(): "RS256" | "ES256" {
+    return this.key.algorithm;
+  }
+
+  /** The key's RFC 7638 thumbprint: what an admin compares, and the default `kid`. */
   thumbprint(): string {
     return this.key.thumbprint();
   }

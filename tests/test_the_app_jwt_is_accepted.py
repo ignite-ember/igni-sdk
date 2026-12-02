@@ -3,8 +3,11 @@
 ``App`` signs a ``private_key_jwt`` with Node's crypto; igni server verifies it
 with Python. A mismatch — the wrong algorithm, a wrong ``kid``, a claim igni
 server will not read — is a silent ``401``. This signs an assertion with the
-built TypeScript ``AppKey`` and verifies it the way the server does (PyJWT,
-RS256, the public JWK), so the two sides are held together across languages.
+built TypeScript ``AppKey``, from an RSA key and from an EC P-256 one, and
+verifies it the way the server does (igni-server ``app/services/identity/jwk.py``
+and ``assertions.py``: PyJWT, the public JWK, the algorithm chosen by the key's
+``kty`` and never by the header), so the two sides are held together across
+languages.
 """
 
 from __future__ import annotations
@@ -17,7 +20,6 @@ from pathlib import Path
 
 import jwt
 import pytest
-from jwt.algorithms import RSAAlgorithm
 
 ROOT = Path(__file__).resolve().parent.parent
 KEYS_JS = ROOT / "packages" / "igni-client" / "dist" / "auth" / "keys.js"
@@ -25,7 +27,9 @@ KEYS_JS = ROOT / "packages" / "igni-client" / "dist" / "auth" / "keys.js"
 _SCRIPT = """
 import {{ AppKey }} from {keys!r};
 import {{ generateKeyPairSync }} from "node:crypto";
-const {{ privateKey }} = generateKeyPairSync("rsa", {{ modulusLength: 2048 }});
+const {{ privateKey }} = {kind} === "ec"
+  ? generateKeyPairSync("ec", {{ namedCurve: "P-256" }})
+  : generateKeyPairSync("rsa", {{ modulusLength: 2048 }});
 const pem = privateKey.export({{ type: "pkcs8", format: "pem" }}).toString();
 const key = AppKey.fromPem(pem);
 const now = Math.floor(Date.now() / 1000);
@@ -41,9 +45,11 @@ console.log(JSON.stringify({{ token, jwks: key.jwks() }}));
     shutil.which("node") is None or not KEYS_JS.exists(),
     reason="needs node and the built igni-client (npm run build)",
 )
-def test_a_typescript_signed_assertion_verifies_with_pyjwt() -> None:
+@pytest.mark.parametrize(("kind", "algorithm"), [("rsa", "RS256"), ("ec", "ES256")])
+def test_a_typescript_signed_assertion_verifies_with_pyjwt(kind: str, algorithm: str) -> None:
+    script = _SCRIPT.format(keys=str(KEYS_JS), kind=json.dumps(kind))
     done = subprocess.run(  # noqa: S603 — our own script, on our own build
-        ["node", "--input-type=module", "-e", _SCRIPT.format(keys=str(KEYS_JS))],
+        ["node", "--input-type=module", "-e", script],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -51,16 +57,17 @@ def test_a_typescript_signed_assertion_verifies_with_pyjwt() -> None:
     )
     assert done.returncode == 0, done.stdout + done.stderr
     signed = json.loads(done.stdout)
-    public_key = RSAAlgorithm.from_jwk(json.dumps(signed["jwks"]["keys"][0]))
+    jwk = signed["jwks"]["keys"][0]
+    server_choice = {"RSA": "RS256", "EC": "ES256"}[jwk["kty"]]
 
     header = jwt.get_unverified_header(signed["token"])
-    assert header["alg"] == "RS256"
-    assert header["kid"] == signed["jwks"]["keys"][0]["kid"]  # the RFC 7638 thumbprint
+    assert header["alg"] == algorithm == server_choice
+    assert header["kid"] == jwk["kid"]  # the RFC 7638 thumbprint
 
     claims = jwt.decode(
         signed["token"],
-        public_key,  # type: ignore[arg-type]
-        algorithms=["RS256"],
+        jwt.PyJWK(jwk),
+        algorithms=[server_choice],
         audience="https://issuer.example",
     )
     assert claims["iss"] == "app-1"

@@ -12,10 +12,15 @@ import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
 import { METHODS } from "../api.generated.js";
 
+/** An app's registered public key: RSA (`n`, `e`; `kty` may be left out) or EC P-256. */
 interface Jwk {
-  n: string;
-  e: string;
+  kty?: "RSA" | "EC";
   kid: string;
+  n?: string;
+  e?: string;
+  crv?: string;
+  x?: string;
+  y?: string;
 }
 
 /** What the fake does when a run starts: its events, and whether it pauses. */
@@ -460,15 +465,26 @@ export class FakeIgni {
     if (claims.aud !== (this.opts.issuer ?? this.httpUrl)) {
       return false;
     }
-    const key = { kty: "RSA", n: jwk.n, e: jwk.e };
-    const ok = createVerify("RSA-SHA256")
+    // As igni server does: the algorithm follows the registered key, never the header.
+    const ec = jwk.kty === "EC";
+    const head = JSON.parse(Buffer.from(header, "base64url").toString()) as { alg?: string; kid?: string };
+    if (head.alg !== (ec ? "ES256" : "RS256")) {
+      return false;
+    }
+    const key = ec
+      ? { kty: "EC", crv: jwk.crv, x: jwk.x, y: jwk.y }
+      : { kty: "RSA", n: jwk.n, e: jwk.e };
+    const ok = createVerify(ec ? "SHA256" : "RSA-SHA256")
       .update(`${header}.${payload}`)
-      .verify({ key: key as never, format: "jwk" }, Buffer.from(signature, "base64url"));
-    const head = JSON.parse(Buffer.from(header, "base64url").toString()) as { kid?: string };
-    const thumbprint = createHash("sha256")
-      .update(JSON.stringify({ e: jwk.e, kty: "RSA", n: jwk.n }))
-      .digest("base64url");
-    return ok && head.kid === thumbprint;
+      .verify(
+        { key: key as never, format: "jwk", ...(ec ? { dsaEncoding: "ieee-p1363" as const } : {}) },
+        Buffer.from(signature, "base64url"),
+      );
+    const members = ec
+      ? { crv: jwk.crv, kty: "EC", x: jwk.x, y: jwk.y }
+      : { e: jwk.e, kty: "RSA", n: jwk.n };
+    const thumbprint = createHash("sha256").update(JSON.stringify(members)).digest("base64url");
+    return ok && head.kid === (jwk.kid || thumbprint);
   }
 
   private json(res: ServerResponse, body: unknown): void {

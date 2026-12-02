@@ -294,6 +294,15 @@ await app.aclose()
 
 Its tokens last ten minutes and are renewed for you.
 
+The key is RSA, which signs RS256 and which `generate_key` makes, or EC
+P-256, which signs ES256; igni server takes either, choosing the algorithm
+by the key registered. `key_file=` and `key_pem=` (`keyFile`, `keyPem`) take
+an unencrypted PEM or a private JWK; `key_jwk=` (`keyJwk`) takes the JWK as
+an object or its JSON. A JWK's own `kid` is the one its assertions name;
+otherwise the `kid` is the key's RFC 7638 thumbprint. Any other curve or
+kind of key is refused with a `ValueError` (an `Error` in TypeScript) that
+says why.
+
 **A space** is one end user of an app, with an igni of its own. The app
 declares it by your own id for the user, then connects as it:
 
@@ -1498,7 +1507,7 @@ says whether it has an approver token; `IGNI_APPROVER_TOKEN` gives it one.
 | `Person(token)` | an organisation-pinned session token |
 | `Person.from_api_key(key=None, *, server=None)` | a person's API key, exchanged for 15-minute sessions (`IGNI_API_KEY`, `IGNI_SERVER_URL`) |
 | `Person.from_cli(path=None)` | the session `igni login` keeps |
-| `App(app_id, *, server, key_file=None, key_pem=None)` | an app signing in as itself, by its private key; `App.generate_key(path)`, `app.public_jwks()`, `await app.aclose()` |
+| `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()`, `await app.aclose()` |
 | `await app.spaces.declare(external_id)` | a `Space`, one end user of the app; also `get`, `list`, `delete` |
 
 Each is a `TokenSource`: `await source.token()` is a fresh bearer token.
