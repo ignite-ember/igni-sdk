@@ -1,4 +1,4 @@
-"""An app's RSA key: made, loaded, published as a JWK set, and signing assertions."""
+"""An app's key, RSA (RS256) or EC P-256 (ES256): loaded, published as a JWK set, signing."""
 
 from __future__ import annotations
 
@@ -6,17 +6,28 @@ import base64
 import hashlib
 import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Final, Literal
+from typing import Annotated, Any, Final, Literal
 
 import jwt
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-from pydantic import BaseModel
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
+from jwt.algorithms import ECAlgorithm, RSAAlgorithm
+from jwt.exceptions import InvalidKeyError
+from pydantic import BaseModel, Field
 
-#: The only signing algorithm on this wire.
+#: The algorithm an RSA key signs with; 0.1.0's name for the only one.
 ALGORITHM: Final = "RS256"
+#: The algorithm an EC P-256 key signs with.
+EC_ALGORITHM: Final = "ES256"
+#: The bytes of one P-256 coordinate, as a JWK writes it (RFC 7518 §6.2.1.2).
+_P256_BYTES: Final = 32
+
+_UNSUPPORTED: Final = (
+    "an app's key must be an RSA or EC P-256 private key, as an unencrypted PEM or a private JWK"
+)
 
 
 class Jwk(BaseModel):
@@ -30,10 +41,22 @@ class Jwk(BaseModel):
     e: str
 
 
+class EcJwk(BaseModel):
+    """One public EC P-256 signing key, as RFC 7517 writes it."""
+
+    kty: Literal["EC"] = "EC"
+    use: Literal["sig"] = "sig"
+    alg: Literal["ES256"] = EC_ALGORITHM
+    kid: str
+    crv: Literal["P-256"] = "P-256"
+    x: str
+    y: str
+
+
 class JwkSet(BaseModel):
     """A JWK set: what an org admin registers for an app."""
 
-    keys: list[Jwk]
+    keys: list[Annotated[Jwk | EcJwk, Field(discriminator="kty")]]
 
 
 class ClientAssertion(BaseModel):
@@ -47,29 +70,70 @@ class ClientAssertion(BaseModel):
     jti: str
 
 
-def _b64url_uint(value: int) -> str:
-    raw = value.to_bytes((value.bit_length() + 7) // 8 or 1, "big")
+def _b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-class AppKey:
-    """An app's RSA private key."""
+def _b64url_uint(value: int, length: int | None = None) -> str:
+    return _b64url(value.to_bytes(length or (value.bit_length() + 7) // 8 or 1, "big"))
 
-    def __init__(self, key: rsa.RSAPrivateKey) -> None:
+
+def _off_curve(curve: object) -> ValueError:
+    return ValueError(f"an app's EC key must be on P-256 (ES256); this one is on {curve}")
+
+
+class AppKey:
+    """An app's private key: RSA (RS256) or EC P-256 (ES256)."""
+
+    def __init__(
+        self, key: rsa.RSAPrivateKey | ec.EllipticCurvePrivateKey, *, kid: str | None = None
+    ) -> None:
+        if isinstance(key, ec.EllipticCurvePrivateKey) and not isinstance(key.curve, ec.SECP256R1):
+            raise _off_curve(key.curve.name)
         self._key = key
+        self._kid = kid or None
+
+    @classmethod
+    def load(cls, text: str) -> AppKey:
+        """The key in `text`: a private JWK when it is JSON, a PEM otherwise."""
+        if text.lstrip().startswith("{"):
+            return cls.from_jwk(text)
+        return cls.from_pem(text)
 
     @classmethod
     def from_pem(cls, pem: str) -> AppKey:
+        """The key in an unencrypted PEM: RSA, or EC on P-256."""
         try:
             loaded = serialization.load_pem_private_key(pem.encode(), password=None)
         except (ValueError, TypeError, UnsupportedAlgorithm) as exc:
             # Garbage, a key with a password (a TypeError) and a curve this build lacks alike.
-            raise ValueError(
-                "an app's key must be an RSA private key, as an unencrypted PEM"
-            ) from exc
-        if not isinstance(loaded, rsa.RSAPrivateKey):
-            raise ValueError("an app's key must be an RSA private key, as an unencrypted PEM")
+            raise ValueError(_UNSUPPORTED) from exc
+        if not isinstance(loaded, rsa.RSAPrivateKey | ec.EllipticCurvePrivateKey):
+            raise ValueError(_UNSUPPORTED)
         return cls(loaded)
+
+    @classmethod
+    def from_jwk(cls, jwk: Mapping[str, Any] | str) -> AppKey:
+        """The key in a private JWK: RSA, or EC on P-256; its own `kid` is kept."""
+        try:
+            members = dict(json.loads(jwk) if isinstance(jwk, str) else jwk)
+        except (ValueError, TypeError) as exc:
+            raise ValueError(_UNSUPPORTED) from exc
+        kty = members.get("kty")
+        if kty == "EC" and members.get("crv") != "P-256":
+            raise _off_curve(members.get("crv"))
+        if kty not in ("RSA", "EC"):
+            raise ValueError(_UNSUPPORTED)
+        if "d" not in members:
+            raise ValueError("this JWK is a public key; an app signs with its private key (d)")
+        try:
+            loaded = (ECAlgorithm if kty == "EC" else RSAAlgorithm).from_jwk(members)
+        except (InvalidKeyError, ValueError, TypeError) as exc:
+            raise ValueError(_UNSUPPORTED) from exc
+        if not isinstance(loaded, rsa.RSAPrivateKey | ec.EllipticCurvePrivateKey):
+            raise ValueError(_UNSUPPORTED)
+        kid = members.get("kid")
+        return cls(loaded, kid=kid if isinstance(kid, str) else None)
 
     @staticmethod
     def generate(path: str | Path) -> Path:
@@ -88,30 +152,42 @@ class AppKey:
             handle.write(pem)
         return target
 
-    def thumbprint(self) -> str:
-        """The key's RFC 7638 thumbprint: its `kid`, and what an admin compares."""
+    @property
+    def algorithm(self) -> Literal["RS256", "ES256"]:
+        """What the key signs with: `RS256` for RSA, `ES256` for EC P-256."""
+        return EC_ALGORITHM if isinstance(self._key, ec.EllipticCurvePrivateKey) else ALGORITHM
+
+    @property
+    def kid(self) -> str:
+        """The `kid` an assertion names: the JWK's own when it had one, else the thumbprint."""
+        return self._kid or self.thumbprint()
+
+    def _public(self) -> Jwk | EcJwk:
+        if isinstance(self._key, ec.EllipticCurvePrivateKey):
+            point = self._key.public_key().public_numbers()
+            return EcJwk(
+                kid="",
+                x=_b64url_uint(point.x, _P256_BYTES),
+                y=_b64url_uint(point.y, _P256_BYTES),
+            )
         numbers = self._key.public_key().public_numbers()
-        members = {"e": _b64url_uint(numbers.e), "kty": "RSA", "n": _b64url_uint(numbers.n)}
+        return Jwk(kid="", n=_b64url_uint(numbers.n), e=_b64url_uint(numbers.e))
+
+    def thumbprint(self) -> str:
+        """The key's RFC 7638 thumbprint: what an admin compares, and the default `kid`."""
+        members = self._public().model_dump(include={"crv", "e", "kty", "n", "x", "y"})
         canonical = json.dumps(members, separators=(",", ":"), sort_keys=True).encode()
-        return base64.urlsafe_b64encode(hashlib.sha256(canonical).digest()).rstrip(b"=").decode()
+        return _b64url(hashlib.sha256(canonical).digest())
 
     def jwks(self) -> JwkSet:
         """The public half, as a JWK set."""
-        numbers = self._key.public_key().public_numbers()
-        return JwkSet(
-            keys=[
-                Jwk(
-                    kid=self.thumbprint(),
-                    n=_b64url_uint(numbers.n),
-                    e=_b64url_uint(numbers.e),
-                )
-            ]
-        )
+        return JwkSet(keys=[self._public().model_copy(update={"kid": self.kid})])
 
     def sign(self, assertion: ClientAssertion) -> str:
+        """The assertion as a compact JWT, signed with the key's own algorithm."""
         return jwt.encode(
             assertion.model_dump(),
             self._key,
-            algorithm=ALGORITHM,
-            headers={"kid": self.thumbprint()},
+            algorithm=self.algorithm,
+            headers={"kid": self.kid},
         )

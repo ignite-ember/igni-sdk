@@ -94,7 +94,7 @@ says whether it has an approver token; `IGNI_APPROVER_TOKEN` gives it one.
 | `Person(token)` | an organisation-pinned session token |
 | `Person.from_api_key(key=None, *, server=None)` | a person's API key, exchanged for 15-minute sessions (`IGNI_API_KEY`, `IGNI_SERVER_URL`) |
 | `Person.from_cli(path=None)` | the session `igni login` keeps |
-| `App(app_id, *, server, key_file=None, key_pem=None)` | an app signing in as itself, by its private key; `App.generate_key(path)`, `app.public_jwks()`, `await app.aclose()` |
+| `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()`, `await app.aclose()` |
 | `await app.spaces.declare(external_id)` | a `Space`, one end user of the app; also `get`, `list`, `delete` |
 
 Each is a `TokenSource`: `await source.token()` is a fresh bearer token.

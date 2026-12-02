@@ -183,6 +183,26 @@ export interface ComposerChange {
   composer: Composer;
 }
 
+/** What a window's dock shows for the session it shows: that session's own open files, file tree and terminal tab. Each session has its own; showing another session shows its workspace. */
+export interface Workspace {
+  /** The files open as tabs, in the order opened. */
+  files: string[];
+  /** The file the viewer shows. */
+  active_file?: string | null;
+  /** Where the file tree is: a folder (ending in `/`) or what it searches for; empty for the project's root. */
+  folder?: string | null;
+  /** The terminal tab shown, by its `terminal_id`. */
+  terminal?: string | null;
+}
+
+/** A window's workspace changed, or it showed another session's. */
+export interface WorkspaceChange {
+  /** The window whose workspace changed. */
+  window: string;
+  /** The workspace as it now is. */
+  workspace: Workspace;
+}
+
 /** A transient message on screen. */
 export interface Toast {
   /** Always `toast`: what this is. */
@@ -1903,6 +1923,8 @@ export class HostUi extends HostObject {
   readonly dialog: Property<Dialog | null>;
   /** Where the transcript is. */
   readonly scroll: Property<Scroll>;
+  /** The dock's files and terminal tab for the session shown. Writable. */
+  readonly workspace: Property<Workspace>;
   /** The page stack changed. */
   readonly navigated: Signal<Route>;
   /** A panel opened or closed. */
@@ -1925,6 +1947,8 @@ export class HostUi extends HostObject {
   readonly dialog_closed: Signal<DialogChange>;
   /** The transcript came to rest somewhere else, or started or stopped following the newest message. */
   readonly scrolled: Signal<Scroll>;
+  /** The workspace changed, or the window showed another session's. */
+  readonly workspace_changed: Signal<WorkspaceChange>;
 
   /**
    * The object igni hands a page, bound to a host and to the window
@@ -1954,6 +1978,7 @@ export class HostUi extends HostObject {
     this.toasts = new Property(this, "toasts", false);
     this.dialog = new Property(this, "dialog", false);
     this.scroll = new Property(this, "scroll", false);
+    this.workspace = new Property(this, "workspace", true);
     this.navigated = new Signal("ui.navigated");
     this.panel_changed = new Signal("ui.panel_changed");
     this.sidebar_changed = new Signal("ui.sidebar_changed");
@@ -1965,6 +1990,7 @@ export class HostUi extends HostObject {
     this.dialog_opened = new Signal("ui.dialog_opened");
     this.dialog_closed = new Signal("ui.dialog_closed");
     this.scrolled = new Signal("ui.scrolled");
+    this.workspace_changed = new Signal("ui.workspace_changed");
   }
 
   /**

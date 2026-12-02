@@ -1859,8 +1859,22 @@ A window's whole model: every field, as a window hydrates from it.
 | `session` | `str` | `''` | The session the window shows. |
 | `sidebar` | [`Sidebar`](/docs/sdk/igni-client/models-reference#sidebar) | `{'open': False, 'section': None, 'width': None}` | The window's sidebar. |
 | `toasts` | `list[`[`Toast`](/docs/sdk/igni-client/models-reference#toast)`]` | `[]` | The toasts on screen. |
+| `workspace` | [`Workspace`](/docs/sdk/igni-client/models-reference#workspace) | `{'active_file': None, 'files': [], 'folder': '', 'terminal': None}` | The dock's files and terminal for the session. |
 
 **Part of** [`Hydrated`](/docs/sdk/igni-client/models-reference#hydrated).
+
+### Workspace
+
+What a window's dock shows for the session it shows: its own files and terminal.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `active_file` | `str \| None` | `None` | The file the viewer shows; null for none. |
+| `files` | `list[str]` | `[]` | The files open as tabs, in the order opened. |
+| `folder` | `str` | `''` | Where the file tree is: the folder it is in (ending in `/`) or what it searches for; empty for the project's root. |
+| `terminal` | `str \| None` | `None` | The terminal tab shown, by its `terminal_id`; null for none. |
+
+**Part of** [`WindowModelState`](/docs/sdk/igni-client/models-reference#windowmodelstate).
 
 ### Written
 
@@ -2250,7 +2264,7 @@ A task in a team's task list changed status.
 ### TerminalExitedPayload
 
 Channel `terminal_exited`. A terminal's shell ended; sent once, only to the
-window that opened it.
+windows watching it.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -2260,7 +2274,7 @@ window that opened it.
 ### TerminalOutputPayload
 
 Channel `terminal_output`. What a terminal's shell printed, sent only to the
-window that opened it.
+windows watching it: the one that opened it and each that reattached.
 
 | Field | Type | Default | Description |
 |---|---|---|---|

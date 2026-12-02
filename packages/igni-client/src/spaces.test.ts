@@ -11,7 +11,7 @@ function appSpaces() {
   const pem = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
   const app = new App("app-1", { server: fake.httpUrl, keyPem: pem });
   const jwk = app.publicJwks().keys[0];
-  fake.setApp({ n: jwk.n, e: jwk.e, kid: jwk.kid });
+  fake.setApp(jwk);
   return app.spaces;
 }
 

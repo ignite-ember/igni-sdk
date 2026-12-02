@@ -5,6 +5,21 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- An app signs in with an EC P-256 key as well as an RSA one: `App` reads
+  the key from an unencrypted PEM or a private JWK, signs its
+  `private_key_jwt` assertion with ES256 (the signature as raw `r || s`) for
+  an EC P-256 key and RS256 for an RSA key, and publishes the matching JWK
+  in `public_jwks()`, as igni server's verifier takes it. `key_jwk=`
+  (`keyJwk`) takes a private JWK directly, whose own `kid` the assertions
+  name; `app.algorithm` says which algorithm is in use. Another curve or
+  kind of key is refused with an error that says why.
+- `JwkSet.keys` holds `Jwk` (RSA) or the new `EcJwk`; the TypeScript `Jwk`
+  type is now `RsaJwk | EcJwk`. An RSA app's JWK set is unchanged.
+
 ## 0.2.4
 
 0.2.4 follows igni-core 1.0.8. The host object model says what every member

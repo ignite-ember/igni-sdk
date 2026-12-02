@@ -34,6 +34,8 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`SelectionChange`](#selectionchange) | interface | `hostModel.generated.ts` | A window's selection changed. |
 | [`Composer`](#composer) | interface | `hostModel.generated.ts` | A window's composer. |
 | [`ComposerChange`](#composerchange) | interface | `hostModel.generated.ts` | A window's draft changed. |
+| [`Workspace`](#workspace) | interface | `hostModel.generated.ts` | What a window's dock shows for the session it shows: that session's own open files, file tree and terminal tab. Each session has its own; showing another session shows its workspace. |
+| [`WorkspaceChange`](#workspacechange) | interface | `hostModel.generated.ts` | A window's workspace changed, or it showed another session's. |
 | [`Toast`](#toast) | interface | `hostModel.generated.ts` | A transient message on screen. |
 | [`ToastChange`](#toastchange) | interface | `hostModel.generated.ts` | A toast appeared or went away. |
 | [`Dialog`](#dialog) | interface | `hostModel.generated.ts` | A dialog on screen: igni's own (`spec.kind` is `update`) or an extension's (`show_dialog`). One at a time; a new one replaces the last, which closes unanswered. |
@@ -553,6 +555,34 @@ A window's draft changed.
 |---|---|---|---|
 | `window` | field | `string` | The window whose draft changed. |
 | `composer` | field | `Composer` | The composer as it now is. |
+
+## Workspace
+
+```typescript
+interface Workspace
+```
+
+What a window's dock shows for the session it shows: that session's own open files, file tree and terminal tab. Each session has its own; showing another session shows its workspace.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `files` | field | `string[]` | The files open as tabs, in the order opened. |
+| `active_file?` | field | `string \| null` | The file the viewer shows. |
+| `folder?` | field | `string \| null` | Where the file tree is: a folder (ending in `/`) or what it searches for; empty for the project's root. |
+| `terminal?` | field | `string \| null` | The terminal tab shown, by its `terminal_id`. |
+
+## WorkspaceChange
+
+```typescript
+interface WorkspaceChange
+```
+
+A window's workspace changed, or it showed another session's.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `window` | field | `string` | The window whose workspace changed. |
+| `workspace` | field | `Workspace` | The workspace as it now is. |
 
 ## Toast
 
@@ -2482,6 +2512,7 @@ What a window shows — the model its views bind to. `host.ui` is the active win
 | `toasts` | field | `Property<Toast[]>` | Toasts on screen, oldest first. |
 | `dialog` | field | `Property<Dialog \| null>` | The open dialog. |
 | `scroll` | field | `Property<Scroll>` | Where the transcript is. |
+| `workspace` | field | `Property<Workspace>` | The dock's files and terminal tab for the session shown. Writable. |
 | `navigated` | field | `Signal<Route>` | The page stack changed. |
 | `panel_changed` | field | `Signal<PanelChange>` | A panel opened or closed. |
 | `sidebar_changed` | field | `Signal<SidebarChange>` | The sidebar changed. |
@@ -2493,6 +2524,7 @@ What a window shows — the model its views bind to. `host.ui` is the active win
 | `dialog_opened` | field | `Signal<DialogChange>` | A dialog opened. |
 | `dialog_closed` | field | `Signal<DialogChange>` | A dialog closed, with the answer. |
 | `scrolled` | field | `Signal<Scroll>` | The transcript came to rest somewhere else, or started or stopped following the newest message. |
+| `workspace_changed` | field | `Signal<WorkspaceChange>` | The workspace changed, or the window showed another session's. |
 | `constructor` | method | `(link: HostLink, window: string \| null = null, session: string \| null = null)` | The object igni hands a page, bound to a host and to the window or session it was reached through. |
 | `navigate` | method | `(page: string, params?: Record<string, string>) => Promise<Page[]>` | Open a page at the top of the stack, as a header link does. |
 | `back` | method | `() => Promise<Page[]>` | Go back one level; at the root, back to the chat. |

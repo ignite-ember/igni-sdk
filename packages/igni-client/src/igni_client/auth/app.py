@@ -21,7 +21,9 @@ class App:
     """An app of an organisation, signing in as itself.
 
     `server` is igni server's address (not the gateway's). The key is the
-    app's RSA private key; its public half — `public_jwks()` — is what an
+    app's private key — RSA (signs RS256) or EC P-256 (signs ES256) — as an
+    unencrypted PEM or a private JWK, given as exactly one of `key_file=`,
+    `key_pem=` or `key_jwk=`. Its public half — `public_jwks()` — is what an
     org admin registers for the app on igni server. Until they have, a
     token request is refused with `AuthError`.
     """
@@ -38,20 +40,23 @@ class App:
         server: str,
         key_file: str | Path | None = None,
         key_pem: str | None = None,
+        key_jwk: Mapping[str, Any] | str | None = None,
         http: httpx.AsyncClient | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
         if not app_id:
             raise ValueError("an app needs its app id")
-        if key_file is not None and key_pem is None:
-            pem = Path(key_file).expanduser().read_text()
-        elif key_pem is not None and key_file is None:
-            pem = key_pem
-        else:
-            raise ValueError("give the app's key as exactly one of key_file= or key_pem=")
+        given = [source is not None for source in (key_file, key_pem, key_jwk)]
+        if given.count(True) != 1:
+            raise ValueError("give the app's key as exactly one of key_file=, key_pem= or key_jwk=")
         self.app_id = app_id
         self.clock = clock
-        self._key = AppKey.from_pem(pem)
+        if key_jwk is not None:
+            self._key = AppKey.from_jwk(key_jwk)
+        elif key_pem is not None:
+            self._key = AppKey.load(key_pem)
+        elif key_file is not None:
+            self._key = AppKey.load(Path(key_file).expanduser().read_text())
         self._server = IgniServer(server, http=http)
         # The clock and the margin are read at each renewal, so either set later is honoured.
         self._tokens = TokenCache(lambda: self.clock(), renew_before=lambda: self.RENEW_BEFORE)
@@ -70,8 +75,13 @@ class App:
     def server(self, url: str) -> None:
         self._server.url = url
 
+    @property
+    def algorithm(self) -> str:
+        """What the app's assertions are signed with: `RS256` or `ES256`, as its key is."""
+        return self._key.algorithm
+
     def thumbprint(self) -> str:
-        """The key's RFC 7638 thumbprint: its `kid`, and what an admin compares."""
+        """The key's RFC 7638 thumbprint: what an admin compares, and the default `kid`."""
         return self._key.thumbprint()
 
     def public_jwks(self) -> JwkSet:

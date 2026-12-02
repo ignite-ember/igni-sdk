@@ -294,6 +294,15 @@ await app.aclose()
 
 Its tokens last ten minutes and are renewed for you.
 
+The key is RSA, which signs RS256 and which `generate_key` makes, or EC
+P-256, which signs ES256; igni server takes either, choosing the algorithm
+by the key registered. `key_file=` and `key_pem=` (`keyFile`, `keyPem`) take
+an unencrypted PEM or a private JWK; `key_jwk=` (`keyJwk`) takes the JWK as
+an object or its JSON. A JWK's own `kid` is the one its assertions name;
+otherwise the `kid` is the key's RFC 7638 thumbprint. Any other curve or
+kind of key is refused with a `ValueError` (an `Error` in TypeScript) that
+says why.
+
 **A space** is one end user of an app, with an igni of its own. The app
 declares it by your own id for the user, then connects as it:
 
@@ -1498,7 +1507,7 @@ says whether it has an approver token; `IGNI_APPROVER_TOKEN` gives it one.
 | `Person(token)` | an organisation-pinned session token |
 | `Person.from_api_key(key=None, *, server=None)` | a person's API key, exchanged for 15-minute sessions (`IGNI_API_KEY`, `IGNI_SERVER_URL`) |
 | `Person.from_cli(path=None)` | the session `igni login` keeps |
-| `App(app_id, *, server, key_file=None, key_pem=None)` | an app signing in as itself, by its private key; `App.generate_key(path)`, `app.public_jwks()`, `await app.aclose()` |
+| `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()`, `await app.aclose()` |
 | `await app.spaces.declare(external_id)` | a `Space`, one end user of the app; also `get`, `list`, `delete` |
 
 Each is a `TokenSource`: `await source.token()` is a fresh bearer token.
@@ -3582,10 +3591,12 @@ configuration are not loaded.
 | `extension_service_token` | an extension page's call: it hands the page its service's token, and only igni's window speaks for a page |
 | `host_model` | an extension page's call: igni's window makes it for the page it hosts, setting `caller`, which igni honours from no other connection |
 | `set_scheduled_task_mode` | igni's window's call: Auto runs without asking, which is the person's decision, so neither the agent nor a program reaches it |
-| `terminal_close` | igni's window's call: a terminal is the window's own |
-| `terminal_input` | igni's window's call: a terminal is the window's own |
-| `terminal_open` | igni's window's call: a terminal is the window's own, its output reaches that window alone, and it ends with that window's connection |
-| `terminal_resize` | igni's window's call: a terminal is the window's own |
+| `terminal_attach` | igni's window's call: it reattaches the window to its chat's terminal and replays that terminal's output |
+| `terminal_close` | igni's window's call: a terminal belongs to the person's chat |
+| `terminal_input` | igni's window's call: a terminal belongs to the person's chat |
+| `terminal_list` | igni's window's call: it lists the person's chat's own terminals |
+| `terminal_open` | igni's window's call: a terminal belongs to the person's chat in igni's window, and its output reaches the window showing that chat alone |
+| `terminal_resize` | igni's window's call: a terminal belongs to the person's chat |
 | `vm_sign_in` | the platform's call: Fleet signs a VM's igni in on its control connection |
 
 | Message | Why a client does not send it |
