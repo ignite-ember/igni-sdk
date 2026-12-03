@@ -5,7 +5,12 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.2.5
+
+0.2.5 follows igni-core 1.0.10. An app signs in with an EC P-256 key as well
+as an RSA one, as igni server takes it, and the host object model gains a
+chat's own workspace: the files, file tree and terminal tab a window's dock
+shows for the session it shows. Nothing is removed.
 
 ### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
 
@@ -19,6 +24,24 @@ run summary. Releases before 0.2.2 predate this file.
   kind of key is refused with an error that says why.
 - `JwkSet.keys` holds `Jwk` (RSA) or the new `EcJwk`; the TypeScript `Jwk`
   type is now `RsaJwk | EcJwk`. An RSA app's JWK set is unchanged.
+- The models gain `Workspace`, and `WindowModelState.workspace`. The terminal
+  pushes go to every window watching the terminal: the one that opened it and
+  each that reattached.
+- `terminal_list` and `terminal_attach`, new in igni-core's contract, are
+  igni's window's own calls, like the other terminal calls, and are not
+  offered to a client.
+
+### `igni-extension` (PyPI) and `@ignite-ember/extension-bridge` (npm)
+
+- The host model gains a chat's workspace: `host.ui.workspace` (`Workspace`:
+  `files`, `active_file`, `folder`, `terminal`), writable, and the
+  `ui.workspace_changed` signal (`WorkspaceChange`). Each session has its own;
+  showing another session shows its workspace.
+
+### Unchanged
+
+- `igni-service`, `@ignite-ember/ui-react` and `@ignite-ember/ui-css`: their
+  versions move for lockstep only.
 
 ## 0.2.4
 
