@@ -670,6 +670,7 @@ Project files matching a partial name, for `@`-mention completion.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `directories` | `list[str]` | `[]` | For an empty query, the folders with no listed file in them (an empty folder, or one holding only ignored files), relative to the project folder; at most the requested limit. Empty for any other query. |
 | `matches` | `list[str]` | required | Matching file paths, relative to the project folder, best match first; at most the requested limit. |
 | `total` | `int` | required | How many files matched in all; more than the length of `matches` when the list was cut at the limit. |
 
@@ -1975,6 +1976,14 @@ showing that file in an editor can reload it.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `path` | `str` | required | The file that was written. |
+
+### FilesChangedPayload
+
+Channel `files_changed`. The chat's project gained, lost or renamed a file
+or folder, by any hand: the agent, a terminal, an upload, another program. A
+window showing the project's files fetches the list again (`complete_files`).
+
+No fields.
 
 ### HostSignal
 
