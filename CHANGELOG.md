@@ -5,6 +5,15 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## 0.2.6
+
+0.2.6 follows igni-core 1.0.18 and the igni server release that keeps secrets. An app sets named secrets on each of its spaces; the space's VM gets them as environment variables in its agents' shell commands. Nothing is removed.
+
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- `app.spaces.secrets(external_id)` returns a space's `SpaceSecrets`: `set(name, value)`, `list()` (names only, since igni server never answers a value back) and `delete(name)`. A name must be an environment variable's (`A-Z`, `0-9`, `_`, not starting with a digit), and a value must not be empty; both are refused before the request is sent. Deleting a space deletes its secrets.
+- A `422` from igni server is now `NotAllowed`, like the other refusals, instead of `Unavailable`.
+
 ## 0.2.5
 
 0.2.5 follows igni-core 1.0.10. An app signs in with an EC P-256 key as well

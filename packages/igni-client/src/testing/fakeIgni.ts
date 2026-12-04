@@ -107,6 +107,8 @@ export class FakeIgni {
   readonly decisions: Ev[][] = [];
   /** Every token request's form, for asserting the grant. */
   readonly tokenForms: Array<Record<string, string>> = [];
+  /** Each space's secrets as an app set them: external id, then name to value. */
+  readonly spaceSecrets = new Map<string, Map<string, string>>();
   readonly sockets = new Set<WebSocket>();
   private port = 0;
   private pending: { events: Ev[]; next: number; id: string; session: string } | null = null;
@@ -359,6 +361,10 @@ export class FakeIgni {
     if (path === "/v1/oauth/token") {
       return this.token(req, res);
     }
+    const secrets = /^\/v1\/apps\/[^/]+\/spaces\/([^/]+)\/secrets(?:\/([^/]+))?$/.exec(path);
+    if (secrets) {
+      return this.secrets(req, res, decodeURIComponent(secrets[1]), secrets[2] ?? "");
+    }
     const spaces = /^\/v1\/apps\/[^/]+\/spaces(?:\/(.+))?$/.exec(path);
     if (spaces) {
       return this.spaces(req, res, spaces[1] ? decodeURIComponent(spaces[1]) : "");
@@ -384,6 +390,29 @@ export class FakeIgni {
       return;
     }
     this.json(res, { space_id: `sp-${externalId}`, external_id: externalId, app_id: "app-1", org_id: "o1" });
+  }
+
+  private secrets(req: IncomingMessage, res: ServerResponse, externalId: string, name: string): void {
+    const held = this.spaceSecrets.get(externalId) ?? new Map<string, string>();
+    this.spaceSecrets.set(externalId, held);
+    if (req.method === "GET") {
+      return this.json(res, { secrets: [...held.keys()].map((n) => ({ name: n })) });
+    }
+    if (req.method === "DELETE") {
+      res.writeHead(held.delete(name) ? 204 : 404).end();
+      return;
+    }
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => {
+      if (name === "PATH") {
+        res.writeHead(422, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ detail: "PATH is reserved" }));
+        return;
+      }
+      held.set(name, (JSON.parse(body) as { value: string }).value);
+      res.writeHead(204).end();
+    });
   }
 
   private defaultCloud(): Record<string, unknown> {
