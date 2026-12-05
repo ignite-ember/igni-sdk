@@ -301,7 +301,7 @@ the model their topic strings (`session.switched`, …).
 ## SCHEMA_VERSION
 
 ```typescript
-const SCHEMA_VERSION = "1.13.1"
+const SCHEMA_VERSION = "1.14.0"
 ```
 
 The version of igni's host schema this file was generated from.
