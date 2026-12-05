@@ -121,6 +121,19 @@ window it is framed in. The types (`Run`, `SessionChange`, …) are
 exported from the package; `hostModel.generated.ts` is generated from
 igni's host schema and `SCHEMA_VERSION` says which version.
 
+When the host's `hello` carries `schemaVersion`, `connect()` holds it
+against `SCHEMA_VERSION` under igni's compatibility floor
+([`docs/EXTENSIBILITY.md`](https://github.com/ignite-ember/igni-core/blob/main/docs/EXTENSIBILITY.md) §8: a minor adds members, a major
+changes or removes them), as `igni-extension` does:
+
+| The host's version | What happens |
+|---|---|
+| The same major and minor (any patch) | Nothing to say. |
+| A newer minor | Connects; a `console.debug` line. igni's new members are not on `bridge.host` until the package is upgraded. |
+| An older minor | Connects, with a `console.warn` naming both versions. A member added after the host's version is refused `not_found`, and that `HostError` says which host schema it needs. |
+| Another major | `connect()` rejects with a `SchemaMismatchError` (`hostVersion`, `sdkVersion`) naming both versions and whether igni or this package needs upgrading. No bridge is made. |
+| None, or not semver | Connects without a check (a `console.warn` for one that is not semver). igni's app does not send `schemaVersion` yet, so today no page is checked. |
+
 A page observes; it cannot answer a hook. Being asked before something
 happens (igni's hook events, `@ext.hook` in `igni-extension`) is the
 extension's process's, because igni would otherwise wait on whatever tab
@@ -230,7 +243,9 @@ igni's chat does. The host cannot reach into the frame to fade or offset
 it, so it tells the page how much room to leave instead: the
 `--inset-top` token, in `hello` and every theme message, applied on
 `:root` with the others (82px in igni's app today; absent where nothing
-is drawn over the frame).
+is drawn over the frame). When the host stops sending it, the bridge
+removes it from `:root`, so the page falls back to its default rather
+than keeping the last value. A guest bridge before 0.2.4 drops the token.
 
 Start the top of your *scrolling* content that far down, so it sits
 clear of the header at rest and slides up under it as it scrolls:
@@ -338,7 +353,8 @@ Two versions of that floor are worth knowing about:
   it is bumped only for a change the other side cannot ignore.
 - **`SCHEMA_VERSION`** (exported from the package) is the version of
   igni's host schema the generated host model was made from. It moves
-  when igni's host model moves.
+  when igni's host model moves, and `connect()` refuses a host on
+  another major version with a `SchemaMismatchError`.
 
 The host model itself is generated from igni's own schema, so a new igni
 can carry objects this package has never heard of. That is not a

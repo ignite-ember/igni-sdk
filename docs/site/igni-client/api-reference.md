@@ -94,8 +94,9 @@ says whether it has an approver token; `IGNI_APPROVER_TOKEN` gives it one.
 | `Person(token)` | an organisation-pinned session token |
 | `Person.from_api_key(key=None, *, server=None)` | a person's API key, exchanged for 15-minute sessions (`IGNI_API_KEY`, `IGNI_SERVER_URL`) |
 | `Person.from_cli(path=None)` | the session `igni login` keeps |
-| `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()`, `await app.aclose()` |
+| `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()` (a `JwkSet` of `Jwk` or `EcJwk`), `app.algorithm`, `await app.aclose()` |
 | `await app.spaces.declare(external_id)` | a `Space`, one end user of the app; also `get`, `list`, `delete` |
+| `app.spaces.secrets(external_id)` | the space's `SpaceSecrets`: `set(name, value)`, `list()` (each a `SecretName`: `name`, `updated_at`; never a value), `delete(name)` |
 
 Each is a `TokenSource`: `await source.token()` is a fresh bearer token.
 
@@ -156,7 +157,7 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | `CredentialRefused` (`AuthError`, `RunFailed`) | a Fleet VM's own credential was refused; `state` and `detail` say how, the run's `RunFailed` is its cause | see its kinds below |
 | `SignInRequired` (`CredentialRefused`) | `ask()` failed after igni said the person's VM credential was refused | sign the person in at the gateway: `POST /v1/sign-in` |
 | `ReissueRequired` (`CredentialRefused`) | `ask()` failed after igni said the app's VM credential was refused | an organisation admin re-issues it |
-| `NotAllowed` | igni said no, and asking again will not change it: an inactive producer, a lapsed licence, somebody else's VM, a gateway that is not `https` | stop |
+| `NotAllowed` | igni said no, and asking again will not change it: an inactive producer, a lapsed licence, somebody else's VM, a gateway that is not `https`, igni server refusing an app's call (`400`, `403`, `409` or `422`, such as a reserved secret name) | stop |
 | `GroupIsLocalOnly` (`NotAllowed`) | the person's group runs igni only on the desktop: Fleet refuses them (`1008`/`403 group_local_only`, igni server's `group_local_only`) | use `Local` |
 | `NotSupported` | the target cannot do it: commands and `me()` need Fleet | use Fleet |
 | `RpcError` | a method failed; `method` and `message` say which and why | see its kinds below |

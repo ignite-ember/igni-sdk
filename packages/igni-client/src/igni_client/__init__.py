@@ -21,6 +21,7 @@ command in the VM.
 from igni_client.approvals import ApprovalRequested, Decision
 from igni_client.auth.app import App
 from igni_client.auth.person import ApiKey, Person
+from igni_client.auth.space_secrets import SecretName, SpaceSecrets
 from igni_client.auth.spaces import Space, SpaceRecord, Spaces
 from igni_client.auth.tokens import TokenSource
 from igni_client.backoff import Backoff
@@ -103,6 +104,8 @@ __all__ = [
     "Space",
     "Spaces",
     "SpaceRecord",
+    "SpaceSecrets",
+    "SecretName",
     "TokenSource",
     # Sessions and runs
     "Session",

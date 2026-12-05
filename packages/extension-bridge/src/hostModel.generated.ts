@@ -1,4 +1,4 @@
-// GENERATED from the igni host schema 1.13.1 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+// GENERATED from the igni host schema 1.14.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 //
 // `bridge.host` as an extension's page sees it. Read
 // igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -11,7 +11,7 @@ import { HostObject, Property, Signal, type HostLink, type JsonValue } from "./h
  * It moves when igni's host model moves. The bridge carries it on the
  * wire, so a host and a page can say which model they are speaking.
  */
-export const SCHEMA_VERSION = "1.13.1";
+export const SCHEMA_VERSION = "1.14.0";
 
 /** One change anywhere in the model, as `host.changed` reports it. */
 export interface Change {

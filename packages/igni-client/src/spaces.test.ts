@@ -54,3 +54,38 @@ describe("Spaces", () => {
     expect(space.externalId).toBe("");
   });
 });
+
+describe("SpaceSecrets", () => {
+  beforeEach(async () => {
+    fake = new FakeIgni();
+    await fake.start();
+  });
+  afterEach(() => fake.close());
+
+  it("sets, lists names only, and deletes a space's secrets", async () => {
+    const secrets = appSpaces().secrets("commit-1a2b");
+    await secrets.set("QA_PASSWORD", "hunter2");
+    await secrets.set("BASE_URL", "https://qa.example.test");
+    expect(fake.spaceSecrets.get("commit-1a2b")?.get("QA_PASSWORD")).toBe("hunter2");
+    const listed = await secrets.list();
+    expect(listed.map((s) => s.name)).toEqual(["QA_PASSWORD", "BASE_URL"]);
+    expect(listed.every((s) => !("value" in s))).toBe(true);
+    await secrets.delete("QA_PASSWORD");
+    await expect(secrets.delete("QA_PASSWORD")).resolves.toBeUndefined();
+    expect([...(fake.spaceSecrets.get("commit-1a2b")?.keys() ?? [])]).toEqual(["BASE_URL"]);
+  });
+
+  it("maps igni server's refusal to NotAllowed", async () => {
+    await expect(appSpaces().secrets("c").set("PATH", "/usr/local/bin")).rejects.toBeInstanceOf(NotAllowed);
+  });
+
+  it("refuses a name that is no variable, and an empty value, before asking", async () => {
+    const secrets = appSpaces().secrets("c");
+    for (const name of ["qa_user", "1ST", "QA-USER", "", "A".repeat(129)]) {
+      await expect(secrets.set(name, "x")).rejects.toThrow(/environment variable/);
+    }
+    await expect(secrets.set("QA_USER", "")).rejects.toThrow(/not empty/);
+    expect(fake.spaceSecrets.size).toBe(0);
+    expect(() => appSpaces().secrets("a/b")).toThrow(/external id/);
+  });
+});

@@ -626,6 +626,12 @@ Channel `file_edited`; `payload` is [`FileEditedPayload`](/docs/sdk/igni-client/
 |---|---|---|---|
 | `path` | `str` | required | The file that was written. |
 
+### FilesChangedPush
+
+The chat's project gained, lost or renamed a file or folder; fetch the list again.
+
+Channel `files_changed`; `payload` is [`FilesChangedPayload`](/docs/sdk/igni-client/models-reference#fileschangedpayload).
+
 ### HostSignalPush
 
 A host-model signal for one extension's pages.

@@ -161,9 +161,9 @@ and the first `ext.host` call opens it, so an extension rarely needs it.
 | `configured` | Whether igni gave the process the host's address. `False` outside igni: then `ext.host` reaches igni only through `notifications.notify`. |
 | `connected` | Whether the socket is open now. |
 | `granted` | Once connected, the `permissions.host` grants the host says this extension holds. Empty before. |
-| `schema_version` | Once connected, the version of the host's object model. Empty before. |
-| `await connect()` | What `ext.connect()` does: connects and subscribes to every handled signal. Idempotent. Raises `NotConfigured` when not `configured`, `HostUnavailable` if the host does not answer. |
-| `await serve_forever()` | Stays connected, connecting again every two seconds after the host goes away, until cancelled. Returns at once when not `configured`. `run()` runs it; run it as a task in a test that needs signals, hooks and service events to keep arriving. |
+| `schema_version` | Once connected, the version of the host's object model. Empty before, and when the host did not say. |
+| `await connect()` | What `ext.connect()` does: connects and subscribes to every handled signal. Idempotent. Raises `NotConfigured` when not `configured`, `HostUnavailable` if the host does not answer, `SchemaMismatch` if the host's object model is another major version (see [the host's schema version](#the-host-s-schema-version)). |
+| `await serve_forever()` | Stays connected, connecting again every two seconds after the host goes away, until cancelled. Returns at once when not `configured`. A `SchemaMismatch` is logged as an error and raised, since connecting again cannot change it. `run()` runs it; run it as a task in a test that needs signals, hooks and service events to keep arriving. |
 | `await close()` | Closes the socket. `ext.aclose()` calls it. |
 
 Its other methods are the SDK's own wire to the host. Use `ext.host`.
@@ -364,14 +364,35 @@ events the topic strings `session.switched`, `workspace.head-changed`,
 `workspace.files-changed`, `extension.state-changed`).
 
 `SCHEMA_VERSION` is the host schema version `igni_extension.host_model`
-was generated from (currently `"1.13.1"`). `igni_extension.host_model`
+was generated from (currently `"1.14.0"`). `igni_extension.host_model`
 also holds every value type the model uses (`Run`, `SessionChange`,
 `ChatMessage`, `Approval`, …), as pydantic models that accept extra
 fields.
 
 Every host call can raise `HostError` (igni refused or failed it),
 `HostUnavailable` (the socket is down or a request got no answer in 120
-seconds; dialogs wait indefinitely), or `NotConfigured` (no socket).
+seconds; dialogs wait indefinitely), `NotConfigured` (no socket), or
+`SchemaMismatch` (the host's object model is another major version).
+
+### The host's schema version
+
+igni's `hello` says which version of the object model it speaks, and
+connecting holds it against `SCHEMA_VERSION` under igni's compatibility
+floor ([`docs/EXTENSIBILITY.md`](https://github.com/ignite-ember/igni-core/blob/main/docs/EXTENSIBILITY.md) §8: a minor adds members, a major
+changes or removes them):
+
+| The host's version | What happens |
+|---|---|
+| The same major and minor (any patch) | Nothing to say. |
+| A newer minor | Connects; a debug log line. igni's new members are not reachable through `ext.host` until the SDK is upgraded. |
+| An older minor | Connects, with a warning naming both versions. A member added after the host's version is answered `not_found` by igni; the `HostError` then says which host schema it needs. A signal igni does not have says the same in the warning about it. |
+| Another major | `connect()` and every host call raise `SchemaMismatch`, naming both versions and whether igni or igni-extension needs upgrading. Nothing reaches the host. |
+| None, or not semver | Connects without a check: a debug line for none, a warning for one that is not semver. |
+
+An older minor is a warning and not an error because most of the model
+is still there: an extension that uses only members the host has keeps
+working, and one that reaches for a newer member fails at that call,
+legibly, with the version it needs.
 
 ### The host objects
 
@@ -383,7 +404,7 @@ Each object needs the matching grant in `permissions.host`. igni's
 | `host.app` | The igni app | `display`, `version`, `connection`, `activity`, `update_available`; `set_verbose`, `set_output_style`, `check_for_update`, `open_external(url)` |
 | `host.app.state` | Key–value state of the extension's own, kept across restarts | `values`; `get`, `set`, `delete`; `changed` |
 | `host.windows` | Every open igni window | `list`, `focused`; `ui(window_id)`; `opened`, `closed`, `focus_changed` |
-| `host.ui` | The window the person last used | `route`, `panel`, `sidebar`, `preview`, `selection`, `composer` (writable), `toasts`, `dialog`, `scroll`; `navigate`, `back`, `open_panel`, `open_preview`, `select`, `set_composer`, `toast`, `show_dialog`, `scroll_to`; a signal per change |
+| `host.ui` | The window the person last used | `route`, `panel`, `sidebar`, `preview`, `selection`, `composer` (writable), `toasts`, `dialog`, `scroll`, `workspace` (the chat's files, open file, folder and terminal; writable); `navigate`, `back`, `open_panel`, `open_preview`, `select`, `set_composer`, `toast`, `show_dialog`, `scroll_to`; a signal per change |
 | `host.sessions` | The project's sessions | `list`, `current` (writable); `open`, `create`, `attach`, `chat(session_id)`; `current_changed`, `listed`, `cleared`, `named` |
 | `host.chat` | The conversation in the current session | `session_id`, `messages`, `pending`, `processing`, `status`, `context`; `post`, `queue`, `append`, `replace`, `search`, `cancel`, `cancel_agent`, `truncate`, `compact`, `upload`; `message_added`, `run_started`, `run_completed`, `run_error`, `tool_started`, `tool_completed`, `file_edited`, … |
 | `host.chat.approvals` | The agent asking to act | `waiting`; `answer`, `answer_all`; `requested`, `resolved`, `changed` |
@@ -545,7 +566,8 @@ IgniExtensionError            anything this SDK raises on purpose
 ├── NotSignedIn               nobody is signed in to igni
 ├── NotConfigured             igni did not start the process with what the call needs
 ├── HostUnavailable           the igni backend did not answer as expected
-└── HostError                 the igni backend refused or failed a host request
+├── HostError                 the igni backend refused or failed a host request
+└── SchemaMismatch            the host's object model is another major version than this SDK's
 ToolHintsMissing              a tool leaves one of its four hints unstated
 NoCaller (LookupError)        the caller was asked for outside a call igni made
 ```

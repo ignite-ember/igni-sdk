@@ -2,6 +2,7 @@
 
 import type { App } from "./app.js";
 import { NotAllowed, Unavailable } from "../errors.js";
+import { SpaceSecrets } from "./space-secrets.js";
 import { TokenCache, type TokenSource } from "./tokens.js";
 
 /** One space of an app, as igni server keeps it. */
@@ -71,6 +72,12 @@ export class Spaces {
     }
   }
 
+  /** The secrets of the space for `externalId`: its agents' shell commands get them. */
+  secrets(externalId: string): SpaceSecrets {
+    checkedId(externalId);
+    return new SpaceSecrets(this.app, externalId);
+  }
+
   /** Act as a space you already know the id of. */
   space(record: SpaceRecord | string): Space {
     if (typeof record === "string") {
@@ -115,8 +122,8 @@ function checkedId(externalId: string): void {
   }
 }
 
-async function checked(response: Response, what: string): Promise<void> {
-  if ([400, 403, 409].includes(response.status)) {
+export async function checked(response: Response, what: string): Promise<void> {
+  if ([400, 403, 409, 422].includes(response.status)) {
     throw new NotAllowed(`igni server refused ${what}: ${await response.text()}`);
   }
   if (response.status >= 300) {
@@ -124,7 +131,7 @@ async function checked(response: Response, what: string): Promise<void> {
   }
 }
 
-async function parsed<T>(response: Response, what: string): Promise<T> {
+export async function parsed<T>(response: Response, what: string): Promise<T> {
   await checked(response, what);
   try {
     return (await response.json()) as T;

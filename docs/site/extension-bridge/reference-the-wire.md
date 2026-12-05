@@ -93,6 +93,7 @@ Host → guest, once, before anything else is accepted.
 | `params` | field | `LaunchParams` | Opaque per-extension launch parameters, from the host. |
 | `settings?` | field | `ExtensionSettings` | What `contributes.settings` is configured to, as an administrator left it. |
 | `serviceUrl?` | field | `string \| null` | The extension's own service, as its page reaches it (`bridge.service.url`) — the one origin beyond declared egress its frame's `connect-src` admits. Null: it has none. |
+| `schemaVersion?` | field | `string` | The version of igni's host object model the host speaks, which `connect()` holds against `SCHEMA_VERSION` (EXTENSIBILITY §8). |
 | `theme` | field | `string` | `"light"` or `"dark"`, following the host. |
 | `tokens` | field | `Record<string, string>` | The published design tokens, as the host currently computes them. |
 

@@ -29,15 +29,19 @@ from igni_extension import (
     IgniExtension,
     NotConfigured,
     Reject,
+    SchemaMismatch,
 )
 from igni_extension.hooks import PlanSubmit
-from igni_extension.host_model import Run
+from igni_extension.host_model import SCHEMA_VERSION, Run
+from igni_extension.schema_check import SchemaCheck
 from igni_extension.testing import FakeHost
-from igni_extension.wire import Hello, Reply, Request
+from igni_extension.wire import ErrorBody, Hello, Reply, Request
 
 SECRET = "s3cret"
 PLAN = {"session_id": "s-1", "plan": "Refactor it.", "tasks": [], "attempt": 0}
-HELLO = Hello(op="hello", schema_version="1", granted=["chat.read"], extension_id="acme.example")
+HELLO = Hello(
+    op="hello", schema_version=SCHEMA_VERSION, granted=["chat.read"], extension_id="acme.example"
+)
 
 
 class Script:
@@ -494,3 +498,238 @@ async def test_connecting_without_a_host_says_what_is_missing_and_does_not_try()
         await ext.connect()
 
     assert not ext.connection.connected
+
+
+# ── The host's schema version (EXTENSIBILITY §8) ──────────────────────
+
+MAJOR, MINOR, _PATCH = (int(part) for part in SCHEMA_VERSION.split("."))
+NEWER_MINOR = f"{MAJOR}.{MINOR + 1}.0"
+OLDER_MINOR = f"{MAJOR}.{MINOR - 1}.5"
+NEXT_MAJOR = f"{MAJOR + 1}.0.0"
+LAST_MAJOR = f"{MAJOR - 1}.9.0"
+
+
+def a_host_speaking(version: str) -> Callable[[ServerConnection], Awaitable[None]]:
+    """Hello with `version`, then `not_found` for every request, as igni does for a member it lacks."""
+
+    async def handler(socket: ServerConnection) -> None:
+        await socket.send(HELLO.model_copy(update={"schema_version": version}).model_dump_json())
+        async for raw in socket:
+            request = Request.model_validate_json(raw)
+            if request.op == "subscribe":
+                outcome = {"subscribed": [], "not_granted": [], "unknown": request.signals}
+                await socket.send(
+                    Reply(op="reply", id=request.id, ok=True, result=outcome).model_dump_json()
+                )
+                continue
+            error = ErrorBody(
+                code="not_found", message=f"the host model has no member '{request.path}'"
+            )
+            await socket.send(
+                Reply(op="reply", id=request.id, ok=False, error=error).model_dump_json()
+            )
+
+    return handler
+
+
+async def connect_to(version: str) -> tuple[IgniExtension, Script]:
+    script = Script(a_host_speaking(version))
+    await script.__aenter__()
+    return IgniExtension("acme.example", environ=script.environment()), script
+
+
+@pytest.mark.parametrize("version", [SCHEMA_VERSION, f"{MAJOR}.{MINOR}.{_PATCH + 7}", NEWER_MINOR])
+async def test_a_host_on_this_minor_or_a_newer_one_connects_without_a_warning(
+    version: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    ext, script = await connect_to(version)
+    try:
+        with caplog.at_level(logging.DEBUG, logger="igni_extension"):
+            await ext.connect()
+
+        assert ext.connection.connected
+        assert ext.connection.schema_version == version
+        assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+async def test_a_newer_minor_is_noted_at_debug_level(caplog: pytest.LogCaptureFixture) -> None:
+    ext, script = await connect_to(NEWER_MINOR)
+    try:
+        with caplog.at_level(logging.DEBUG, logger="igni_extension"):
+            await ext.connect()
+
+        assert f"the host's schema {NEWER_MINOR} is newer than the {SCHEMA_VERSION}" in caplog.text
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+async def test_an_older_minor_connects_with_a_warning_that_names_the_version_needed(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ext, script = await connect_to(OLDER_MINOR)
+    try:
+        with caplog.at_level(logging.WARNING, logger="igni_extension"):
+            await ext.connect()
+
+        assert ext.connection.connected
+        assert ext.connection.schema_version == OLDER_MINOR
+        assert f"this igni's host schema is {OLDER_MINOR}, older than the {SCHEMA_VERSION}" in (
+            caplog.text
+        )
+        assert f"needs igni with host schema {MAJOR}.{MINOR} or later" in caplog.text
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+async def test_a_member_an_older_minor_lacks_fails_naming_the_version_it_needs() -> None:
+    ext, script = await connect_to(OLDER_MINOR)
+    try:
+        with pytest.raises(HostError) as raised:
+            await ext.host.ui.workspace.get()
+
+        assert raised.value.code == "not_found"
+        assert "the host model has no member 'ui.workspace'" in raised.value.message
+        assert f"host schema is {OLDER_MINOR}" in raised.value.message
+        assert f"needs igni with host schema {MAJOR}.{MINOR} or later" in str(raised.value)
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+async def test_a_not_found_from_a_host_on_this_minor_is_left_as_the_host_said_it() -> None:
+    ext, script = await connect_to(SCHEMA_VERSION)
+    try:
+        with pytest.raises(HostError) as raised:
+            await ext.host.ui.workspace.get()
+
+        assert raised.value.message == "the host model has no member 'ui.workspace'"
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+@pytest.mark.parametrize(
+    ("version", "noted"), [(OLDER_MINOR, True), (SCHEMA_VERSION, False), ("", False)]
+)
+async def test_a_signal_an_older_minor_lacks_says_which_version_it_needs(
+    version: str, noted: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    ext, script = await connect_to(version)
+
+    @ext.on(ext.host.ui.workspace_changed)
+    async def moved(change: object) -> None: ...
+
+    try:
+        with caplog.at_level(logging.WARNING, logger="igni_extension.channel"):
+            await ext.connect()
+
+        assert "this igni has no signal ui.workspace_changed" in caplog.text
+        assert (f"needs igni with host schema {MAJOR}.{MINOR} or later" in caplog.text) is noted
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+@pytest.mark.parametrize(
+    ("version", "upgrade"),
+    [
+        (
+            NEXT_MAJOR,
+            f"upgrade igni-extension to a release generated from host schema {MAJOR + 1}.x",
+        ),
+        (LAST_MAJOR, f"upgrade igni to a release whose host schema is {MAJOR}.x"),
+    ],
+)
+async def test_another_major_fails_loudly_naming_both_versions_and_what_to_upgrade(
+    version: str, upgrade: str
+) -> None:
+    ext, script = await connect_to(version)
+    try:
+        with pytest.raises(SchemaMismatch) as raised:
+            await ext.connect()
+
+        assert (raised.value.host_version, raised.value.sdk_version) == (version, SCHEMA_VERSION)
+        assert f"version {version} and this igni-extension was generated from {SCHEMA_VERSION}" in (
+            str(raised.value)
+        )
+        assert upgrade in str(raised.value)
+        assert not ext.connection.connected
+        assert (ext.connection.schema_version, ext.connection.granted) == ("", [])
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+async def test_another_major_fails_every_host_call_rather_than_reaching_the_host() -> None:
+    ext, script = await connect_to(NEXT_MAJOR)
+    try:
+        with pytest.raises(SchemaMismatch):
+            await ext.host.chat.processing.get()
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+async def test_serve_forever_logs_another_major_as_an_error_and_stops(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ext, script = await connect_to(NEXT_MAJOR)
+    try:
+        with (
+            caplog.at_level(logging.ERROR, logger="igni_extension.channel"),
+            pytest.raises(SchemaMismatch),
+        ):
+            await asyncio.wait_for(ext.connection.serve_forever(), 5)
+
+        assert script.opened == 1
+        assert f"igni's host object model is version {NEXT_MAJOR}" in caplog.text
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+async def test_a_host_that_says_no_version_connects_unchecked(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ext, script = await connect_to("")
+    try:
+        with caplog.at_level(logging.DEBUG, logger="igni_extension"):
+            await ext.connect()
+
+        assert ext.connection.connected
+        assert ext.connection.schema_version == ""
+        assert "did not say its schema version" in caplog.text
+        assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+        with pytest.raises(HostError) as raised:
+            await ext.host.ui.workspace.get()
+        assert raised.value.message == "the host model has no member 'ui.workspace'"
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+async def test_a_version_that_is_not_semver_connects_with_a_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ext, script = await connect_to("one")
+    try:
+        with caplog.at_level(logging.WARNING, logger="igni_extension"):
+            await ext.connect()
+
+        assert ext.connection.connected
+        assert "the host's schema version 'one' is not semver" in caplog.text
+    finally:
+        await ext.aclose()
+        await script.__aexit__()
+
+
+def test_only_the_same_major_and_an_older_minor_is_an_older_host() -> None:
+    assert SchemaCheck(OLDER_MINOR).host_is_older
+    for version in (SCHEMA_VERSION, NEWER_MINOR, LAST_MAJOR, NEXT_MAJOR, "", "one"):
+        assert not SchemaCheck(version).host_is_older, version
+    assert SchemaCheck(f"{MAJOR}.{MINOR - 1}.0-rc.1").host_is_older

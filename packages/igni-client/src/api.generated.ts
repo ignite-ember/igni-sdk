@@ -1225,7 +1225,8 @@ export class SessionModels {
    * (`get_model_registry`). The choice is also saved as the default
    * for new sessions. Returns `text`, saying the model switched, with a
    * note for any part of the choice that could not be saved. Fails when
-   * the model is not in the registry.
+   * the model is not in the registry. In the cloud, a call that arrives
+   * before igni server's model list has loaded waits for it, bounded.
    */
   switch(model_name: string): Promise<ModelSwitched> {
     return this.caller.rpc<ModelSwitched>("switch_model", { model_name: model_name });

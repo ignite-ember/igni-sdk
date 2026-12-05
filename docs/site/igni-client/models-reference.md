@@ -670,6 +670,7 @@ Project files matching a partial name, for `@`-mention completion.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `directories` | `list[str]` | `[]` | For an empty query, the folders with no listed file in them (an empty folder, or one holding only ignored files), relative to the project folder; at most the requested limit. Empty for any other query. |
 | `matches` | `list[str]` | required | Matching file paths, relative to the project folder, best match first; at most the requested limit. |
 | `total` | `int` | required | How many files matched in all; more than the length of `matches` when the list was cut at the limit. |
 
@@ -1472,6 +1473,7 @@ pages are served, and what it contributes.
 | `dropped` | `list[`[`ExtensionSwitchedOff`](/docs/sdk/igni-client/models-reference#extensionswitchedoff)`]` | `[]` | Its prompt edits that have no effect, because another extension replaces that prompt and has no section the edit names. |
 | `faulty` | `str` | `''` | Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers. |
 | `host` | `list[str]` | `[]` | The host permissions it was granted, for display. |
+| `host_schema_version` | `str` | `'1.14.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
 | `id` | `str` | required | The extension's id, a reverse-DNS name. |
 | `indicators` | `list[`[`ExtensionIndicator`](/docs/sdk/igni-client/models-reference#extensionindicator)`]` | `[]` | Status indicators it contributes. |
 | `menu` | `list[`[`ExtensionMenuEntry`](/docs/sdk/igni-client/models-reference#extensionmenuentry)`]` | `[]` | Entries it adds to the tools menu. |
@@ -1975,6 +1977,14 @@ showing that file in an editor can reload it.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `path` | `str` | required | The file that was written. |
+
+### FilesChangedPayload
+
+Channel `files_changed`. The chat's project gained, lost or renamed a file
+or folder, by any hand: the agent, a terminal, an upload, another program. A
+window showing the project's files fetches the list again (`complete_files`).
+
+No fields.
 
 ### HostSignal
 

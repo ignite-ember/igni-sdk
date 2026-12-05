@@ -39,6 +39,17 @@ igni does not implement it yet. Nothing to fix on your side.
 not be opened, closed, or a request got no answer within 120 seconds; or
 the token endpoint failed. `ext.run()` reconnects on its own.
 
+**`SchemaMismatch: igni's host object model is version … and this igni-extension was generated from …`.**
+igni and this SDK speak different major versions of the host object
+model, so a member's name may not mean the same thing to both. The
+message says which to upgrade: igni-extension when igni is newer, igni
+when the SDK is. `error.host_version` and `error.sdk_version` hold the
+two versions.
+
+**`HostError` with code `not_found` that says "it needs igni with host
+schema …".** The member is newer than the igni running. Upgrade igni, or
+leave the member alone where `ext.connection.schema_version` is older.
+
 **`ToolHintsMissing` at start-up.** A tool added on `ext.mcp` directly has
 no annotations, or not all four. Use `ext.tool(hints=...)`, or pass
 `annotations=ToolHints(...).annotations()`.

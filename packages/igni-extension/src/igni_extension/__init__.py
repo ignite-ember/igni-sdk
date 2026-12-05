@@ -26,6 +26,7 @@ from igni_extension.errors import (
     IgniExtensionError,
     NotConfigured,
     NotSignedIn,
+    SchemaMismatch,
 )
 from igni_extension.extension import IgniExtension
 from igni_extension.hints import ToolHints, ToolHintsMissing
@@ -66,6 +67,7 @@ __all__ = [
     "Reject",
     "Property",
     "SCHEMA_VERSION",
+    "SchemaMismatch",
     "Secrets",
     "ServiceClient",
     "ServiceEvent",

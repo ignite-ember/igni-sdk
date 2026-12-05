@@ -93,11 +93,12 @@ export class App implements TokenSource {
   async request(
     method: string,
     path: string,
-    opts: { what: string; params?: Record<string, string | number> },
+    opts: { what: string; params?: Record<string, string | number>; json?: unknown },
   ): Promise<Response> {
     const response = await this.server.call(method, path, opts.what, {
       bearer: await this.token(),
       params: opts.params,
+      json: opts.json,
     });
     if (response.status !== 401) {
       return response;
@@ -106,6 +107,7 @@ export class App implements TokenSource {
     return this.server.call(method, path, opts.what, {
       bearer: await this.token(),
       params: opts.params,
+      json: opts.json,
     });
   }
 

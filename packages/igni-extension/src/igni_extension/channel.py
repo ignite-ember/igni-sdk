@@ -25,8 +25,15 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
 from igni_extension.environment import HostEndpoint
-from igni_extension.errors import HostError, HostUnavailable, NotConfigured
+from igni_extension.errors import (
+    HostError,
+    HostErrorCode,
+    HostUnavailable,
+    NotConfigured,
+    SchemaMismatch,
+)
 from igni_extension.hooks import HookHandlers
+from igni_extension.schema_check import SchemaCheck
 from igni_extension.service_events import SERVICE_EVENT, ServiceEventHandlers
 from igni_extension.signals import SignalHandlers
 from igni_extension.wire import (
@@ -57,10 +64,13 @@ class HostConnection:
       its object model. Empty until the first connection.
     - `await connect()` — connect, and subscribe to every handled signal.
       Idempotent. Raises `NotConfigured` when igni gave the process no host
-      address, and `HostUnavailable` when the host does not answer.
+      address, `HostUnavailable` when the host does not answer, and
+      `SchemaMismatch` when the host's object model is another major
+      version than this SDK's (`igni_extension.schema_check`).
     - `await serve_forever()` — stay connected, reconnecting every
       `RETRY_SECONDS`, until cancelled; returns at once when not
-      `configured`. `ext.run()` runs it.
+      `configured`. `ext.run()` runs it. A `SchemaMismatch` is logged as an
+      error and ends it, since reconnecting cannot change the host's version.
     - `await close()` — close the socket and stop what it was running.
 
     `request` is how `ext.host` reaches the host; use `ext.host` instead.
@@ -95,6 +105,7 @@ class HostConnection:
         """What the host said this extension holds, after connecting."""
         self.schema_version = ""
         """The version of its object model the host said it speaks, after connecting."""
+        self._schema = SchemaCheck("")
         signals.when_new(self._new_signal)
 
     @property
@@ -141,7 +152,14 @@ class HostConnection:
                 value=value,
             )
         )
-        return reply.result_or_raise()
+        try:
+            return reply.result_or_raise()
+        except HostError as exc:
+            if exc.code != HostErrorCode.NOT_FOUND or not self._schema.host_is_older:
+                raise
+            raise HostError(
+                exc.code, f"{exc.message} ({self._schema.missing_member_note()})"
+            ) from exc
 
     # ── The socket ────────────────────────────────────────────────
 
@@ -183,6 +201,13 @@ class HostConnection:
             except TimeoutError as exc:
                 await self._drop()
                 raise HostUnavailable("the igni host did not say hello") from exc
+            schema = SchemaCheck(hello.schema_version)
+            try:
+                schema.verify()
+            except SchemaMismatch:
+                await self._drop()
+                raise
+            self._schema = schema
             self.granted = list(hello.granted)
             self.schema_version = hello.schema_version
         wires = self._signals.wires()
@@ -200,6 +225,9 @@ class HostConnection:
                 logger.debug("igni: %s; trying again", exc)
                 await asyncio.sleep(self.RETRY_SECONDS)
                 continue
+            except SchemaMismatch as exc:
+                logger.error("igni: %s", exc)
+                raise
             reader = self._reader
             if reader is not None:
                 # Waited on, not awaited: its ending is not this loop's to raise.
@@ -240,7 +268,14 @@ class HostConnection:
                 "igni: %s will never arrive — its object is not in permissions.host", wire
             )
         for wire in outcome.unknown:
-            logger.warning("igni: this igni has no signal %s", wire)
+            if self._schema.host_is_older:
+                logger.warning(
+                    "igni: this igni has no signal %s (%s)",
+                    wire,
+                    self._schema.missing_member_note(),
+                )
+            else:
+                logger.warning("igni: this igni has no signal %s", wire)
 
     def _new_signal(self, wire: str) -> None:
         if self._socket is None:

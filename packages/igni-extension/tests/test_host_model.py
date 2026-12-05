@@ -112,7 +112,7 @@ def test_a_payload_of_the_wrong_type_or_missing_a_required_field_is_refused() ->
 
 
 def test_the_schema_version_is_the_schemas() -> None:
-    assert host_model.SCHEMA_VERSION == SCHEMA["version"] == "1.13.1"
+    assert host_model.SCHEMA_VERSION == SCHEMA["version"] == "1.14.0"
 
 
 def test_the_readme_names_the_version_the_model_was_generated_from() -> None:

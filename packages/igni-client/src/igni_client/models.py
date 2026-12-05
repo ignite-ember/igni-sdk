@@ -773,6 +773,8 @@ class ExtensionSummary(Model):
     """Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers."""
     host: list[str] = Field(default_factory=list)
     """The host permissions it was granted, for display."""
+    host_schema_version: str = "1.14.0"
+    """The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it."""
     id: str
     """The extension's id, a reverse-DNS name."""
     indicators: list[ExtensionIndicator] = Field(default_factory=list)
@@ -850,6 +852,8 @@ class ExtractLearningsArgs(Args):
 class FileCompletion(Model):
     """Project files matching a partial name, for `@`-mention completion."""
 
+    directories: list[str] = Field(default_factory=list)
+    """For an empty query, the folders with no listed file in them (an empty folder, or one holding only ignored files), relative to the project folder; at most the requested limit. Empty for any other query."""
     matches: list[str]
     """Matching file paths, relative to the project folder, best match first; at most the requested limit."""
     total: int
@@ -863,6 +867,13 @@ class FileEditedPayload(Model):
 
     path: str
     """The file that was written."""
+
+
+class FilesChangedPayload(Model):
+    """Channel `files_changed`. The chat's project gained, lost or renamed a file
+    or folder, by any hand: the agent, a terminal, an upload, another program. A
+    window showing the project's files fetches the list again (`complete_files`).
+    """
 
 
 class FloorNotification(Model):
@@ -4209,6 +4220,16 @@ class FileEditedPush(PushNotification):
     payload: FileEditedPayload  # type: ignore[assignment]
 
 
+class FilesChangedPush(PushNotification):
+    """The chat's project gained, lost or renamed a file or folder; fetch the list again.
+
+    On the wire: ``push_notification`` on the channel ``files_changed``.
+    """
+
+    channel: Literal["files_changed"] = "files_changed"
+    payload: FilesChangedPayload  # type: ignore[assignment]
+
+
 class HostSignalPush(PushNotification):
     """A host-model signal for one extension's pages.
 
@@ -4580,6 +4601,7 @@ FRAME_TYPES: dict[str, type[Frame | Event]] = {
 PUSH_TYPES: dict[str, type[PushNotification]] = {
     "background_process_done": BackgroundProcessDonePush,
     "file_edited": FileEditedPush,
+    "files_changed": FilesChangedPush,
     "host_signal": HostSignalPush,
     "http_retry_attempt": HttpRetryAttemptPush,
     "http_retry_succeeded": HttpRetrySucceededPush,

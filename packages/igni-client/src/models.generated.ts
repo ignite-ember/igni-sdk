@@ -705,6 +705,8 @@ export interface ExtensionSummary {
   faulty?: string;
   /** The host permissions it was granted, for display. */
   host?: string[];
+  /** The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. */
+  host_schema_version?: string;
   /** The extension's id, a reverse-DNS name. */
   id: string;
   /** Status indicators it contributes. */
@@ -777,6 +779,8 @@ export interface ExtractLearningsArgs {
 
 /** Project files matching a partial name, for `@`-mention completion. */
 export interface FileCompletion {
+  /** For an empty query, the folders with no listed file in them (an empty folder, or one holding only ignored files), relative to the project folder; at most the requested limit. Empty for any other query. */
+  directories?: string[];
   /** Matching file paths, relative to the project folder, best match first; at most the requested limit. */
   matches: string[];
   /** How many files matched in all; more than the length of `matches` when the list was cut at the limit. */
@@ -790,6 +794,14 @@ export interface FileCompletion {
 export interface FileEditedPayload {
   /** The file that was written. */
   path: string;
+}
+
+/**
+ * Channel `files_changed`. The chat's project gained, lost or renamed a file
+ * or folder, by any hand: the agent, a terminal, an upload, another program. A
+ * window showing the project's files fetches the list again (`complete_files`).
+ */
+export interface FilesChangedPayload {
 }
 
 /** One notification for the person, from igni server or from an extension on this machine. */
@@ -3991,6 +4003,16 @@ export interface FileEditedPush extends Omit<PushNotification, "channel" | "payl
 }
 
 /**
+ * The chat's project gained, lost or renamed a file or folder; fetch the list again.
+ *
+ * On the wire: `push_notification` on the channel `files_changed`.
+ */
+export interface FilesChangedPush extends Omit<PushNotification, "channel" | "payload"> {
+  channel: "files_changed";
+  payload: FilesChangedPayload;
+}
+
+/**
  * A host-model signal for one extension's pages.
  *
  * On the wire: `push_notification` on the channel `host_signal`.
@@ -4343,6 +4365,7 @@ export const FRAME_TYPES: ReadonlySet<string> = new Set([
 export const PUSH_CHANNELS: ReadonlySet<string> = new Set([
   "background_process_done",
   "file_edited",
+  "files_changed",
   "host_signal",
   "http_retry_attempt",
   "http_retry_succeeded",

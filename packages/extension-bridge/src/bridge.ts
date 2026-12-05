@@ -17,6 +17,7 @@
 import { HostChannel } from "./channel.js";
 import type { Bridge } from "./contract.js";
 import { DEFAULT_TIMEOUT_MS, GuestBridge } from "./guestBridge.js";
+import { SchemaCheck } from "./schemaVersion.js";
 import {
   type ExtensionSettings,
   type LaunchParams,
@@ -35,6 +36,10 @@ import {
  * `P` and `S` name the extension's own launch parameters and settings;
  * the bridge passes on what the host sent without checking it against
  * them.
+ *
+ * Rejects with a `SchemaMismatchError` when the host's object model is
+ * another major version than `SCHEMA_VERSION`; an older minor connects
+ * with a console warning (EXTENSIBILITY §8).
  *
  * @param options — how long to wait for the host's `hello` before
  *   giving up: `timeoutMs`, in milliseconds, and thirty seconds by
@@ -67,8 +72,15 @@ export function connect<
       if (!isHostMessage(event.data) || event.data.kind !== "hello") return;
       clearTimeout(timer);
       window.removeEventListener("message", onHello);
+      const schema = new SchemaCheck(event.data.schemaVersion);
+      try {
+        schema.verify();
+      } catch (error) {
+        reject(error);
+        return;
+      }
       const channel = new HostChannel(host, event.data.nonce);
-      const bridge = new GuestBridge<P, S>(channel, event.data);
+      const bridge = new GuestBridge<P, S>(channel, event.data, schema);
       window.addEventListener("message", (message: MessageEvent) => {
         if (!channel.isFrom(message) || !isHostMessage(message.data)) return;
         bridge.receive(message.data);

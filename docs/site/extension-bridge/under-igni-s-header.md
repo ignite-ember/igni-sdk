@@ -8,7 +8,9 @@ igni's chat does. The host cannot reach into the frame to fade or offset
 it, so it tells the page how much room to leave instead: the
 `--inset-top` token, in `hello` and every theme message, applied on
 `:root` with the others (82px in igni's app today; absent where nothing
-is drawn over the frame).
+is drawn over the frame). When the host stops sending it, the bridge
+removes it from `:root`, so the page falls back to its default rather
+than keeping the last value. A guest bridge before 0.2.4 drops the token.
 
 Start the top of your *scrolling* content that far down, so it sits
 clear of the header at rest and slides up under it as it scrolls:

@@ -77,6 +77,13 @@ export interface HelloMessage {
    * wire for the same reason `settings` is; missing reads as null.
    */
   serviceUrl?: string | null;
+  /**
+   * The version of igni's host object model the host speaks, which
+   * `connect()` holds against `SCHEMA_VERSION` (EXTENSIBILITY §8).
+   * Optional on the wire for the same reason `settings` is: a host that
+   * does not send it is not checked.
+   */
+  schemaVersion?: string;
   /** `"light"` or `"dark"`, following the host. */
   theme: string;
   /**
@@ -428,6 +435,7 @@ export function isHostMessage(data: unknown): data is HostMessage {
         m.params !== null &&
         (m.settings === undefined || (typeof m.settings === "object" && m.settings !== null)) &&
         (m.serviceUrl === undefined || m.serviceUrl === null || typeof m.serviceUrl === "string") &&
+        (m.schemaVersion === undefined || typeof m.schemaVersion === "string") &&
         typeof m.tokens === "object" &&
         m.tokens !== null
       );

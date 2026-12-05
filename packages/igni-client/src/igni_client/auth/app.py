@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from pydantic import BaseModel
 
 from igni_client.auth.grants import ClientCredentialsGrant, SpaceExchangeGrant
 from igni_client.auth.keys import AppKey, ClientAssertion, JwkSet
@@ -104,16 +105,17 @@ class App:
         *,
         what: str,
         params: Mapping[str, Any] | None = None,
+        json: BaseModel | None = None,
     ) -> httpx.Response:
         """A call to igni server as this app, retried once with a fresh token on a 401."""
         response = await self._server.call(
-            method, path, what=what, bearer=await self.token(), params=params
+            method, path, what=what, bearer=await self.token(), params=params, json=json
         )
         if response.status_code != 401:
             return response
         await self._tokens.forget()
         return await self._server.call(
-            method, path, what=what, bearer=await self.token(), params=params
+            method, path, what=what, bearer=await self.token(), params=params, json=json
         )
 
     @property

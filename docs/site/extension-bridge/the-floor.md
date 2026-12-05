@@ -14,7 +14,8 @@ Two versions of that floor are worth knowing about:
   it is bumped only for a change the other side cannot ignore.
 - **`SCHEMA_VERSION`** (exported from the package) is the version of
   igni's host schema the generated host model was made from. It moves
-  when igni's host model moves.
+  when igni's host model moves, and `connect()` refuses a host on
+  another major version with a `SchemaMismatchError`.
 
 The host model itself is generated from igni's own schema, so a new igni
 can carry objects this package has never heard of. That is not a

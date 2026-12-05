@@ -174,7 +174,7 @@ Write it, as the person's UI would. Refused where theirs would be.
 ## SCHEMA_VERSION
 
 ```python
-SCHEMA_VERSION: str = '1.13.1'
+SCHEMA_VERSION: str = '1.14.0'
 ```
 
 The version of igni's host object model this SDK was generated from.

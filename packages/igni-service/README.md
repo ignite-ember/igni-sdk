@@ -101,7 +101,9 @@ pip install igni-service        # or: uv add igni-service
 ```
 
 It needs Python 3.12 or later. It brings FastAPI, httpx, Pydantic,
-pydantic-settings, PyJWT with `cryptography`, and SQLAlchemy (async). Add
+pydantic-settings, PyJWT with `cryptography`, and SQLAlchemy (async), and
+holds `opentelemetry-api` below 1.46, whose `get_logger` refuses what
+FastAPI 0.165's telemetry passes it. Add
 the async database driver your deployment uses, for example `asyncpg`
 for PostgreSQL or `aiosqlite` for SQLite. To run the service, add an ASGI
 server such as `uvicorn`.

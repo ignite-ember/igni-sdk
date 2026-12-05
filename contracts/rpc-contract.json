@@ -1773,6 +1773,12 @@
           "title": "Host",
           "type": "array"
         },
+        "host_schema_version": {
+          "default": "1.14.0",
+          "description": "The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it.",
+          "title": "Host Schema Version",
+          "type": "string"
+        },
         "id": {
           "description": "The extension's id, a reverse-DNS name.",
           "title": "Id",
@@ -2021,6 +2027,15 @@
     "FileCompletion": {
       "description": "Project files matching a partial name, for `@`-mention completion.",
       "properties": {
+        "directories": {
+          "default": [],
+          "description": "For an empty query, the folders with no listed file in them (an empty folder, or one holding only ignored files), relative to the project folder; at most the requested limit. Empty for any other query.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Directories",
+          "type": "array"
+        },
         "matches": {
           "description": "Matching file paths, relative to the project folder, best match first; at most the requested limit.",
           "items": {
@@ -2055,6 +2070,12 @@
         "path"
       ],
       "title": "FileEditedPayload",
+      "type": "object"
+    },
+    "FilesChangedPayload": {
+      "description": "Channel `files_changed`. The chat's project gained, lost or renamed a file\nor folder, by any hand: the agent, a terminal, an upload, another program. A\nwindow showing the project's files fetches the list again (`complete_files`).",
+      "properties": {},
+      "title": "FilesChangedPayload",
       "type": "object"
     },
     "FloorNotification": {
@@ -14347,7 +14368,7 @@
         "$ref": "#/defs/SwitchModelArgs"
       },
       "correlate": null,
-      "doc": "Make another model the one this session's agent runs on.\n\n`model_name` is a name from the model registry\n(`get_model_registry`). The choice is also saved as the default\nfor new sessions. Returns `text`, saying the model switched, with a\nnote for any part of the choice that could not be saved. Fails when\nthe model is not in the registry.",
+      "doc": "Make another model the one this session's agent runs on.\n\n`model_name` is a name from the model registry\n(`get_model_registry`). The choice is also saved as the default\nfor new sessions. Returns `text`, saying the model switched, with a\nnote for any part of the choice that could not be saved. Fails when\nthe model is not in the registry. In the cloud, a call that arrives\nbefore igni server's model list has loaded waits for it, bounded.",
       "duration": "io",
       "may_stream": [],
       "reply": "rpc_response",
@@ -14674,6 +14695,12 @@
       "doc": "An edit tool wrote a file.",
       "schema": {
         "$ref": "#/defs/FileEditedPayload"
+      }
+    },
+    "files_changed": {
+      "doc": "The chat's project gained, lost or renamed a file or folder; fetch the list again.",
+      "schema": {
+        "$ref": "#/defs/FilesChangedPayload"
       }
     },
     "host_signal": {

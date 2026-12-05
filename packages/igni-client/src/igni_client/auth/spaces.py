@@ -5,11 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
-import httpx
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict
 
+from igni_client.auth.answers import checked, parsed
+from igni_client.auth.space_secrets import SpaceSecrets
 from igni_client.auth.tokens import TokenCache
-from igni_client.errors import NotAllowed, Unavailable
 
 if TYPE_CHECKING:  # `App` makes its `Spaces`; the import back is for the annotations only
     from igni_client.auth.app import App
@@ -64,7 +64,7 @@ class Spaces:
         _checked_id(external_id)
         what = "declaring a space"
         response = await self._app.request("PUT", self._path(external_id), what=what)
-        return self._space(_parsed(response, SpaceRecord, what=what))
+        return self._space(parsed(response, SpaceRecord, what=what))
 
     async def get(self, external_id: str) -> Space | None:
         """The space for `external_id`, or `None` when the app has none."""
@@ -73,7 +73,7 @@ class Spaces:
         response = await self._app.request("GET", self._path(external_id), what=what)
         if response.status_code == 404:
             return None
-        return self._space(_parsed(response, SpaceRecord, what=what))
+        return self._space(parsed(response, SpaceRecord, what=what))
 
     async def list(self, *, limit: int = 100) -> list[SpaceRecord]:
         """Every space of this app."""
@@ -84,7 +84,7 @@ class Spaces:
             response = await self._app.request(
                 "GET", self._path(), what=what, params=query.params()
             )
-            page = _parsed(response, SpacePage, what=what)
+            page = parsed(response, SpacePage, what=what)
             found.extend(page.spaces)
             if not page.next:
                 return found
@@ -96,7 +96,12 @@ class Spaces:
         what = "deleting a space"
         response = await self._app.request("DELETE", self._path(external_id), what=what)
         if response.status_code != 404:
-            _checked(response, what=what)
+            checked(response, what=what)
+
+    def secrets(self, external_id: str) -> SpaceSecrets:
+        """The secrets of the space for `external_id`: its agents' shell commands get them."""
+        _checked_id(external_id)
+        return SpaceSecrets(self._app, external_id)
 
     def space(self, space_id: str) -> Space:
         """Act as a space you already know the id of."""
@@ -135,18 +140,3 @@ def _checked_id(external_id: str) -> None:
     # An empty id would address the collection: a `DELETE` of it is not a space's.
     if not external_id or "/" in external_id or len(external_id) > 200:
         raise ValueError("a space's external id is 1 to 200 characters, without '/'")
-
-
-def _checked(response: httpx.Response, *, what: str) -> None:
-    if response.status_code in (400, 403, 409):
-        raise NotAllowed(f"igni server refused {what}: {response.text}")
-    if response.status_code >= 300:
-        raise Unavailable(f"igni server answered {what} with {response.status_code}")
-
-
-def _parsed[Body: BaseModel](response: httpx.Response, model: type[Body], *, what: str) -> Body:
-    _checked(response, what=what)
-    try:
-        return model.model_validate_json(response.content)
-    except ValidationError as exc:
-        raise Unavailable(f"igni server answered {what} with something else") from exc

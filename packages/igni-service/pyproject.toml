@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "igni-service"
-version = "0.2.5"
+version = "0.2.6"
 description = "What a service needs to be part of an igni deployment: its own key, registration, people's tokens, the directory, notifications, erasure and export, and its extension bundle."
 readme = "README.md"
 license = "Apache-2.0"
@@ -23,6 +23,9 @@ classifiers = [
 ]
 dependencies = [
     "fastapi>=0.115",
+    # FastAPI 0.165 calls opentelemetry's get_logger with arguments 1.46 refuses;
+    # lift once FastAPI follows the new signature.
+    "opentelemetry-api<1.46",
     "httpx>=0.28.1",
     "pydantic>=2.11",
     "pydantic-settings>=2.8",
