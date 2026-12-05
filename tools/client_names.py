@@ -50,6 +50,7 @@ METHODS: dict[str, str] = {
     "revoke_approver_tokens": "igni.approvers.revoke_tokens",
     "window_model": "igni.window.model",
     "set_time_zone": "igni.scheduler.set_time_zone",
+    "telemetry_export": "igni.telemetry.export",
     # ── One session ──────────────────────────────────────────────────
     "get_status": "session.status",
     "get_session_id": "session.current_id",
@@ -209,6 +210,10 @@ NAMESPACES: dict[str, str] = {
     "igni.approvers": "Approver tokens: what lets a program answer approval requests.",
     "igni.window": "igni's own window's model — its fields, toasts and dialog.",
     "igni.scheduler": "The person's time zone, which new scheduled tasks are read in.",
+    "igni.telemetry": (
+        "Spans handed to igni, which exports them to the organisation's own OpenTelemetry "
+        "collector while it collects telemetry."
+    ),
     "session.runs": "This session's runs that were received but not finished.",
     "session.history": "This session's conversation as stored: read, search, cut back.",
     "session.context": "This session's context window: how full it is, and compacting it.",
@@ -288,6 +293,7 @@ REFERENCE_PAGES: list[tuple[str, str, tuple[str, ...]]] = [
     ("sign-in-and-server", "Sign-in and server", ("igni.auth", "session.auth")),
     ("approvers", "Approver tokens", ("igni.approvers",)),
     ("window", "igni's window model", ("igni.window",)),
+    ("telemetry", "Telemetry", ("igni.telemetry",)),
 ]
 
 #: Namespaces igni-client extends by hand, and where. The generated class is

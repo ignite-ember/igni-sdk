@@ -17,9 +17,15 @@ An organisation that runs its own OpenTelemetry collector can see its extensions
 
 - A new `otel` extra (`igni-extension[otel]`, and `otel-grpc`). With it in the bundle and a collector named in the process's environment, the process installs its tracer provider as the process's, so `mcp`'s own `tools/call <tool>` span continues igni's trace from the request's `_meta` (SEP-414); every request on the host's object model is a `host <op> <path>` span; every call through `ext.service` (its `anonymous` and `for_(caller)` clients, and `websocket(...)`) carries the trace on to the service; and `igni.extension.tool.duration` and `igni.extension.host.duration` time them by outcome. Nothing a tool is given or returns, no host parameter or value, and no exception's message, stack trace or status text is exported; log lines only when the organisation allows content (`IGNI_OTEL_CAPTURE_CONTENT=true`). `service.name` is the extension's id. `IgniExtension(telemetry=...)`, `ext.telemetry`, and `ext.tools.observe(observer)`, a tool observer kept for the life of the process. README: *Telemetry to the organisation's collector*.
 
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- From igni-core's contract: `user_message`, `command`, `hitl_response_batch` and `rpc_request` may carry `traceparent`, and igni continues that trace. It is the transport's, not a parameter: every method keeps its signature (`session.command("/help")`). The Python client fills it from the current OpenTelemetry span when `igni-client[otel]` (the API only) is installed (`igni_client.wire.TraceContext`); the TypeScript client from the provider a traced program hands `TraceContext.use(...)`. One given explicitly is kept; without a current span nothing is added.
+- `igni.telemetry.export(resource_spans)` (`telemetry_export`): hand igni a batch of OTLP/JSON spans, which it exports to the organisation's own collector while it collects telemetry; it answers `exporting`, `accepted` and `dropped`. The OTLP models (`OtlpResourceSpans`, `OtlpSpan`, …) hold a span's hex ids to their pattern before anything is sent.
+- `status_update.telemetry` says whether igni exports to the organisation's collector.
+
 ### Unchanged
 
-- `igni-client`, `@ignite-ember/extension-bridge`, `@ignite-ember/igni-client`, `@ignite-ember/ui-react` and `@ignite-ember/ui-css`.
+- `@ignite-ember/extension-bridge`, `@ignite-ember/ui-react` and `@ignite-ember/ui-css`.
 
 ## 0.2.6
 

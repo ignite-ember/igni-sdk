@@ -415,6 +415,8 @@ class Command(Frame):
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
     text: str = ""
     """The command as typed, slash included, e.g. `/help`."""
+    traceparent: str = ""
+    """The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise."""
     type: Literal["command"] = "command"
     """Always `command`: what kind of message this is."""
 
@@ -1042,6 +1044,8 @@ class HitlResponseBatch(Frame):
     """Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
+    traceparent: str = ""
+    """The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise."""
     type: Literal["hitl_response_batch"] = "hitl_response_batch"
     """Always `hitl_response_batch`: what kind of message this is."""
 
@@ -1697,6 +1701,119 @@ class OrchestrateEventPayload(Model):
     """A sub-agent's progress (a tool call, its start, pause, end or error, a task) or a view the agent or an extension drew, told apart by `type`."""
 
 
+class OtlpAnyValue(Args):
+    """One attribute value: a string, a flag, an integer (as a decimal string) or a number."""
+
+    model_config = ConfigDict(validate_by_name=True, serialize_by_alias=True)
+
+    bool_value: bool | None = Field(default=None, alias="boolValue")
+    """A flag."""
+    double_value: float | None = Field(default=None, alias="doubleValue")
+    """A number."""
+    int_value: str | int | None = Field(default=None, alias="intValue")
+    """An integer, as a decimal string."""
+    string_value: str | None = Field(default=None, alias="stringValue")
+    """A string value."""
+
+
+class OtlpEvent(Args):
+    """Something that happened during a span."""
+
+    model_config = ConfigDict(validate_by_name=True, serialize_by_alias=True)
+
+    attributes: list[OtlpKeyValue] = Field(default_factory=list)
+    """The event's attributes."""
+    name: str
+    """What happened."""
+    time_unix_nano: str | int = Field(default="0", alias="timeUnixNano")
+    """When, in nanoseconds since the epoch."""
+
+
+class OtlpKeyValue(Args):
+    """One attribute."""
+
+    key: str
+    """The attribute's name."""
+    value: OtlpAnyValue = Field(
+        default_factory=lambda: OtlpAnyValue.model_validate(
+            {"boolValue": None, "doubleValue": None, "intValue": None, "stringValue": None}
+        )
+    )
+    """Its value."""
+
+
+class OtlpResource(Args):
+    """What recorded the spans: the window's `service.name` and its host."""
+
+    attributes: list[OtlpKeyValue] = Field(default_factory=list)
+    """The resource's attributes."""
+
+
+class OtlpResourceSpans(Args):
+    """The spans of one resource."""
+
+    model_config = ConfigDict(validate_by_name=True, serialize_by_alias=True)
+
+    resource: OtlpResource = Field(
+        default_factory=lambda: OtlpResource.model_validate({"attributes": []})
+    )
+    """What recorded them."""
+    scope_spans: list[OtlpScopeSpans] = Field(default_factory=list, alias="scopeSpans")
+    """The spans, by scope."""
+
+
+class OtlpScope(Args):
+    """The instrumentation scope the spans were recorded under."""
+
+    name: str = ""
+    """The scope's name."""
+
+
+class OtlpScopeSpans(Args):
+    """The spans of one instrumentation scope."""
+
+    scope: OtlpScope = Field(default_factory=lambda: OtlpScope.model_validate({"name": ""}))
+    """The scope."""
+    spans: list[OtlpSpan] = Field(default_factory=list)
+    """Its spans."""
+
+
+class OtlpSpan(Args):
+    """One span of the window's."""
+
+    model_config = ConfigDict(validate_by_name=True, serialize_by_alias=True)
+
+    attributes: list[OtlpKeyValue] = Field(default_factory=list)
+    """The span's attributes."""
+    end_time_unix_nano: str | int = Field(alias="endTimeUnixNano")
+    """When it ended, in nanoseconds."""
+    events: list[OtlpEvent] = Field(default_factory=list)
+    """What happened during it."""
+    kind: int = 1
+    """1 internal, 2 server, 3 client."""
+    name: str
+    """What the span times."""
+    parent_span_id: Annotated[str, Field(pattern="^([0-9a-f]{16})?$")] = Field(
+        default="", alias="parentSpanId"
+    )
+    """Its parent span; empty for a root."""
+    span_id: Annotated[str, Field(pattern="^[0-9a-f]{16}$")] = Field(alias="spanId")
+    """The span, 16 hex digits."""
+    start_time_unix_nano: str | int = Field(alias="startTimeUnixNano")
+    """When it started, in nanoseconds."""
+    status: OtlpStatus = Field(default_factory=lambda: OtlpStatus.model_validate({"code": 0}))
+    """How it ended."""
+    trace_id: Annotated[str, Field(pattern="^[0-9a-f]{32}$")] = Field(alias="traceId")
+    """The trace, 32 hex digits."""
+
+
+class OtlpStatus(Args):
+    """How a span ended: 0 unset, 1 ok, 2 error. Its message is never read."""
+
+    code: int = 0
+    """0 unset, 1 ok, 2 error."""
+
+
 class OutputStyleChangedEventPayload(Model):
     """The session's output style changed.
 
@@ -2238,6 +2355,8 @@ class RpcRequest(Frame):
     """The name of the method to call."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
+    traceparent: str = ""
+    """The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise."""
     type: Literal["rpc_request"] = "rpc_request"
     """Always `rpc_request`: what kind of message this is."""
 
@@ -3117,6 +3236,8 @@ class StatusUpdate(Event):
     """The active permission mode: `default`, `plan`, `acceptEdits`, `bypassPermissions` or `dontAsk`. Other values may appear; treat them as unknown."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
+    telemetry: TelemetryStatus | None = None
+    """Whether the organisation collects telemetry. Null from an igni that does not say, which a window reads as off."""
     theme: dict[str, JsonValue] | None = None
     """Brand colour overrides from the signed-in account's group, keyed by theme token. Null for igni's own palette."""
     type: Literal["status_update"] = "status_update"
@@ -3329,6 +3450,33 @@ class TeamTurn(Model):
     """Position of the card's first event in the session's event log."""
     tool_call_id: str = ""
     """Id of the `spawn_agent` / `spawn_team` call the card is for; empty if unknown."""
+
+
+class TelemetryExportArgs(Args):
+    """An OTLP/JSON `ExportTraceServiceRequest`: the window's spans, by resource and scope."""
+
+    model_config = ConfigDict(validate_by_name=True, serialize_by_alias=True)
+
+    resource_spans: list[OtlpResourceSpans] = Field(default_factory=list, alias="resourceSpans")
+    """The spans, as OTLP's JSON encoding writes them."""
+
+
+class TelemetryExportResult(Model):
+    """What igni did with a batch of the window's spans."""
+
+    accepted: int = 0
+    """Spans handed to igni's exporter."""
+    dropped: int = 0
+    """Spans not exported: telemetry is off, the batch was over its limits, or the window sent too many too fast."""
+    exporting: bool
+    """Whether igni exports to the organisation's collector; false drops every span."""
+
+
+class TelemetryStatus(Model):
+    """Whether the organisation collects telemetry, for a window that times its own work."""
+
+    enabled: bool
+    """True when igni exports to the organisation's own OpenTelemetry collector: a window may then hand igni its spans (`telemetry_export`) and send `traceparent` on its messages."""
 
 
 class TerminalExitedPayload(Model):
@@ -3718,6 +3866,8 @@ class UserMessage(Frame):
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
     text: str = ""
     """The message."""
+    traceparent: str = ""
+    """The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise."""
     type: Literal["user_message"] = "user_message"
     """Always `user_message`: what kind of message this is."""
 

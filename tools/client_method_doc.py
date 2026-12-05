@@ -11,7 +11,7 @@ from tools.client_example_check import ClientExamples
 from tools.client_method_notes import MethodNotes
 from tools.client_names import FOLLOWED, MESSAGE_DOCS, MESSAGE_METHODS
 from tools.client_plan import Placement
-from tools.client_python import ENVELOPE, Imports, field_name
+from tools.client_python import ENVELOPE, TRANSPORT, Imports, field_name
 from tools.client_signatures import Param
 from tools.markdown_pages import signature
 from tools.wire_prose import WireProse, cell, rst
@@ -147,7 +147,7 @@ class MethodSection:
         props = {
             p: s
             for p, s in schema.get("properties", {}).items()
-            if p not in ENVELOPE and p != "client_id"
+            if p not in ENVELOPE and p not in TRANSPORT and p != "client_id"
         }
         result = sources.types.class_name(sources.contract.message_def(reply)) if reply else "None"
         params = [

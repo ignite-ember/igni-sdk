@@ -18,7 +18,7 @@ from tools.client_names import (
     WAITING_ACCESS_NOTES,
 )
 from tools.client_plan import Placement, Plan, class_for_group
-from tools.client_python import BANNER, ENVELOPE, ContractError, docstring
+from tools.client_python import BANNER, ENVELOPE, TRANSPORT, ContractError, docstring
 from tools.client_signatures import MethodSignatures, Param
 
 
@@ -190,7 +190,7 @@ class ApiGenerator(MethodSignatures):
         schema = self.contract.defs[def_name]
         params: list[Param] = []
         for prop, prop_schema in schema.get("properties", {}).items():
-            if prop in ENVELOPE:
+            if prop in ENVELOPE or prop in TRANSPORT:
                 continue
             if prop == "client_id":
                 params.append(

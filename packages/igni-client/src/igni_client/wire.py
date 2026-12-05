@@ -6,6 +6,12 @@
   before it is sent (`extra="forbid"`).
 * `Event` — a message igni sends; `RunEvent` one about a run.
 * `Frame` — a message a client sends; `Frame.wire()` is its bytes.
+
+A message igni continues a trace from (`traceparent`: `user_message`,
+`command`, `hitl_response_batch`, `rpc_request`) is sent carrying the
+caller's current OpenTelemetry trace, when OpenTelemetry is installed
+(`igni-client[otel]`) and a span is current: `TraceContext`. No method takes
+it as an argument; it is the transport's, as `id` and `session_id` are.
 """
 
 from __future__ import annotations
@@ -67,13 +73,39 @@ class Frame(BaseModel):
         return to_wire(self)
 
 
+class TraceContext:
+    """The caller's current OpenTelemetry trace, as W3C Trace Context writes it."""
+
+    FIELD = "traceparent"
+    """The field a message carries it in."""
+
+    @classmethod
+    def current(cls) -> str:
+        """The current span's `traceparent`, through the process's propagators; empty
+        without OpenTelemetry or without a current span."""
+        try:
+            from opentelemetry import propagate
+        except ImportError:
+            return ""
+        carrier: dict[str, str] = {}
+        propagate.inject(carrier)
+        return carrier.get(cls.FIELD, "")
+
+
 def to_wire(message: BaseModel) -> str:
     """`message` as JSON: its `type` and the fields it was given, by their wire names.
 
     A field left at its default is left out, so igni applies its own default
-    — the contract's. A value JSON cannot hold raises.
+    — the contract's. A message that can carry a `traceparent` and was not
+    given one carries the current trace (`TraceContext`), when there is one.
+    A value JSON cannot hold raises.
     """
     fields = message.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    field = TraceContext.FIELD
+    if field in type(message).model_fields and field not in fields:
+        trace = TraceContext.current()
+        if trace:
+            fields[field] = trace
     try:
         return json.dumps({"type": getattr(message, "type", ""), **fields}, allow_nan=False)
     except ValueError as error:
@@ -82,4 +114,4 @@ def to_wire(message: BaseModel) -> str:
         ) from error
 
 
-__all__ = ["Args", "Event", "Frame", "Model", "RunEvent", "to_wire"]
+__all__ = ["Args", "Event", "Frame", "Model", "RunEvent", "TraceContext", "to_wire"]

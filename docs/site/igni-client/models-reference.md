@@ -126,6 +126,16 @@ Every chat that is doing something or is unread; any other chat is idle and read
 
 **Returned by** [`igni.sessions.states()`](/docs/sdk/igni-client/sessions#igni-sessions-states), [`igni.sessions.mark_seen()`](/docs/sdk/igni-client/sessions#igni-sessions-mark-seen).
 
+### TelemetryStatus
+
+Whether the organisation collects telemetry, for a window that times its own work.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | required | True when igni exports to the organisation's own OpenTelemetry collector: a window may then hand igni its spans (`telemetry_export`) and send `traceparent` on its messages. |
+
+**Part of** [`StatusUpdate`](/docs/sdk/igni-client/events-reference#statusupdate).
+
 ### TodoItem
 
 One item in the agent's todo checklist.
@@ -1892,6 +1902,20 @@ The answer to `write`: the window's revision after it, and whether the value cha
 
 **Part of** [`WindowModelResult`](/docs/sdk/igni-client/models-reference#windowmodelresult).
 
+## Telemetry
+
+### TelemetryExportResult
+
+What igni did with a batch of the window's spans.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `accepted` | `int` | `0` | Spans handed to igni's exporter. |
+| `dropped` | `int` | `0` | Spans not exported: telemetry is off, the batch was over its limits, or the window sent too many too fast. |
+| `exporting` | `bool` | required | Whether igni exports to the organisation's collector; false drops every span. |
+
+**Returned by** [`igni.telemetry.export()`](/docs/sdk/igni-client/telemetry#igni-telemetry-export).
+
 ## In messages and push notifications
 
 ### AgentCompletedEvent
@@ -2424,6 +2448,113 @@ One element of a card the client could not draw.
 
 **Part of** [`VisualizationVerdictArgs`](/docs/sdk/igni-client/sessions#session-visualization-verdict).
 
+### OtlpAnyValue
+
+One attribute value: a string, a flag, an integer (as a decimal string) or a number.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `bool_value` (wire `boolValue`) | `bool \| None` | `None` | A flag. |
+| `double_value` (wire `doubleValue`) | `float \| None` | `None` | A number. |
+| `int_value` (wire `intValue`) | `str \| int \| None` | `None` | An integer, as a decimal string. |
+| `string_value` (wire `stringValue`) | `str \| None` | `None` | A string value. |
+
+**Part of** [`OtlpKeyValue`](/docs/sdk/igni-client/models-reference#otlpkeyvalue).
+
+### OtlpEvent
+
+Something that happened during a span.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `attributes` | `list[`[`OtlpKeyValue`](/docs/sdk/igni-client/models-reference#otlpkeyvalue)`]` | `[]` | The event's attributes. |
+| `name` | `str` | required | What happened. |
+| `time_unix_nano` (wire `timeUnixNano`) | `str \| int` | `'0'` | When, in nanoseconds since the epoch. |
+
+**Part of** [`OtlpSpan`](/docs/sdk/igni-client/models-reference#otlpspan).
+
+### OtlpKeyValue
+
+One attribute.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `key` | `str` | required | The attribute's name. |
+| `value` | [`OtlpAnyValue`](/docs/sdk/igni-client/models-reference#otlpanyvalue) | `{'boolValue': None, 'doubleValue': None, 'intValue': None, 'stringValue': None}` | Its value. |
+
+**Part of** [`OtlpEvent`](/docs/sdk/igni-client/models-reference#otlpevent), [`OtlpResource`](/docs/sdk/igni-client/models-reference#otlpresource), [`OtlpSpan`](/docs/sdk/igni-client/models-reference#otlpspan).
+
+### OtlpResource
+
+What recorded the spans: the window's `service.name` and its host.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `attributes` | `list[`[`OtlpKeyValue`](/docs/sdk/igni-client/models-reference#otlpkeyvalue)`]` | `[]` | The resource's attributes. |
+
+**Part of** [`OtlpResourceSpans`](/docs/sdk/igni-client/models-reference#otlpresourcespans).
+
+### OtlpResourceSpans
+
+The spans of one resource.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `resource` | [`OtlpResource`](/docs/sdk/igni-client/models-reference#otlpresource) | `{'attributes': []}` | What recorded them. |
+| `scope_spans` (wire `scopeSpans`) | `list[`[`OtlpScopeSpans`](/docs/sdk/igni-client/models-reference#otlpscopespans)`]` | `[]` | The spans, by scope. |
+
+**Part of** [`TelemetryExportArgs`](/docs/sdk/igni-client/telemetry#igni-telemetry-export).
+
+### OtlpScope
+
+The instrumentation scope the spans were recorded under.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `name` | `str` | `''` | The scope's name. |
+
+**Part of** [`OtlpScopeSpans`](/docs/sdk/igni-client/models-reference#otlpscopespans).
+
+### OtlpScopeSpans
+
+The spans of one instrumentation scope.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `scope` | [`OtlpScope`](/docs/sdk/igni-client/models-reference#otlpscope) | `{'name': ''}` | The scope. |
+| `spans` | `list[`[`OtlpSpan`](/docs/sdk/igni-client/models-reference#otlpspan)`]` | `[]` | Its spans. |
+
+**Part of** [`OtlpResourceSpans`](/docs/sdk/igni-client/models-reference#otlpresourcespans).
+
+### OtlpSpan
+
+One span of the window's.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `attributes` | `list[`[`OtlpKeyValue`](/docs/sdk/igni-client/models-reference#otlpkeyvalue)`]` | `[]` | The span's attributes. |
+| `end_time_unix_nano` (wire `endTimeUnixNano`) | `str \| int` | required | When it ended, in nanoseconds. |
+| `events` | `list[`[`OtlpEvent`](/docs/sdk/igni-client/models-reference#otlpevent)`]` | `[]` | What happened during it. |
+| `kind` | `int` | `1` | 1 internal, 2 server, 3 client. |
+| `name` | `str` | required | What the span times. |
+| `parent_span_id` (wire `parentSpanId`) | `Annotated[str, Field(pattern='^([0-9a-f]{16})?$')]` | `''` | Its parent span; empty for a root. |
+| `span_id` (wire `spanId`) | `Annotated[str, Field(pattern='^[0-9a-f]{16}$')]` | required | The span, 16 hex digits. |
+| `start_time_unix_nano` (wire `startTimeUnixNano`) | `str \| int` | required | When it started, in nanoseconds. |
+| `status` | [`OtlpStatus`](/docs/sdk/igni-client/models-reference#otlpstatus) | `{'code': 0}` | How it ended. |
+| `trace_id` (wire `traceId`) | `Annotated[str, Field(pattern='^[0-9a-f]{32}$')]` | required | The trace, 32 hex digits. |
+
+**Part of** [`OtlpScopeSpans`](/docs/sdk/igni-client/models-reference#otlpscopespans).
+
+### OtlpStatus
+
+How a span ended: 0 unset, 1 ok, 2 error. Its message is never read.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `code` | `int` | `0` | 0 unset, 1 ok, 2 error. |
+
+**Part of** [`OtlpSpan`](/docs/sdk/igni-client/models-reference#otlpspan).
+
 ### ToolCallArgs
 
 The arguments of a tool call, as a JSON object.
@@ -2646,6 +2777,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `SetExtensionSettingsArgs` | [`igni.extensions.set_settings()`](/docs/sdk/igni-client/extensions#igni-extensions-set-settings) |
 | `SetServerArgs` | [`igni.auth.set_server()`](/docs/sdk/igni-client/sign-in-and-server#igni-auth-set-server) |
 | `SwitchModelArgs` | [`session.models.switch()`](/docs/sdk/igni-client/models#session-models-switch) |
+| `TelemetryExportArgs` | [`igni.telemetry.export()`](/docs/sdk/igni-client/telemetry#igni-telemetry-export) |
 | `TimeZoneArgs` | [`igni.scheduler.set_time_zone()`](/docs/sdk/igni-client/scheduler#igni-scheduler-set-time-zone) |
 | `TruncateHistoryArgs` | [`session.history.truncate()`](/docs/sdk/igni-client/history-and-context#session-history-truncate) |
 | `TrustDecisionArgs` | [`session.workspace.set_trust()`](/docs/sdk/igni-client/workspace#session-workspace-set-trust) |

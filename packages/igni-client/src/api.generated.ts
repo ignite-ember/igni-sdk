@@ -68,6 +68,7 @@ import type {
   NotificationsListResult,
   NotificationsReadResult,
   OrchestrateEventPush,
+  OtlpResourceSpans,
   OutputStylesResult,
   PendingMessage,
   PermissionModeChangedPush,
@@ -119,6 +120,7 @@ import type {
   TaskStateUpdated,
   TaskUpdated,
   TeamTurn,
+  TelemetryExportResult,
   ThinkingTurn,
   TimeZoneResult,
   ToastAdded,
@@ -281,6 +283,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "stop_background_process": { wire: "stop_background_process", python: "igni.processes.stop", scope: "igni", access: "client", reply: "rpc_response", streams: ["push_notification:background_process_done", "push_notification:process_exited", "push_notification:process_line"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.pid", source: "args.pid" }, followed: true },
   "switch_model": { wire: "switch_model", python: "session.models.switch", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "switch_session": { wire: "switch_session", python: "session.switch", scope: "session", access: "client", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "telemetry_export": { wire: "telemetry_export", python: "igni.telemetry.export", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "toggle_verbose": { wire: "toggle_verbose", python: "session.toggle_verbose", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "truncate_history": { wire: "truncate_history", python: "session.history.truncate", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "update_plugin": { wire: "update_plugin", python: "session.plugins.update", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: null, followed: false },
@@ -692,6 +695,29 @@ export class IgniSessions {
    */
   states(): Promise<SessionStates> {
     return this.caller.rpc<SessionStates>("list_session_states", {});
+  }
+}
+
+/** Spans handed to igni, which exports them to the organisation's own OpenTelemetry collector while it collects telemetry. */
+export class IgniTelemetry {
+  constructor(readonly caller: Caller) {}
+
+  /**
+   * Export a batch of the window's spans through igni's own pipeline.
+   *
+   * Takes an OTLP/JSON `ExportTraceServiceRequest` (`resourceSpans`).
+   * The window sends one only while `status_update.telemetry.enabled`
+   * says the organisation collects telemetry; igni exports the spans with
+   * its own exporter and the collector's credentials, so the window never
+   * reaches the collector. Each span keeps its names, ids, timings and
+   * outcome: string values are redacted and cut, and without
+   * `capture_content` only the attributes igni's own spans keep are
+   * exported. Returns `exporting` (false drops everything), and how
+   * many spans were `accepted` and `dropped` — a batch over 512
+   * spans, or past 3000 spans a minute, is dropped whole.
+   */
+  export(resourceSpans?: OtlpResourceSpans[]): Promise<TelemetryExportResult> {
+    return this.caller.rpc<TelemetryExportResult>("telemetry_export", { resourceSpans: resourceSpans });
   }
 }
 
@@ -1710,6 +1736,8 @@ export class IgniApi {
   readonly scheduler: IgniScheduler;
   /** igni's sessions: attach one, or make a new one in a project folder; which are running, waiting or unread, and marking one seen. */
   readonly sessions: IgniSessions;
+  /** Spans handed to igni, which exports them to the organisation's own OpenTelemetry collector while it collects telemetry. */
+  readonly telemetry: IgniTelemetry;
   /** igni's own window's model — its fields, toasts and dialog. */
   readonly window: IgniWindow;
 
@@ -1724,6 +1752,7 @@ export class IgniApi {
     this.processes = new IgniProcesses(caller);
     this.scheduler = new IgniScheduler(caller);
     this.sessions = new IgniSessions(caller);
+    this.telemetry = new IgniTelemetry(caller);
     this.window = new IgniWindow(caller);
   }
 

@@ -1702,6 +1702,7 @@ by the token it offers:
 | [`igni.processes`](#igniprocesses) | `list`, `stop`, `tail` |
 | [`igni.scheduler`](#ignischeduler) | `set_time_zone` |
 | [`igni.sessions`](#ignisessions) | `attach`, `mark_seen`, `states` |
+| [`igni.telemetry`](#ignitelemetry) | `export` |
 | [`igni.window`](#igniwindow) | `model` |
 | [`session`](#session) | `cancel`, `command`, `current_id`, `display_config`, `extract_learnings`, `fire_session_start_hook`, `get_project_dir`, `is_processing`, `list_sessions`, `output_styles`, `run_shell`, `run_timeout`, `shutdown`, `slash_commands`, `status`, `switch`, `todos`, `toggle_verbose`, `typing`, `upload_attachment`, `visualization_action`, `visualization_verdict` |
 | [`session.agents`](#sessionagents) | `discard`, `list`, `promote` |
@@ -2179,6 +2180,30 @@ something or has a finished run the person has not seen, with its
 `state` (`running`, `waiting` or `idle`), how many approvals
 wait in it, and `unread`. A chat not listed is idle and read.
 `session_states_changed` pushes the same shape whenever it moves.
+
+</details>
+
+#### igni.telemetry
+
+Spans handed to igni, which exports them to the organisation's own OpenTelemetry collector while it collects telemetry.
+
+<details>
+<summary><code>await igni.telemetry.export(resource_spans: list[OtlpResourceSpans] | None = None)</code> → <code>TelemetryExportResult</code></summary>
+
+Wire method `telemetry_export` · access `client`
+
+Export a batch of the window's spans through igni's own pipeline.
+
+Takes an OTLP/JSON `ExportTraceServiceRequest` (`resourceSpans`).
+The window sends one only while `status_update.telemetry.enabled`
+says the organisation collects telemetry; igni exports the spans with
+its own exporter and the collector's credentials, so the window never
+reaches the collector. Each span keeps its names, ids, timings and
+outcome: string values are redacted and cut, and without
+`capture_content` only the attributes igni's own spans keep are
+exported. Returns `exporting` (false drops everything), and how
+many spans were `accepted` and `dropped` — a batch over 512
+spans, or past 3000 spans a minute, is dropped whole.
 
 </details>
 

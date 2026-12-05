@@ -370,6 +370,33 @@ for task in await session.scheduler.list(include_done=False):
 zone = await igni.scheduler.set_time_zone("Europe/Amsterdam")
 print(zone.time_zone)
 """,
+    "telemetry_export": """
+from igni_client.models import OtlpResourceSpans
+
+# Spans your program recorded, as OTLP/JSON: igni exports them to the
+# organisation's collector while it collects telemetry.
+batch = OtlpResourceSpans.model_validate(
+    {
+        "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "nightly"}}]},
+        "scopeSpans": [
+            {
+                "scope": {"name": "nightly"},
+                "spans": [
+                    {
+                        "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+                        "spanId": "00f067aa0ba902b7",
+                        "name": "build report",
+                        "startTimeUnixNano": "1700000000000000000",
+                        "endTimeUnixNano": "1700000002500000000",
+                    }
+                ],
+            }
+        ],
+    }
+)
+done = await igni.telemetry.export([batch])
+print(done.exporting, done.accepted, done.dropped)
+""",
     "run_workflow": """
 async with session.workflows.run("nightly", args={"branch": "main"}) as run:
     async for event in run:
@@ -792,6 +819,30 @@ for (const task of await session.scheduler.list(false)) {
     "set_time_zone": """
 const zone = await igni.scheduler.set_time_zone("Europe/Amsterdam");
 console.log(zone.time_zone);
+""",
+    "telemetry_export": """
+// Spans your program recorded, as OTLP/JSON: igni exports them to the
+// organisation's collector while it collects telemetry.
+const done = await igni.telemetry.export([
+  {
+    resource: { attributes: [{ key: "service.name", value: { stringValue: "nightly" } }] },
+    scopeSpans: [
+      {
+        scope: { name: "nightly" },
+        spans: [
+          {
+            traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+            spanId: "00f067aa0ba902b7",
+            name: "build report",
+            startTimeUnixNano: "1700000000000000000",
+            endTimeUnixNano: "1700000002500000000",
+          },
+        ],
+      },
+    ],
+  },
+]);
+console.log(done.exporting, done.accepted, done.dropped);
 """,
     "run_workflow": """
 const run = session.workflows.run("nightly", { branch: "main" });

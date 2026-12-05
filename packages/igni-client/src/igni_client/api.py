@@ -91,6 +91,7 @@ from igni_client.models import (
     NotificationsListResult,
     NotificationsReadResult,
     OrchestrateEventPush,
+    OtlpResourceSpans,
     OutputStylesResult,
     PendingMessage,
     PendingMessageArgs,
@@ -160,6 +161,8 @@ from igni_client.models import (
     TaskIteration,
     TaskStateUpdated,
     TaskUpdated,
+    TelemetryExportArgs,
+    TelemetryExportResult,
     TimeZoneArgs,
     TimeZoneResult,
     TodoItem,
@@ -314,6 +317,7 @@ _START_SCHEDULER: TypeAdapter[None] = TypeAdapter(None)
 _STOP_BACKGROUND_PROCESS: TypeAdapter[StopProcessResult] = TypeAdapter(StopProcessResult)
 _SWITCH_MODEL: TypeAdapter[ModelSwitched] = TypeAdapter(ModelSwitched)
 _SWITCH_SESSION: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
+_TELEMETRY_EXPORT: TypeAdapter[TelemetryExportResult] = TypeAdapter(TelemetryExportResult)
 _TOGGLE_VERBOSE: TypeAdapter[bool] = TypeAdapter(bool)
 _TRUNCATE_HISTORY: TypeAdapter[TruncateHistoryResult] = TypeAdapter(TruncateHistoryResult)
 _UPDATE_PLUGIN: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
@@ -1860,6 +1864,19 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "telemetry_export": MethodSpec(
+        wire="telemetry_export",
+        python="igni.telemetry.export",
+        scope="igni",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
     "toggle_verbose": MethodSpec(
         wire="toggle_verbose",
         python="session.toggle_verbose",
@@ -2359,6 +2376,36 @@ class IgniSessions:
         `session_states_changed` pushes the same shape whenever it moves.
         """
         return await self._caller.rpc("list_session_states", NoArgs, {}, _LIST_SESSION_STATES)
+
+
+class IgniTelemetry:
+    """Spans handed to igni, which exports them to the organisation's own OpenTelemetry collector while it collects telemetry."""
+
+    def __init__(self, caller: Caller) -> None:
+        self._caller = caller
+
+    async def export(
+        self, resource_spans: list[OtlpResourceSpans] | None = None
+    ) -> TelemetryExportResult:
+        """Export a batch of the window's spans through igni's own pipeline.
+
+        Takes an OTLP/JSON `ExportTraceServiceRequest` (`resourceSpans`).
+        The window sends one only while `status_update.telemetry.enabled`
+        says the organisation collects telemetry; igni exports the spans with
+        its own exporter and the collector's credentials, so the window never
+        reaches the collector. Each span keeps its names, ids, timings and
+        outcome: string values are redacted and cut, and without
+        `capture_content` only the attributes igni's own spans keep are
+        exported. Returns `exporting` (false drops everything), and how
+        many spans were `accepted` and `dropped` — a batch over 512
+        spans, or past 3000 spans a minute, is dropped whole.
+        """
+        return await self._caller.rpc(
+            "telemetry_export",
+            TelemetryExportArgs,
+            {"resource_spans": ([] if resource_spans is None else resource_spans)},
+            _TELEMETRY_EXPORT,
+        )
 
 
 class IgniWindow:
@@ -3457,6 +3504,8 @@ class IgniApi:
     """Background processes igni tracks, in every session."""
     scheduler: IgniScheduler
     """The person's time zone, which new scheduled tasks are read in."""
+    telemetry: IgniTelemetry
+    """Spans handed to igni, which exports them to the organisation's own OpenTelemetry collector while it collects telemetry."""
     window: IgniWindow
     """igni's own window's model — its fields, toasts and dialog."""
 
@@ -3471,6 +3520,7 @@ class IgniApi:
         self.notifications = IgniNotifications(caller)
         self.processes = IgniProcesses(caller)
         self.scheduler = IgniScheduler(caller)
+        self.telemetry = IgniTelemetry(caller)
         self.window = IgniWindow(caller)
 
     async def check_for_update(self) -> UpdateAvailable | None:

@@ -61,6 +61,7 @@ export type { CommandOutput, CommandFinished, Me, VmState } from "./commands.js"
 export { parseEvent, isKnownEvent, isTypedPush } from "./events.js";
 export type { Event, Unknown, ServerEvent, RunEvent } from "./events.js";
 export type { WireMessage, Frame } from "./wire.js";
+export { TraceContext, TRACED_MESSAGES } from "./wire.js";
 export type { MethodSpec, Correlation } from "./methodSpec.js";
 export { METHODS, NOT_FOR_CLIENTS } from "./api.generated.js";
 export type { Socket, SocketFactory } from "./socket.js";
