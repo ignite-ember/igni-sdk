@@ -3809,7 +3809,7 @@
       "package": "igni-service",
       "slug": "installing",
       "title": "Installing",
-      "description": "It needs Python 3.12 or later. It brings FastAPI, httpx, Pydantic, pydantic-settings, PyJWT with cryptography, and SQLAlchemy (async).",
+      "description": "It needs Python 3.12 or later. It brings FastAPI, httpx, Pydantic, pydantic-settings, PyJWT with cryptography, and SQLAlchemy (async), and holds opentelemetry-api below 1.46, whose get_logger refuses what FastAPI…",
       "category": "guide",
       "order": 1,
       "file": "igni-service/installing.md",

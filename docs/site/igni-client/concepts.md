@@ -121,7 +121,9 @@ an unencrypted PEM or a private JWK; `key_jwk=` (`keyJwk`) takes the JWK as
 an object or its JSON. A JWK's own `kid` is the one its assertions name;
 otherwise the `kid` is the key's RFC 7638 thumbprint. Any other curve or
 kind of key is refused with a `ValueError` (an `Error` in TypeScript) that
-says why.
+says why. `app.algorithm` says which is in use (`"RS256"` or `"ES256"`), and
+`app.public_jwks()` holds a `Jwk` for an RSA key or an `EcJwk` for an EC
+one (in TypeScript, `Jwk` is `RsaJwk | EcJwk`).
 
 **A space** is one end user of an app, with an igni of its own. The app
 declares it by your own id for the user, then connects as it:
@@ -142,6 +144,36 @@ await using igni = await new IgniClient(new Fleet("https://gw.acme.internal", { 
 
 `app.spaces.get(id)`, `.list()` and `.delete(id)` manage them; deleting a
 space erases its VM.
+
+An app gives a space **secrets**: named values the space's VM hands its
+agents' shell commands as environment variables — a test account's
+password, a staging URL. `app.spaces.secrets(external_id)` is the
+space's `SpaceSecrets`:
+
+```python
+secrets = app.spaces.secrets("customer-42")
+await secrets.set("QA_PASSWORD", "hunter2")   # replaces what it held
+names = await secrets.list()                  # [SecretName(name="QA_PASSWORD", updated_at=...)]
+await secrets.delete("QA_PASSWORD")           # nothing happens when it is not held
+```
+
+```typescript
+import { App } from "@ignite-ember/igni-client";
+
+const app = new App("app-review-bot", { server: "https://igni.acme.internal", keyFile: "app-key.pem" });
+const secrets = app.spaces.secrets("customer-42");
+await secrets.set("QA_PASSWORD", "hunter2");   // replaces what it held
+const names = await secrets.list();            // [{ name: "QA_PASSWORD", updated_at: ... }]
+await secrets.delete("QA_PASSWORD");           // nothing happens when it is not held
+```
+
+`list()` gives names only: igni server never answers a value back. A name
+must be an environment variable's (`A-Z`, `0-9` and `_`, not starting with
+a digit) and a value must not be empty; igni-client refuses either with a
+`ValueError` (an `Error` in TypeScript) before sending. igni server also
+refuses, as `NotAllowed`, a name the VM keeps for itself (`PATH`, `HOME`,
+an `IGNI_` prefix and the like) and a value over 32 KiB. Deleting a space
+deletes its secrets.
 
 ## Sessions, and igni as a whole
 

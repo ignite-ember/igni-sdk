@@ -301,7 +301,9 @@ an unencrypted PEM or a private JWK; `key_jwk=` (`keyJwk`) takes the JWK as
 an object or its JSON. A JWK's own `kid` is the one its assertions name;
 otherwise the `kid` is the key's RFC 7638 thumbprint. Any other curve or
 kind of key is refused with a `ValueError` (an `Error` in TypeScript) that
-says why.
+says why. `app.algorithm` says which is in use (`"RS256"` or `"ES256"`), and
+`app.public_jwks()` holds a `Jwk` for an RSA key or an `EcJwk` for an EC
+one (in TypeScript, `Jwk` is `RsaJwk | EcJwk`).
 
 **A space** is one end user of an app, with an igni of its own. The app
 declares it by your own id for the user, then connects as it:
@@ -323,6 +325,37 @@ await using igni = await new IgniClient(new Fleet("https://gw.acme.internal", { 
 
 `app.spaces.get(id)`, `.list()` and `.delete(id)` manage them; deleting a
 space erases its VM.
+
+An app gives a space **secrets**: named values the space's VM hands its
+agents' shell commands as environment variables — a test account's
+password, a staging URL. `app.spaces.secrets(external_id)` is the
+space's `SpaceSecrets`:
+
+<!-- illustrative -->
+```python
+secrets = app.spaces.secrets("customer-42")
+await secrets.set("QA_PASSWORD", "hunter2")   # replaces what it held
+names = await secrets.list()                  # [SecretName(name="QA_PASSWORD", updated_at=...)]
+await secrets.delete("QA_PASSWORD")           # nothing happens when it is not held
+```
+
+```typescript
+import { App } from "@ignite-ember/igni-client";
+
+const app = new App("app-review-bot", { server: "https://igni.acme.internal", keyFile: "app-key.pem" });
+const secrets = app.spaces.secrets("customer-42");
+await secrets.set("QA_PASSWORD", "hunter2");   // replaces what it held
+const names = await secrets.list();            // [{ name: "QA_PASSWORD", updated_at: ... }]
+await secrets.delete("QA_PASSWORD");           // nothing happens when it is not held
+```
+
+`list()` gives names only: igni server never answers a value back. A name
+must be an environment variable's (`A-Z`, `0-9` and `_`, not starting with
+a digit) and a value must not be empty; igni-client refuses either with a
+`ValueError` (an `Error` in TypeScript) before sending. igni server also
+refuses, as `NotAllowed`, a name the VM keeps for itself (`PATH`, `HOME`,
+an `IGNI_` prefix and the like) and a value over 32 KiB. Deleting a space
+deletes its secrets.
 
 ### Sessions, and igni as a whole
 
@@ -1507,8 +1540,9 @@ says whether it has an approver token; `IGNI_APPROVER_TOKEN` gives it one.
 | `Person(token)` | an organisation-pinned session token |
 | `Person.from_api_key(key=None, *, server=None)` | a person's API key, exchanged for 15-minute sessions (`IGNI_API_KEY`, `IGNI_SERVER_URL`) |
 | `Person.from_cli(path=None)` | the session `igni login` keeps |
-| `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()`, `await app.aclose()` |
+| `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()` (a `JwkSet` of `Jwk` or `EcJwk`), `app.algorithm`, `await app.aclose()` |
 | `await app.spaces.declare(external_id)` | a `Space`, one end user of the app; also `get`, `list`, `delete` |
+| `app.spaces.secrets(external_id)` | the space's `SpaceSecrets`: `set(name, value)`, `list()` (each a `SecretName`: `name`, `updated_at`; never a value), `delete(name)` |
 
 Each is a `TokenSource`: `await source.token()` is a fresh bearer token.
 
@@ -1569,7 +1603,7 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | `CredentialRefused` (`AuthError`, `RunFailed`) | a Fleet VM's own credential was refused; `state` and `detail` say how, the run's `RunFailed` is its cause | see its kinds below |
 | `SignInRequired` (`CredentialRefused`) | `ask()` failed after igni said the person's VM credential was refused | sign the person in at the gateway: `POST /v1/sign-in` |
 | `ReissueRequired` (`CredentialRefused`) | `ask()` failed after igni said the app's VM credential was refused | an organisation admin re-issues it |
-| `NotAllowed` | igni said no, and asking again will not change it: an inactive producer, a lapsed licence, somebody else's VM, a gateway that is not `https` | stop |
+| `NotAllowed` | igni said no, and asking again will not change it: an inactive producer, a lapsed licence, somebody else's VM, a gateway that is not `https`, igni server refusing an app's call (`400`, `403`, `409` or `422`, such as a reserved secret name) | stop |
 | `GroupIsLocalOnly` (`NotAllowed`) | the person's group runs igni only on the desktop: Fleet refuses them (`1008`/`403 group_local_only`, igni server's `group_local_only`) | use `Local` |
 | `NotSupported` | the target cannot do it: commands and `me()` need Fleet | use Fleet |
 | `RpcError` | a method failed; `method` and `message` say which and why | see its kinds below |

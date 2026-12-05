@@ -13,6 +13,15 @@ run summary. Releases before 0.2.2 predate this file.
 
 - `app.spaces.secrets(external_id)` returns a space's `SpaceSecrets`: `set(name, value)`, `list()` (names only, since igni server never answers a value back) and `delete(name)`. A name must be an environment variable's (`A-Z`, `0-9`, `_`, not starting with a digit), and a value must not be empty; both are refused before the request is sent. Deleting a space deletes its secrets.
 - A `422` from igni server is now `NotAllowed`, like the other refusals, instead of `Unavailable`.
+- From igni-core's contract: the typed `files_changed` push (`FilesChangedPush`, payload `FilesChangedPayload`), sent when the chat's project gains, loses or renames a file or folder by any hand, so a window fetches the list again; `FileCompletion.directories`, the folders with no listed file in them, for an empty query; and `session.models.switch()` waits, bounded, in the cloud when it arrives before igni server's model list has loaded.
+
+### `igni-service` (PyPI)
+
+- `igni-service` holds `opentelemetry-api` below 1.46: 1.46.0 refuses the arguments FastAPI 0.165's telemetry passes to `get_logger`, so a service built from a fresh install failed on its first request.
+
+### Unchanged
+
+- `igni-extension`, `@ignite-ember/extension-bridge`, `@ignite-ember/ui-react` and `@ignite-ember/ui-css`: their versions move for lockstep only.
 
 ## 0.2.5
 
