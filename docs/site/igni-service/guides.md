@@ -729,6 +729,83 @@ helper for those portal calls: they take an org admin's portal session
 nor is a person's token for a service, whose audience is the service's
 URL, not igni's.
 
+## Telemetry to your own collector
+
+A service can send its traces, metrics and logs to the organisation's own
+OpenTelemetry collector — the one its Grafana, Tempo, Loki or Prometheus
+read — and to nothing else. igni does not receive them, and there is no
+default address: until the deployment names a collector, nothing is
+built, nothing is sent, and the OpenTelemetry SDK is not even imported.
+
+Install the extra, and name the collector with the standard variables:
+
+```bash
+pip install 'igni-service[otel]'          # add otel-grpc for OTLP over gRPC
+```
+
+```yaml
+env:
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT     # the collector; nothing is sent without it
+    value: http://otel-collector.observability:4318
+  # Optional, all standard:
+  - name: OTEL_EXPORTER_OTLP_PROTOCOL     # http/protobuf (default) or grpc
+    value: http/protobuf
+  - name: OTEL_EXPORTER_OTLP_HEADERS      # the collector's own authentication
+    value: authorization=Basic%20...
+  - name: OTEL_RESOURCE_ATTRIBUTES
+    value: deployment.environment=prod
+```
+
+`IgniService` reads them when it is made. Each signal follows the
+specification: `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (and `_METRICS_`,
+`_LOGS_`) sends one signal elsewhere, `OTEL_TRACES_EXPORTER=none` turns one
+off, and `OTEL_SDK_DISABLED=true` turns them all off. Certificates
+(`OTEL_EXPORTER_OTLP_CERTIFICATE`), compression, timeouts, batching and
+sampling (`OTEL_TRACES_SAMPLER`) are the exporters' and the SDK's own
+variables. An endpoint inside your network is all an air-gapped
+deployment needs: nothing else is reached.
+
+What is sent:
+
+| Signal | What |
+|---|---|
+| traces | a server span for every request the service answers (`GET /things/{thing_id}`), continuing the trace of whoever called — igni server calling for an erasure, the extension's process calling as a person — from their `traceparent`; a client span for every call the service makes to igni server, which carries the trace on, so igni server's spans join it |
+| metrics | OpenTelemetry's HTTP histograms for the requests answered and the calls made: their count, duration and status (`http.server.duration`, `http.client.duration`; the newer names while `OTEL_SEMCONV_STABILITY_OPT_IN=http` asks for them) |
+| logs | every line that reaches the root logger, in the trace and span it was written in |
+
+The resource says which service it was: `service.name` is the id of the
+extension the service ships (from `IGNI_EXTENSION_BUNDLE`), or
+`SERVICE_NAME` without a bundle; `service.version` is the extension's
+version; `igni.extension.id` the id again. `OTEL_SERVICE_NAME` and
+`OTEL_RESOURCE_ATTRIBUTES` override them.
+
+**What never leaves.** Tokens and secrets are scrubbed from everything on
+its way out: a URL loses its query string and any user and password in
+it, a captured `Authorization`, `Cookie` or other credential header is
+replaced by `[redacted]`, and in every other text — an attribute, an
+exception's message, a log line — a JWT, a `Bearer` credential, a private
+key and a `code=`, `state=` or `token=` parameter are replaced by
+`[redacted]`.
+
+When nothing else installed OpenTelemetry's process-wide providers first,
+the service's become them, so spans your own code makes join the same
+traces:
+
+```py
+from opentelemetry import trace
+
+tracer = trace.get_tracer("acme.tickets")
+
+@app.post("/tickets")
+async def create(person: Person = Depends(igni.person)) -> Ticket:
+    with tracer.start_as_current_span("tickets.create"):
+        ...
+```
+
+`igni.telemetry` is the `ServiceTelemetry` (`igni_service.telemetry`), or
+`None` when no collector is named. A collector named without the extra
+installed is said once, as a warning, and nothing is exported.
+
 ## Handling errors
 
 Decide by the exception's class, not its message:

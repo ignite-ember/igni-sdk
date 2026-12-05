@@ -14,6 +14,12 @@ the async database driver your deployment uses, for example `asyncpg`
 for PostgreSQL or `aiosqlite` for SQLite. To run the service, add an ASGI
 server such as `uvicorn`.
 
+To send traces, metrics and logs to your organisation's own
+OpenTelemetry collector, install the `otel` extra
+(`pip install 'igni-service[otel]'`), and `otel-grpc` beside it for OTLP
+over gRPC. Nothing is sent until the deployment names a collector:
+[Telemetry to your own collector](/docs/sdk/igni-service/guides#telemetry-to-your-own-collector).
+
 Each release's wheels and sdists are also attached to igni-sdk's GitHub
 release (`sdk-v<version>`), for a build machine that cannot reach PyPI.
 The versions, and working from an igni-sdk checkout, are in

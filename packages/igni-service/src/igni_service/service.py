@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import AsyncIterator, Collection
+from typing import TYPE_CHECKING
 
 import httpx
 from fastapi import APIRouter, FastAPI
@@ -40,9 +41,13 @@ from igni_service.outbound import IgniOutbound
 from igni_service.settings import IgniSettings
 from igni_service.sql_keystore import SqlKeyStore
 from igni_service.subjects import EraseHandler, ExportHandler
+from igni_service.telemetry_start import TelemetryStart
 from igni_service.tokens import PEOPLE_ONLY, CallerKind, TokenVerifier
 from igni_service.web import WebSignIn
 from igni_service.web_sessions import MemoryWebSessionStore, SqlWebSessionStore, WebSessionStore
+
+if TYPE_CHECKING:
+    from igni_service.telemetry import ServiceTelemetry
 
 
 class IgniService(BearerDependencies):
@@ -69,6 +74,10 @@ class IgniService(BearerDependencies):
             igni server, when it fails.
         accepted_callers: The kinds of caller `caller` lets in: people
             only, unless the service says more.
+        telemetry: Where the service's traces, metrics and logs go; when it
+            is not given, the deployment's collector the standard `OTEL_*`
+            variables name, or nowhere when they name none
+            (`igni_service.telemetry`).
     """
 
     def __init__(
@@ -81,6 +90,7 @@ class IgniService(BearerDependencies):
         clock: Clock | None = None,
         retry_min: float | None = None,
         accepted_callers: Collection[CallerKind] = PEOPLE_ONLY,
+        telemetry: ServiceTelemetry | None = None,
     ) -> None:
         connection = IgniConnection(
             settings, key_store=key_store, http=http, clock=clock, retry_min=retry_min
@@ -113,6 +123,11 @@ class IgniService(BearerDependencies):
         `igni.web.person`, `igni.web.router`."""
         self._callbacks = IgniCallbacks(self.outbound.directory, self.igni_call)
         self._owned_engine: AsyncEngine | None = None
+        self.telemetry = telemetry or TelemetryStart.for_service(settings)
+        """The service's traces, metrics and logs (`ServiceTelemetry`); `None` when the
+        environment names no collector, and then nothing is exported."""
+        if self.telemetry is not None:
+            self.telemetry.instrument_client(connection.server.http)
 
     @classmethod
     def from_settings(
@@ -181,11 +196,14 @@ class IgniService(BearerDependencies):
             await self.aclose()
 
     async def aclose(self) -> None:
-        """Close what this object opened: its HTTP client, and its database engine."""
+        """Close what this object opened: its HTTP client, its database engine,
+        and its telemetry, after exporting what it holds."""
         await self.connection.aclose()
         if self._owned_engine is not None:
             await self._owned_engine.dispose()
             self._owned_engine = None
+        if self.telemetry is not None:
+            self.telemetry.shutdown()
 
     def install(self, app: FastAPI) -> None:
         """Put igni's part of the service on `app`: igni's calls
@@ -193,7 +211,9 @@ class IgniService(BearerDependencies):
         cross-origin calls from the extension's page to every route that
         takes its caller's bearer token (`BearerCors`: `person`,
         `optional_person`, `org_admin`, `caller`, `token`, `optional_token`)
-        — any origin, the token and nothing else, never cookies.
+        — any origin, the token and nothing else, never cookies. With
+        telemetry on, a span and the request metrics for every request the
+        app answers, continuing the caller's trace (`traceparent`).
 
         Args:
             app: The FastAPI app igni's routes and middleware are put on.
@@ -201,6 +221,8 @@ class IgniService(BearerDependencies):
         app.include_router(self.router)
         app.include_router(self.web.router)
         app.add_middleware(BearerCors, igni=self)
+        if self.telemetry is not None:
+            self.telemetry.instrument_app(app)
 
     @property
     def router(self) -> APIRouter:

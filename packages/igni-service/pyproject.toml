@@ -48,8 +48,27 @@ Issues = "https://github.com/ignite-ember/igni-sdk/issues"
 [project.scripts]
 igni-service-bundle = "igni_service.bundle.command:main"
 
+[project.optional-dependencies]
+# Traces, metrics and logs to the deployment's own collector, when the
+# standard OTEL_EXPORTER_OTLP_ENDPOINT names one (igni_service.telemetry).
+# An extra: without an endpoint nothing is built, and an install without
+# it never carries an exporter. igni-core's own `otel` extra pins the same.
+otel = [
+    "opentelemetry-exporter-otlp-proto-http~=1.45.2",
+    "opentelemetry-instrumentation-fastapi~=0.66b2",
+    "opentelemetry-instrumentation-httpx~=0.66b2",
+    "opentelemetry-sdk~=1.45.2",
+]
+# OTLP over gRPC (OTEL_EXPORTER_OTLP_PROTOCOL=grpc), beside `otel`: grpcio
+# is large, and http/protobuf, the default, needs none of it.
+otel-grpc = [
+    "opentelemetry-exporter-otlp-proto-grpc~=1.45.2",
+]
+
 [dependency-groups]
 dev = [
+    # The telemetry's tests run against the extra a service installs.
+    "igni-service[otel,otel-grpc]",
     "pytest>=9.0.2",
     "pytest-asyncio>=1.3.0",
     "aiosqlite>=0.22",

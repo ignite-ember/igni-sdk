@@ -21,6 +21,7 @@ class IgniService:
         clock: Clock | None = None,
         retry_min: float | None = None,
         accepted_callers: Collection[CallerKind] = PEOPLE_ONLY,
+        telemetry: ServiceTelemetry | None = None,
     ) -> None: ...
 ```
 
@@ -33,6 +34,7 @@ class IgniService:
 | `clock` | a clock, for tests that move time |
 | `retry_min` | the first pause, in seconds, between registration attempts (default 5, doubling to 300) |
 | `accepted_callers` | which [callers](#callers-person-app-space) `igni.caller` accepts; default people only |
+| `telemetry` | where traces, metrics and logs go; default, the collector the `OTEL_*` variables name, or nowhere ([Telemetry to your own collector](/docs/sdk/igni-service/guides#telemetry-to-your-own-collector)) |
 
 Raises `ConfigurationError` when `IGNI_SERVER_URL`, `PUBLIC_BASE_URL` or
 `SERVICE_NAME` is empty, or `PUBLIC_BASE_URL` is not an absolute
