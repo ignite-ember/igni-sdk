@@ -758,8 +758,12 @@ env:
 
 `IgniService` reads them when it is made. Each signal follows the
 specification: `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (and `_METRICS_`,
-`_LOGS_`) sends one signal elsewhere, `OTEL_TRACES_EXPORTER=none` turns one
-off, and `OTEL_SDK_DISABLED=true` turns them all off. Certificates
+`_LOGS_`) sends one signal elsewhere, or alone turns on only that one;
+`OTEL_TRACES_EXPORTER=none` (and `OTEL_METRICS_EXPORTER`,
+`OTEL_LOGS_EXPORTER`) turns one off, and `OTEL_SDK_DISABLED=true` turns them
+all off. A protocol other than `http/protobuf` or `grpc` leaves that signal
+unexported, with a warning, and `grpc` without `otel-grpc` installed does
+the same. Certificates
 (`OTEL_EXPORTER_OTLP_CERTIFICATE`), compression, timeouts, batching and
 sampling (`OTEL_TRACES_SAMPLER`) are the exporters' and the SDK's own
 variables. An endpoint inside your network is all an air-gapped
@@ -770,8 +774,8 @@ What is sent:
 | Signal | What |
 |---|---|
 | traces | a server span for every request the service answers (`GET /things/{thing_id}`), continuing the trace of whoever called — igni server calling for an erasure, the extension's process calling as a person — from their `traceparent`; a client span for every call the service makes to igni server, which carries the trace on, so igni server's spans join it |
-| metrics | OpenTelemetry's HTTP histograms for the requests answered and the calls made: their count, duration and status (`http.server.duration`, `http.client.duration`; the newer names while `OTEL_SEMCONV_STABILITY_OPT_IN=http` asks for them) |
-| logs | every line that reaches the root logger, in the trace and span it was written in |
+| metrics | OpenTelemetry's HTTP histograms for the requests answered and the calls made: their count, duration and status (`http.server.duration` and `http.client.duration`, in milliseconds; `http.server.request.duration` and `http.client.request.duration`, in seconds, while `OTEL_SEMCONV_STABILITY_OPT_IN=http` asks for them) |
+| logs | every line that reaches the root logger, in the trace and span it was written in: its text, level and where it was written (`code.file.path`, `code.function.name`, `code.line.number`), and an exception's type, message and stack trace; nothing passed in `extra=` |
 
 The resource says which service it was: `service.name` is the id of the
 extension the service ships (from `IGNI_EXTENSION_BUNDLE`), or

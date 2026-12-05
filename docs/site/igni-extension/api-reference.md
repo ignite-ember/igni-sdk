@@ -46,7 +46,7 @@ The environment is read once, in the constructor.
 | `ext.host` | The `Host`: igni as the extension sees it. |
 | `ext.service` | The `ServiceClient` for the backend service, as the signed-in person. Raises `NotConfigured` without `IGNI_SERVICE_URL`. |
 | `ext.tokens` | The person's tokens for the service: `await ext.tokens.token()`, `ext.tokens.signed_in`, `ext.tokens.invalidate()`, `ext.tokens.for_(caller)`. |
-| `ext.tools` | The tool registry: `names(tool)`, `manifest()`, `await check()`, `observing(observer)`. |
+| `ext.tools` | The tool registry: `names(tool)`, `manifest()`, `await check()`, `observing(observer)`, and `observe(observer)`, an observer kept for the life of the process (the telemetry's). |
 | `ext.prompt` | `PromptConditions`: which of its prompt conditions hold. |
 | `ext.busy` | Busy leases: `take(reason, ttl)`, `release(reason)`, `during(reason, ttl)`. |
 | `ext.mcp` | The underlying `mcp` `MCPServer`, for what the decorators do not cover (`ext.mcp.add_tool`, resources, prompts). |

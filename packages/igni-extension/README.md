@@ -1157,16 +1157,26 @@ dependencies = ["igni-extension[otel]"]   # add otel-grpc for OTLP over gRPC
 There is nothing to configure. igni starts the process with the
 organisation's collector in the standard variables
 (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`,
-`OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_RESOURCE_ATTRIBUTES` with the
-extension's `service.version`), read as the specification writes them,
-as an administrator set them in igni's managed `telemetry.otlp`.
+`OTEL_EXPORTER_OTLP_HEADERS`, the exporters' certificate, client key and
+certificate, compression and timeout when igni has them, and
+`OTEL_RESOURCE_ATTRIBUTES` with the extension's `service.version`), read
+as the specification writes them, as an administrator set them in igni's
+managed `telemetry.otlp`. While igni exports nothing, the process gets
+none of them.
+
+The collector is the organisation's, never the bundle's: an
+`OTEL_EXPORTER_OTLP_*` variable or `IGNI_OTEL_CAPTURE_CONTENT` the bundle
+or a grant sets is dropped before the process starts. In igni's sandbox
+the process may reach that collector's host and port beside its own
+service and its `permissions.egress`, and nothing else is added for
+telemetry.
 
 What is sent:
 
 | Signal | What |
 |---|---|
 | traces | `mcp`'s own span for every message igni sends — `tools/call <tool>`, `tools/list`, … — continuing igni's trace from the `traceparent` igni's MCP client puts in the request's `_meta`; a span for every request on the object model (`host call chat.post`, `host get sessions.current`); a client span for every call through `ext.service` (and its `anonymous` and `for_(caller)` clients), which carries the trace on, as does `ext.service.websocket(...)` |
-| metrics | `igni.extension.tool.duration` and `igni.extension.host.duration`, in seconds, by tool or object-model path and by outcome (`error.type`), and OpenTelemetry's HTTP client histogram for the service calls |
+| metrics | `igni.extension.tool.duration` (by `gen_ai.tool.name`) and `igni.extension.host.duration` (by `igni.host.op` and `igni.host.path`), histograms in seconds with buckets from 0.005 to 300, each with `error.type` when the call failed; and OpenTelemetry's HTTP client histogram for the service calls |
 | logs | only when the organisation allows content in its telemetry (`IGNI_OTEL_CAPTURE_CONTENT=true`): a log line can quote what the extension read |
 
 `service.name` is the extension's id, and `igni.extension.id` too.
@@ -1238,7 +1248,7 @@ The environment is read once, in the constructor.
 | `ext.host` | The `Host`: igni as the extension sees it. |
 | `ext.service` | The `ServiceClient` for the backend service, as the signed-in person. Raises `NotConfigured` without `IGNI_SERVICE_URL`. |
 | `ext.tokens` | The person's tokens for the service: `await ext.tokens.token()`, `ext.tokens.signed_in`, `ext.tokens.invalidate()`, `ext.tokens.for_(caller)`. |
-| `ext.tools` | The tool registry: `names(tool)`, `manifest()`, `await check()`, `observing(observer)`. |
+| `ext.tools` | The tool registry: `names(tool)`, `manifest()`, `await check()`, `observing(observer)`, and `observe(observer)`, an observer kept for the life of the process (the telemetry's). |
 | `ext.prompt` | `PromptConditions`: which of its prompt conditions hold. |
 | `ext.busy` | Busy leases: `take(reason, ttl)`, `release(reason)`, `during(reason, ttl)`. |
 | `ext.mcp` | The underlying `mcp` `MCPServer`, for what the decorators do not cover (`ext.mcp.add_tool`, resources, prompts). |

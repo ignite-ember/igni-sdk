@@ -56,6 +56,7 @@ your program. Ignite Ember hosts none of it.
   - [Slash commands](#slash-commands)
   - [Commands in a Fleet VM](#commands-in-a-fleet-vm)
   - [When the connection changes under you](#when-the-connection-changes-under-you)
+  - [Your program's trace, continued by igni](#your-programs-trace-continued-by-igni)
   - [Testing your program](#testing-your-program)
 - [Fleet discovery and signing in](#fleet-discovery-and-signing-in)
   - [Finding the gateway from igni server](#finding-the-gateway-from-igni-server)
@@ -96,6 +97,11 @@ npm install @ignite-ember/igni-client
 
 It needs Node 20 or later, and brings `ws`. It is an ES module with its
 types included; its testing kit is `@ignite-ember/igni-client/testing`.
+
+A program that traces with OpenTelemetry can carry its trace into igni's:
+`pip install 'igni-client[otel]'` (the OpenTelemetry API only) for Python;
+the npm package depends on no OpenTelemetry package. See
+[Your program's trace, continued by igni](#your-programs-trace-continued-by-igni).
 
 Each release's wheels, sdists and npm tarballs are also attached to
 igni-sdk's GitHub release (`sdk-v<version>`), for a machine that cannot
@@ -1100,6 +1106,69 @@ The TypeScript `FakeIgni` cannot play a busy gateway yet (it has no
 A local igni is not reconnected: one that closed has stopped, and the
 client raises `Unavailable`.
 
+### Your program's trace, continued by igni
+
+When an organisation runs its own OpenTelemetry collector, igni and igni
+server export their spans to it, and only to it. A program that traces
+with OpenTelemetry can have igni's work for its calls join its own trace:
+the messages igni continues a trace from (`user_message`, `command`,
+`hitl_response_batch`, `rpc_request`) carry `traceparent`, the current
+span's W3C trace context. igni makes the run, or a server span named
+`rpc <method>`, a child of it, and what igni calls from there (igni server,
+an MCP server's `tools/call`) carries the same trace on.
+
+No method takes it: the transport fills it in, as it does `id` and
+`session_id`, so every method keeps its signature. Outside a span nothing
+is added, and a `traceparent` given on a frame explicitly is kept. An igni
+that exports nothing ignores it.
+
+In Python, install the extra (`igni-client[otel]`); `igni_client.wire.TraceContext`
+reads the current span through OpenTelemetry's propagators. The program
+brings its own SDK and exporter:
+
+```python
+from opentelemetry.sdk.trace import TracerProvider
+
+from igni_client.models import UserMessage
+
+tracer = TracerProvider().get_tracer("acme.reports")
+
+with tracer.start_as_current_span("weekly report"):
+    sent = UserMessage(id="1", text="Summarise this week").wire()
+
+assert '"traceparent": "00-' in sent      # session.ask() sends the same field
+```
+
+```typescript
+import { TRACED_MESSAGES, TraceContext } from "@ignite-ember/igni-client";
+
+// A traced program returns its current span's traceparent here (see below).
+TraceContext.use(() => "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+console.log(TRACED_MESSAGES.has("user_message"), TraceContext.current());  // session.ask() sends it
+TraceContext.use(null);
+```
+
+The TypeScript client depends on no OpenTelemetry package: a program that
+traces hands `TraceContext` a provider once, and `TRACED_MESSAGES` is the
+set of message types it is added to. With `@opentelemetry/api`:
+
+```ts
+import { context, propagation } from "@opentelemetry/api";
+import { TraceContext } from "@ignite-ember/igni-client";
+
+TraceContext.use(() => {
+  const carrier: Record<string, string> = {};
+  propagation.inject(context.active(), carrier);
+  return carrier.traceparent ?? "";
+});
+```
+
+`TraceContext.use(null)` stops it. Whether igni exports at all is
+`status_update.telemetry.enabled` (`StatusUpdate.telemetry`, null from an
+igni that does not say). Handing igni spans to export
+(`telemetry_export`) is igni's window's call, not a client's
+([Not for clients](#not-for-clients)).
+
 ### Testing your program
 
 `igni_client.testing` plays igni — and Fleet's gateway in front of it —
@@ -1591,6 +1660,12 @@ Each is a `TokenSource`: `await source.token()` is a fresh bearer token.
   `SessionSwitch`, `ModelSwitch`, `McpToggle`; the
   [reference](#ignis-methods-by-namespace) says why). `frame.wire()` is
   its JSON.
+- **`igni_client.wire.TraceContext`** — the current OpenTelemetry span's
+  `traceparent`, which `frame.wire()` adds to `UserMessage`, `Command`,
+  `HitlResponseBatch` and `RpcRequest` when they were given none; empty
+  without `igni-client[otel]` or a current span. TypeScript:
+  `TraceContext.use(provider)` and `TRACED_MESSAGES`
+  ([Your program's trace](#your-programs-trace-continued-by-igni)).
 
 ### Errors
 

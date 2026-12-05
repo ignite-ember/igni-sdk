@@ -593,6 +593,69 @@ The TypeScript `FakeIgni` cannot play a busy gateway yet (it has no
 A local igni is not reconnected: one that closed has stopped, and the
 client raises `Unavailable`.
 
+## Your program's trace, continued by igni
+
+When an organisation runs its own OpenTelemetry collector, igni and igni
+server export their spans to it, and only to it. A program that traces
+with OpenTelemetry can have igni's work for its calls join its own trace:
+the messages igni continues a trace from (`user_message`, `command`,
+`hitl_response_batch`, `rpc_request`) carry `traceparent`, the current
+span's W3C trace context. igni makes the run, or a server span named
+`rpc <method>`, a child of it, and what igni calls from there (igni server,
+an MCP server's `tools/call`) carries the same trace on.
+
+No method takes it: the transport fills it in, as it does `id` and
+`session_id`, so every method keeps its signature. Outside a span nothing
+is added, and a `traceparent` given on a frame explicitly is kept. An igni
+that exports nothing ignores it.
+
+In Python, install the extra (`igni-client[otel]`); `igni_client.wire.TraceContext`
+reads the current span through OpenTelemetry's propagators. The program
+brings its own SDK and exporter:
+
+```python
+from opentelemetry.sdk.trace import TracerProvider
+
+from igni_client.models import UserMessage
+
+tracer = TracerProvider().get_tracer("acme.reports")
+
+with tracer.start_as_current_span("weekly report"):
+    sent = UserMessage(id="1", text="Summarise this week").wire()
+
+assert '"traceparent": "00-' in sent      # session.ask() sends the same field
+```
+
+```typescript
+import { TRACED_MESSAGES, TraceContext } from "@ignite-ember/igni-client";
+
+// A traced program returns its current span's traceparent here (see below).
+TraceContext.use(() => "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+console.log(TRACED_MESSAGES.has("user_message"), TraceContext.current());  // session.ask() sends it
+TraceContext.use(null);
+```
+
+The TypeScript client depends on no OpenTelemetry package: a program that
+traces hands `TraceContext` a provider once, and `TRACED_MESSAGES` is the
+set of message types it is added to. With `@opentelemetry/api`:
+
+```ts
+import { context, propagation } from "@opentelemetry/api";
+import { TraceContext } from "@ignite-ember/igni-client";
+
+TraceContext.use(() => {
+  const carrier: Record<string, string> = {};
+  propagation.inject(context.active(), carrier);
+  return carrier.traceparent ?? "";
+});
+```
+
+`TraceContext.use(null)` stops it. Whether igni exports at all is
+`status_update.telemetry.enabled` (`StatusUpdate.telemetry`, null from an
+igni that does not say). Handing igni spans to export
+(`telemetry_export`) is igni's window's call, not a client's
+([Not for clients](/docs/sdk/igni-client/access#not-for-clients)).
+
 ## Testing your program
 
 `igni_client.testing` plays igni — and Fleet's gateway in front of it —

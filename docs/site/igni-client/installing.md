@@ -20,6 +20,11 @@ npm install @ignite-ember/igni-client
 It needs Node 20 or later, and brings `ws`. It is an ES module with its
 types included; its testing kit is `@ignite-ember/igni-client/testing`.
 
+A program that traces with OpenTelemetry can carry its trace into igni's:
+`pip install 'igni-client[otel]'` (the OpenTelemetry API only) for Python;
+the npm package depends on no OpenTelemetry package. See
+[Your program's trace, continued by igni](/docs/sdk/igni-client/guides#your-program-s-trace-continued-by-igni).
+
 Each release's wheels, sdists and npm tarballs are also attached to
 igni-sdk's GitHub release (`sdk-v<version>`), for a machine that cannot
 reach PyPI or npm. The
