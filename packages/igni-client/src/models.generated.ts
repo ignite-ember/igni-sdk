@@ -705,6 +705,8 @@ export interface ExtensionSummary {
   faulty?: string;
   /** The host permissions it was granted, for display. */
   host?: string[];
+  /** The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. */
+  host_schema_version?: string;
   /** The extension's id, a reverse-DNS name. */
   id: string;
   /** Status indicators it contributes. */

@@ -773,6 +773,8 @@ class ExtensionSummary(Model):
     """Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers."""
     host: list[str] = Field(default_factory=list)
     """The host permissions it was granted, for display."""
+    host_schema_version: str = "1.14.0"
+    """The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it."""
     id: str
     """The extension's id, a reverse-DNS name."""
     indicators: list[ExtensionIndicator] = Field(default_factory=list)
