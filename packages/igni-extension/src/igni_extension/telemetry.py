@@ -209,6 +209,27 @@ class ExtensionTelemetry:
     """The histogram of tool calls, in seconds."""
     HOST_DURATION = "igni.extension.host.duration"
     """The histogram of requests on the host's object model, in seconds."""
+    DURATION_BUCKETS: tuple[float, ...] = (
+        0.005,
+        0.01,
+        0.025,
+        0.05,
+        0.075,
+        0.1,
+        0.25,
+        0.5,
+        0.75,
+        1.0,
+        2.5,
+        5.0,
+        7.5,
+        10.0,
+        30.0,
+        60.0,
+        120.0,
+        300.0,
+    )
+    """Bucket bounds in seconds: OpenTelemetry's HTTP duration buckets, extended for long tool calls."""
 
     def __init__(
         self,
@@ -254,12 +275,16 @@ class ExtensionTelemetry:
         self._tracer = tracers.get_tracer("igni_extension")
         meter = meters.get_meter("igni_extension")
         self._tool_duration = meter.create_histogram(
-            self.TOOL_DURATION, unit="s", description="How long each tool call took."
+            self.TOOL_DURATION,
+            unit="s",
+            description="How long each tool call took.",
+            explicit_bucket_boundaries_advisory=self.DURATION_BUCKETS,
         )
         self._host_duration = meter.create_histogram(
             self.HOST_DURATION,
             unit="s",
             description="How long each request on igni's object model took.",
+            explicit_bucket_boundaries_advisory=self.DURATION_BUCKETS,
         )
         if install_globally:
             self._install_globally()

@@ -11,8 +11,9 @@ installed (`pip install 'igni-service[otel]'`). It then exports:
   carries the trace on (`traceparent`) so igni server's spans join it;
 * **metrics** — the requests the service answers and the calls it makes,
   as OpenTelemetry's HTTP histograms: their count, their duration, their
-  status (`http.server.request.duration`, `http.client.request.duration`,
-  or the older names while `OTEL_SEMCONV_STABILITY_OPT_IN` asks for them);
+  status (`http.server.duration`, `http.client.duration` in milliseconds by
+  default; `http.server.request.duration`, `http.client.request.duration` in
+  seconds while `OTEL_SEMCONV_STABILITY_OPT_IN=http` asks for them);
 * **logs** — every log line that reaches the root logger, with the trace
   and span it was written in.
 

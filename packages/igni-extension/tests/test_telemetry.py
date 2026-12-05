@@ -15,7 +15,7 @@ import mcp.shared._otel as mcp_otel
 import pytest
 from opentelemetry import trace
 from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
-from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+from opentelemetry.sdk.metrics.export import HistogramDataPoint, InMemoryMetricReader
 from opentelemetry.sdk.trace import ReadableSpan
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import NonRecordingSpan, SpanContext, SpanKind, StatusCode, TraceFlags
@@ -278,6 +278,29 @@ async def test_tool_calls_are_timed_by_tool_and_outcome(
     }
     assert outcomes == {("lookup", None), ("explode", "ValueError")}
     assert histogram.unit == "s"
+
+
+async def test_both_durations_are_bucketed_in_seconds(
+    ext: IgniExtension, sinks: Sinks, telemetry: ExtensionTelemetry
+) -> None:
+    async with HostHarness(ext) as harness:
+        await harness.call("lookup", {"ticket": "T-1"})
+
+    data = sinks.metrics.get_metrics_data()
+    assert data is not None
+    bounds = {
+        m.name: tuple(p.explicit_bounds)
+        for r in data.resource_metrics
+        for s in r.scope_metrics
+        for m in s.metrics
+        if m.name in (ExtensionTelemetry.TOOL_DURATION, ExtensionTelemetry.HOST_DURATION)
+        for p in m.data.data_points
+        if isinstance(p, HistogramDataPoint)
+    }
+    assert ExtensionTelemetry.TOOL_DURATION in bounds
+    for name, edges in bounds.items():
+        assert edges == ExtensionTelemetry.DURATION_BUCKETS, name
+        assert sum(0 < e < 1 for e in edges) >= 5, f"{name} has no sub-second buckets"
 
 
 async def test_every_request_on_the_object_model_is_a_span_without_its_values(
