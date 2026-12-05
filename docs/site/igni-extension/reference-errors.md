@@ -12,6 +12,7 @@ Read from the code: every public name below, its signature and its docstring. Im
 | [`IgniExtensionError`](#igniextensionerror) | Anything this SDK raises on purpose. |
 | [`NotConfigured`](#notconfigured) | igni did not start this process with what the call needs. |
 | [`NotSignedIn`](#notsignedin) | Nobody is signed in to igni, so there is no token for the service. |
+| [`SchemaMismatch`](#schemamismatch) | The igni host speaks another major version of the object model than this SDK was made from. |
 
 ## HostError
 
@@ -94,3 +95,18 @@ Based on [`IgniExtensionError`](/docs/sdk/igni-extension/reference-errors#igniex
 Nobody is signed in to igni, so there is no token for the service.
 
 The person can fix this: signing in to igni is the answer.
+
+## SchemaMismatch
+
+```python
+class SchemaMismatch(IgniExtensionError)
+```
+
+Based on [`IgniExtensionError`](/docs/sdk/igni-extension/reference-errors#igniextensionerror).
+
+The igni host speaks another major version of the object model than this SDK was made from.
+
+A major version changes or removes members (EXTENSIBILITY §8), so the
+two cannot be trusted to mean the same thing by a member's name.
+`host_version` and `sdk_version` are the two versions; the message
+says which side to upgrade.

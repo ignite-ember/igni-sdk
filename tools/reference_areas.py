@@ -147,10 +147,11 @@ NPM_AREAS: Mapping[str, list[Area]] = {
         Area(
             "the-host-object-model",
             "The host object model",
-            ("hostModel.ts", "hostModel.generated.ts"),
+            ("hostModel.ts", "hostModel.generated.ts", "schemaVersion.ts"),
             "How igni appears to a page: the objects, their properties and "
             "their signals. The generated half comes from igni's own host "
-            "schema, and `SCHEMA_VERSION` says which version of it. Every "
+            "schema, and `SCHEMA_VERSION` says which version of it; a host "
+            "on another major version is a `SchemaMismatchError`. Every "
             "field carries the schema's own description: the schema refuses "
             "a member it cannot describe, so there is none the SDK would "
             "have to say nothing about.",

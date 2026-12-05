@@ -48,6 +48,7 @@ describe("the package root", () => {
       "Property",
       "RENEW_BEFORE_MS",
       "SCHEMA_VERSION",
+      "SchemaMismatchError",
       "ServiceError",
       "ServiceLink",
       "Signal",

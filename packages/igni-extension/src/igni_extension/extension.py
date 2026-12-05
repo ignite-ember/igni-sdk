@@ -341,7 +341,8 @@ class IgniExtension(ReleasedNames):
         `ext.run()` does this itself, and stays connected so that signals
         arrive; a test or a script that drives the extension without
         `run()` calls it. Raises `NotConfigured` outside igni, where there is
-        no host to connect to, and `HostUnavailable` if the host does not answer.
+        no host to connect to, `HostUnavailable` if the host does not answer, and
+        `SchemaMismatch` if the host's object model is another major version.
         """
         await self._connection.connect()
 

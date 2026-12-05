@@ -7,7 +7,7 @@ run summary. Releases before 0.2.2 predate this file.
 
 ## 0.2.6
 
-0.2.6 follows igni-core 1.0.18 and the igni server release that keeps secrets. An app sets named secrets on each of its spaces; the space's VM gets them as environment variables in its agents' shell commands. Nothing is removed.
+0.2.6 follows igni-core 1.0.18 and the igni server release that keeps secrets. An app sets named secrets on each of its spaces; the space's VM gets them as environment variables in its agents' shell commands, and an extension refuses a host whose object model is another major version. Nothing is removed.
 
 ### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
 
@@ -19,9 +19,14 @@ run summary. Releases before 0.2.2 predate this file.
 
 - `igni-service` holds `opentelemetry-api` below 1.46: 1.46.0 refuses the arguments FastAPI 0.165's telemetry passes to `get_logger`, so a service built from a fresh install failed on its first request.
 
+### `igni-extension` (PyPI) and `@ignite-ember/extension-bridge` (npm)
+
+- The host model is generated from igni-core's host schema 1.14.0 (was 1.13.1). The members were already there; igni-core versioned them as 1.14.0, and `SCHEMA_VERSION` says so.
+- A host on another version of the object model is now checked, as igni-core's EXTENSIBILITY §8 promises. A different major fails loudly: `igni-extension`'s `connect()` and every `ext.host` call raise the new `SchemaMismatch` (and `ext.run()`'s connection logs it as an error and stops), the bridge's `connect()` rejects with the new `SchemaMismatchError`; both name the host's version, the SDK's, and which to upgrade. An older minor connects with a warning, and a `not_found` from it says which host schema the member needs. A newer minor connects with a debug line. A host that sends no version, or one that is not semver, is not checked. The bridge reads the version from a new optional `schemaVersion` in `hello`, which igni's app does not send yet.
+
 ### Unchanged
 
-- `igni-extension`, `@ignite-ember/extension-bridge`, `@ignite-ember/ui-react` and `@ignite-ember/ui-css`: their versions move for lockstep only.
+- `@ignite-ember/ui-react` and `@ignite-ember/ui-css`: their versions move for lockstep only.
 
 ## 0.2.5
 

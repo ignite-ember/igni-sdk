@@ -12,6 +12,7 @@ import type { Bridge } from "./contract.js";
 import { Correlator } from "./correlator.js";
 import { HostError, type HostLink, type Signal } from "./hostModel.js";
 import { Host } from "./hostModel.generated.js";
+import { SchemaCheck } from "./schemaVersion.js";
 import type {
   ExtensionSettings,
   HelloMessage,
@@ -92,6 +93,7 @@ export class GuestBridge<
   constructor(
     private readonly channel: HostChannel,
     hello: HelloMessage,
+    private readonly schema: SchemaCheck = new SchemaCheck(hello.schemaVersion),
   ) {
     this.extensionId = hello.extensionId;
     this.settings = (hello.settings ?? {}) as S;
@@ -232,15 +234,21 @@ export class GuestBridge<
   }
 
   private settleHostRequest(reply: HostReplyMessage): void {
-    if (reply.ok) this.hostRequests.resolve(reply.id, reply.result);
-    else
-      this.hostRequests.reject(
-        reply.id,
-        new HostError(
-          reply.error?.code ?? "failed",
-          reply.error?.message ?? "the host refused without saying why",
-        ),
-      );
+    if (reply.ok) {
+      this.hostRequests.resolve(reply.id, reply.result);
+      return;
+    }
+    const code = reply.error?.code ?? "failed";
+    const message = reply.error?.message ?? "the host refused without saying why";
+    this.hostRequests.reject(
+      reply.id,
+      new HostError(
+        code,
+        code === "not_found" && this.schema.hostIsOlder
+          ? `${message} (${this.schema.missingMemberNote()})`
+          : message,
+      ),
+    );
   }
 
   private settleTokenRequest(reply: ServiceTokenReplyMessage): void {

@@ -31,4 +31,8 @@ it is.
 the bridge passes on what the host sent without checking it against
 them.
 
+Rejects with a `SchemaMismatchError` when the host's object model is
+another major version than `SCHEMA_VERSION`; an older minor connects
+with a console warning (EXTENSIBILITY §8).
+
 **Also** [`LaunchParams`](/docs/sdk/extension-bridge/reference-the-wire#launchparams), [`ExtensionSettings`](/docs/sdk/extension-bridge/reference-the-wire#extensionsettings), [`Bridge`](/docs/sdk/extension-bridge/reference-what-a-page-is-handed#bridge).

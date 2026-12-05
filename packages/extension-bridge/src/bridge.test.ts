@@ -10,7 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { connect } from "./bridge.js";
 import { HostError } from "./hostModel.js";
+import { SCHEMA_VERSION } from "./hostModel.generated.js";
 import { BRIDGE_VERSION } from "./protocol.js";
+import { SchemaCheck, SchemaMismatchError } from "./schemaVersion.js";
 import { ServiceError } from "./service.js";
 
 /** Stands in for the host app's window. */
@@ -191,6 +193,158 @@ describe("connecting", () => {
     host.send(hello({ extensionId: "acme.second" }));
 
     await expect(pending).resolves.toMatchObject({ extensionId: "acme.second" });
+  });
+});
+
+describe("the host's schema version (EXTENSIBILITY §8)", () => {
+  const [MAJOR, MINOR, PATCH] = SCHEMA_VERSION.split(".").map(Number);
+  const NEWER_MINOR = `${MAJOR}.${MINOR + 1}.0`;
+  const OLDER_MINOR = `${MAJOR}.${MINOR - 1}.5`;
+  const NEXT_MAJOR = `${MAJOR + 1}.0.0`;
+  const LAST_MAJOR = `${MAJOR - 1}.9.0`;
+
+  let warn: ReturnType<typeof vi.spyOn>;
+  let debug: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    warn.mockRestore();
+    debug.mockRestore();
+  });
+
+  async function connectTo(schemaVersion: string | undefined) {
+    const host = fakeHost();
+    const pending = connect();
+    host.send(hello(schemaVersion === undefined ? {} : { schemaVersion }));
+    return { host, pending };
+  }
+
+  it.each([SCHEMA_VERSION, `${MAJOR}.${MINOR}.${PATCH + 7}`])(
+    "connects quietly to a host on this minor (%s)",
+    async (version) => {
+      const { pending } = await connectTo(version);
+
+      await expect(pending).resolves.toMatchObject({ extensionId: "acme.scanner" });
+      expect(warn).not.toHaveBeenCalled();
+      expect(debug).not.toHaveBeenCalled();
+    },
+  );
+
+  it("connects to a newer minor with only a debug line", async () => {
+    const { pending } = await connectTo(NEWER_MINOR);
+
+    await expect(pending).resolves.toMatchObject({ extensionId: "acme.scanner" });
+    expect(warn).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledWith(
+      expect.stringContaining(`the host's schema ${NEWER_MINOR} is newer than the ${SCHEMA_VERSION}`),
+    );
+  });
+
+  it("connects to an older minor with a warning that names the version needed", async () => {
+    const { pending } = await connectTo(OLDER_MINOR);
+
+    await expect(pending).resolves.toMatchObject({ extensionId: "acme.scanner" });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain(
+      `this igni's host schema is ${OLDER_MINOR}, older than the ${SCHEMA_VERSION}`,
+    );
+    expect(String(warn.mock.calls[0][0])).toContain(
+      `needs igni with host schema ${MAJOR}.${MINOR} or later`,
+    );
+  });
+
+  it.each([
+    [OLDER_MINOR, true],
+    [SCHEMA_VERSION, false],
+    [undefined, false],
+  ])(
+    "says which version a member needs when a host on %s lacks it: %s",
+    async (version, noted) => {
+      const { host, pending } = await connectTo(version);
+      const bridge = await pending;
+      const read = bridge.host.ui.workspace.get();
+      host.send({
+        kind: "host-reply",
+        id: "h1",
+        ok: false,
+        error: { code: "not_found", message: "the host model has no member 'ui.workspace'" },
+      });
+
+      const error = (await read.catch((e: unknown) => e)) as HostError;
+      expect(error).toBeInstanceOf(HostError);
+      expect(error.code).toBe("not_found");
+      expect(error.message.startsWith("the host model has no member 'ui.workspace'")).toBe(true);
+      expect(error.message.includes(`needs igni with host schema ${MAJOR}.${MINOR}`)).toBe(noted);
+    },
+  );
+
+  it("leaves another refusal from an older minor as the host said it", async () => {
+    const { host, pending } = await connectTo(OLDER_MINOR);
+    const bridge = await pending;
+    const read = bridge.host.chat.processing.get();
+    host.send({
+      kind: "host-reply",
+      id: "h1",
+      ok: false,
+      error: { code: "not_granted", message: "chat is not granted" },
+    });
+
+    await expect(read).rejects.toThrow(new HostError("not_granted", "chat is not granted"));
+  });
+
+  it.each([
+    [NEXT_MAJOR, `upgrade @ignite-ember/extension-bridge to a release generated from host schema ${MAJOR + 1}.x`],
+    [LAST_MAJOR, `upgrade igni to a release whose host schema is ${MAJOR}.x`],
+  ])(
+    "refuses another major (%s) loudly, naming both versions and what to upgrade",
+    async (version, upgrade) => {
+      const { host, pending } = await connectTo(version);
+
+      const error = (await pending.catch((e: unknown) => e)) as SchemaMismatchError;
+      expect(error).toBeInstanceOf(SchemaMismatchError);
+      expect(error.name).toBe("SchemaMismatchError");
+      expect([error.hostVersion, error.sdkVersion]).toEqual([version, SCHEMA_VERSION]);
+      expect(error.message).toContain(
+        `version ${version} and this bridge was generated from ${SCHEMA_VERSION}`,
+      );
+      expect(error.message).toContain(upgrade);
+      // Nothing was set up: the page never got a bridge to post through.
+      expect(host.posted).toEqual([]);
+    },
+  );
+
+  it("connects unchecked to a host that does not send a version, as igni's app does not yet", async () => {
+    const { pending } = await connectTo(undefined);
+
+    await expect(pending).resolves.toMatchObject({ extensionId: "acme.scanner" });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("connects with a warning to a version that is not semver", async () => {
+    const { pending } = await connectTo("one");
+
+    await expect(pending).resolves.toMatchObject({ extensionId: "acme.scanner" });
+    expect(warn).toHaveBeenCalledWith(
+      'igni bridge: the host\'s schema version "one" is not semver; it is not checked',
+    );
+  });
+
+  it("keeps waiting past a hello whose schemaVersion is not a string", async () => {
+    const host = fakeHost();
+    const pending = connect();
+    host.send(hello({ schemaVersion: 2 }));
+    host.send(hello({ extensionId: "acme.second", schemaVersion: SCHEMA_VERSION }));
+
+    await expect(pending).resolves.toMatchObject({ extensionId: "acme.second" });
+  });
+
+  it("counts only the same major and an older minor as an older host", () => {
+    expect(new SchemaCheck(OLDER_MINOR).hostIsOlder).toBe(true);
+    expect(new SchemaCheck(`${MAJOR}.${MINOR - 1}.0-rc.1`).hostIsOlder).toBe(true);
+    for (const version of [SCHEMA_VERSION, NEWER_MINOR, NEXT_MAJOR, LAST_MAJOR, "", "one", undefined])
+      expect(new SchemaCheck(version).hostIsOlder).toBe(false);
   });
 });
 

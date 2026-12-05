@@ -9,3 +9,4 @@ export * from "./contract.js";
 export * from "./hostModel.js";
 export * from "./hostModel.generated.js";
 export * from "./service.js";
+export { SchemaMismatchError } from "./schemaVersion.js";

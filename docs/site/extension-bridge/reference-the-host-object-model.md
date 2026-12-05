@@ -2,7 +2,7 @@
 
 # The host object model
 
-How igni appears to a page: the objects, their properties and their signals. The generated half comes from igni's own host schema, and `SCHEMA_VERSION` says which version of it. Every field carries the schema's own description: the schema refuses a member it cannot describe, so there is none the SDK would have to say nothing about.
+How igni appears to a page: the objects, their properties and their signals. The generated half comes from igni's own host schema, and `SCHEMA_VERSION` says which version of it; a host on another major version is a `SchemaMismatchError`. Every field carries the schema's own description: the schema refuses a member it cannot describe, so there is none the SDK would have to say nothing about.
 
 Read from the source: every name below, its signature, its JSDoc, and — for a type or a class — its own members.
 
@@ -175,6 +175,7 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`HostNotifications`](#hostnotifications) | class | `hostModel.generated.ts` | The floor's notifications. Its own always; everyone's with `notifications`. |
 | [`HostSelf`](#hostself) | class | `hostModel.generated.ts` | This extension, as the host sees it. |
 | [`Host`](#host) | class | `hostModel.generated.ts` | The root. `changed` reports every change anywhere in the model, for an extension that wants to see all of it; each delivery needs the grant of the member that changed. |
+| [`SchemaMismatchError`](#schemamismatcherror) | class | `schemaVersion.ts` | The host speaks another major version of the object model than this package was generated from, so a member's name may not mean the same to both. `connect()` rejects with it; |
 
 ## JsonValue
 
@@ -3651,3 +3652,25 @@ The root. `changed` reports every change anywhere in the model, for an extension
 |---|---|---|---|
 | `contexts` | `(Record<string, string>)[]` | required | The contexts to answer in: at most 16, each a set of named text fields. |
 | `questions` | `DecisionQuestion[]` | required | The questions to answer about every context: 1–16 `DecisionQuestion`s. |
+
+## SchemaMismatchError
+
+```typescript
+class SchemaMismatchError extends Error
+```
+
+The host speaks another major version of the object model than this
+package was generated from, so a member's name may not mean the same
+to both. `connect()` rejects with it; the message says which side to
+upgrade.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `constructor` | method | `(readonly hostVersion: string, readonly sdkVersion: string)` | The mismatch, with both versions. |
+
+### SchemaMismatchError.constructor()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `hostVersion` | `string` | required | the schema version the host said it speaks. |
+| `sdkVersion` | `string` | required | the schema version this package was generated from. |

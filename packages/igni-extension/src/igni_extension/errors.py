@@ -30,6 +30,37 @@ class HostUnavailable(IgniExtensionError):
     """The igni host that started this process did not answer as expected."""
 
 
+class SchemaMismatch(IgniExtensionError):
+    """The igni host speaks another major version of the object model than this SDK was made from.
+
+    A major version changes or removes members (EXTENSIBILITY §8), so the
+    two cannot be trusted to mean the same thing by a member's name.
+    `host_version` and `sdk_version` are the two versions; the message
+    says which side to upgrade.
+    """
+
+    def __init__(self, host_version: str, sdk_version: str) -> None:
+        self.host_version = host_version
+        """The schema version the host said it speaks."""
+        self.sdk_version = sdk_version
+        """The schema version this SDK's host model was generated from."""
+        host_major, sdk_major = (int(v.split(".", 1)[0]) for v in (host_version, sdk_version))
+        if host_major > sdk_major:
+            upgrade = (
+                f"upgrade igni-extension to a release generated from host schema {host_major}.x"
+            )
+        else:
+            upgrade = (
+                f"upgrade igni to a release whose host schema is {sdk_major}.x, or use an "
+                f"igni-extension generated from host schema {host_major}.x"
+            )
+        super().__init__(
+            f"igni's host object model is version {host_version} and this igni-extension "
+            f"was generated from {sdk_version}: a different major version changes or removes "
+            f"members, so they cannot work together — {upgrade}"
+        )
+
+
 class HostErrorCode(StrEnum):
     """Why the igni host refused or failed a request. Each is the string it was."""
 
