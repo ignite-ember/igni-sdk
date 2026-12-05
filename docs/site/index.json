@@ -1141,27 +1141,11 @@
     },
     {
       "package": "igni-client",
-      "slug": "telemetry",
-      "title": "Telemetry",
-      "description": "Spans handed to igni, which exports them to the organisation's own OpenTelemetry collector while it collects telemetry.",
-      "category": "reference",
-      "order": 32,
-      "file": "igni-client/telemetry.md",
-      "sections": [
-        {
-          "level": 2,
-          "id": "igni-telemetry-export",
-          "title": "igni.telemetry.export()"
-        }
-      ]
-    },
-    {
-      "package": "igni-client",
       "slug": "access",
       "title": "Access: who may call what",
       "description": "Which connections may make each call — client, approver, window — and how a connection's standing is decided.",
       "category": "reference",
-      "order": 33,
+      "order": 32,
       "file": "igni-client/access.md",
       "sections": [
         {
@@ -1187,7 +1171,7 @@
       "title": "Models reference",
       "description": "Every model igni-client reads or sends, field by field, with the methods that return it and the models it is part of.",
       "category": "reference",
-      "order": 34,
+      "order": 33,
       "file": "igni-client/models-reference.md",
       "sections": [
         {
@@ -1927,16 +1911,6 @@
         },
         {
           "level": 2,
-          "id": "telemetry",
-          "title": "Telemetry"
-        },
-        {
-          "level": 3,
-          "id": "telemetryexportresult",
-          "title": "TelemetryExportResult"
-        },
-        {
-          "level": 2,
           "id": "in-messages-and-push-notifications",
           "title": "In messages and push notifications"
         },
@@ -2177,51 +2151,6 @@
         },
         {
           "level": 3,
-          "id": "otlpanyvalue",
-          "title": "OtlpAnyValue"
-        },
-        {
-          "level": 3,
-          "id": "otlpevent",
-          "title": "OtlpEvent"
-        },
-        {
-          "level": 3,
-          "id": "otlpkeyvalue",
-          "title": "OtlpKeyValue"
-        },
-        {
-          "level": 3,
-          "id": "otlpresource",
-          "title": "OtlpResource"
-        },
-        {
-          "level": 3,
-          "id": "otlpresourcespans",
-          "title": "OtlpResourceSpans"
-        },
-        {
-          "level": 3,
-          "id": "otlpscope",
-          "title": "OtlpScope"
-        },
-        {
-          "level": 3,
-          "id": "otlpscopespans",
-          "title": "OtlpScopeSpans"
-        },
-        {
-          "level": 3,
-          "id": "otlpspan",
-          "title": "OtlpSpan"
-        },
-        {
-          "level": 3,
-          "id": "otlpstatus",
-          "title": "OtlpStatus"
-        },
-        {
-          "level": 3,
           "id": "toolcallargs",
           "title": "ToolCallArgs"
         },
@@ -2323,7 +2252,7 @@
       "title": "Events reference",
       "description": "Every message igni sends and a client sends, and every push notification channel's payload, field by field.",
       "category": "reference",
-      "order": 35,
+      "order": 34,
       "file": "igni-client/events-reference.md",
       "sections": [
         {
@@ -2739,7 +2668,7 @@
       "title": "Errors reference",
       "description": "Every error igni-client raises, how they are related, and when each is raised.",
       "category": "reference",
-      "order": 36,
+      "order": 35,
       "file": "igni-client/errors-reference.md",
       "sections": [
         {

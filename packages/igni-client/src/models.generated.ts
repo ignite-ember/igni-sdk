@@ -1591,94 +1591,6 @@ export interface NotificationsReadResult {
 export interface OrchestrateEventPayload {
 }
 
-/** One attribute value: a string, a flag, an integer (as a decimal string) or a number. */
-export interface OtlpAnyValue {
-  /** A flag. */
-  boolValue?: boolean | null;
-  /** A number. */
-  doubleValue?: number | null;
-  /** An integer, as a decimal string. */
-  intValue?: string | number | null;
-  /** A string value. */
-  stringValue?: string | null;
-}
-
-/** Something that happened during a span. */
-export interface OtlpEvent {
-  /** The event's attributes. */
-  attributes?: OtlpKeyValue[];
-  /** What happened. */
-  name: string;
-  /** When, in nanoseconds since the epoch. */
-  timeUnixNano?: string | number;
-}
-
-/** One attribute. */
-export interface OtlpKeyValue {
-  /** The attribute's name. */
-  key: string;
-  /** Its value. */
-  value?: OtlpAnyValue;
-}
-
-/** What recorded the spans: the window's `service.name` and its host. */
-export interface OtlpResource {
-  /** The resource's attributes. */
-  attributes?: OtlpKeyValue[];
-}
-
-/** The spans of one resource. */
-export interface OtlpResourceSpans {
-  /** What recorded them. */
-  resource?: OtlpResource;
-  /** The spans, by scope. */
-  scopeSpans?: OtlpScopeSpans[];
-}
-
-/** The instrumentation scope the spans were recorded under. */
-export interface OtlpScope {
-  /** The scope's name. */
-  name?: string;
-}
-
-/** The spans of one instrumentation scope. */
-export interface OtlpScopeSpans {
-  /** The scope. */
-  scope?: OtlpScope;
-  /** Its spans. */
-  spans?: OtlpSpan[];
-}
-
-/** One span of the window's. */
-export interface OtlpSpan {
-  /** The span's attributes. */
-  attributes?: OtlpKeyValue[];
-  /** When it ended, in nanoseconds. */
-  endTimeUnixNano: string | number;
-  /** What happened during it. */
-  events?: OtlpEvent[];
-  /** 1 internal, 2 server, 3 client. */
-  kind?: number;
-  /** What the span times. */
-  name: string;
-  /** Its parent span; empty for a root. */
-  parentSpanId?: string;
-  /** The span, 16 hex digits. */
-  spanId: string;
-  /** When it started, in nanoseconds. */
-  startTimeUnixNano: string | number;
-  /** How it ended. */
-  status?: OtlpStatus;
-  /** The trace, 32 hex digits. */
-  traceId: string;
-}
-
-/** How a span ended: 0 unset, 1 ok, 2 error. Its message is never read. */
-export interface OtlpStatus {
-  /** 0 unset, 1 ok, 2 error. */
-  code?: number;
-}
-
 /**
  * The session's output style changed.
  *
@@ -3254,22 +3166,6 @@ export interface TeamTurn {
   seq?: number;
   /** Id of the `spawn_agent` / `spawn_team` call the card is for; empty if unknown. */
   tool_call_id?: string;
-}
-
-/** An OTLP/JSON `ExportTraceServiceRequest`: the window's spans, by resource and scope. */
-export interface TelemetryExportArgs {
-  /** The spans, as OTLP's JSON encoding writes them. */
-  resourceSpans?: OtlpResourceSpans[];
-}
-
-/** What igni did with a batch of the window's spans. */
-export interface TelemetryExportResult {
-  /** Spans handed to igni's exporter. */
-  accepted?: number;
-  /** Spans not exported: telemetry is off, the batch was over its limits, or the window sent too many too fast. */
-  dropped?: number;
-  /** Whether igni exports to the organisation's collector; false drops every span. */
-  exporting: boolean;
 }
 
 /** Whether the organisation collects telemetry, for a window that times its own work. */

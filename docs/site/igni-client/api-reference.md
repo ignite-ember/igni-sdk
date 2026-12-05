@@ -217,6 +217,5 @@ and the [access](/docs/sdk/igni-client/concepts#who-may-call-what) it needs.
 | [Sign-in and server](/docs/sdk/igni-client/sign-in-and-server) | `igni.auth`, `session.auth` |
 | [Approver tokens](/docs/sdk/igni-client/approvers) | `igni.approvers` |
 | [igni's window model](/docs/sdk/igni-client/window) | `igni.window` |
-| [Telemetry](/docs/sdk/igni-client/telemetry) | `igni.telemetry` |
 
 [Who may call what](/docs/sdk/igni-client/access) · [Models](/docs/sdk/igni-client/models-reference) · [Events](/docs/sdk/igni-client/events-reference) · [Errors](/docs/sdk/igni-client/errors-reference)
