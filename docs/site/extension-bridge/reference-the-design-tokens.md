@@ -82,6 +82,8 @@ function applyThemeTokens(tokens: ThemeTokens, root: HTMLElement): void
 Apply tokens inside the extension's own document.
 
 Called by the guest bridge. Separate from reading them so the two
-halves can be tested without a frame between them.
+halves can be tested without a frame between them. A layout token
+(`--inset-top`) the host stops sending is removed from `root`, so the
+page falls back to its default rather than keeping the last value.
 
 **Also** [`ThemeTokens`](/docs/sdk/extension-bridge/reference-the-design-tokens#themetokens).
