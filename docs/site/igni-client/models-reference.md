@@ -126,6 +126,16 @@ Every chat that is doing something or is unread; any other chat is idle and read
 
 **Returned by** [`igni.sessions.states()`](/docs/sdk/igni-client/sessions#igni-sessions-states), [`igni.sessions.mark_seen()`](/docs/sdk/igni-client/sessions#igni-sessions-mark-seen).
 
+### TelemetryStatus
+
+Whether the organisation collects telemetry, for a window that times its own work.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | required | True when igni exports to the organisation's own OpenTelemetry collector: a window may then hand igni its spans (`telemetry_export`) and send `traceparent` on its messages. |
+
+**Part of** [`StatusUpdate`](/docs/sdk/igni-client/events-reference#statusupdate).
+
 ### TodoItem
 
 One item in the agent's todo checklist.

@@ -457,6 +457,7 @@ Wire type `status_update`.
 | `output_tokens` | `int` | `0` | Tokens the model has produced so far in this session. |
 | `permission_mode` | `str` | `'default'` | The active permission mode: `default`, `plan`, `acceptEdits`, `bypassPermissions` or `dontAsk`. Other values may appear; treat them as unknown. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
+| `telemetry` | [`TelemetryStatus`](/docs/sdk/igni-client/models-reference#telemetrystatus)` \| None` | `None` | Whether the organisation collects telemetry. Null from an igni that does not say, which a window reads as off. |
 | `theme` | `dict[str, JsonValue] \| None` | `None` | Brand colour overrides from the signed-in account's group, keyed by theme token. Null for igni's own palette. |
 | `type` | `Literal['status_update']` | `'status_update'` | always `'status_update'`. Always `status_update`: what kind of message this is. |
 
@@ -1036,6 +1037,7 @@ Wire type `command`. igni-client sends it as [`session.command()`](/docs/sdk/ign
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
 | `text` | `str` | `''` | The command as typed, slash included, e.g. `/help`. |
+| `traceparent` | `str` | `''` | The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise. |
 | `type` | `Literal['command']` | `'command'` | always `'command'`. Always `command`: what kind of message this is. |
 
 ### HitlDecision
@@ -1087,6 +1089,7 @@ Wire type `hitl_response_batch`. igni-client sends it from `ApprovalRequested.ap
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
+| `traceparent` | `str` | `''` | The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise. |
 | `type` | `Literal['hitl_response_batch']` | `'hitl_response_batch'` | always `'hitl_response_batch'`. Always `hitl_response_batch`: what kind of message this is. |
 
 ### McpToggle
@@ -1147,6 +1150,7 @@ Wire type `rpc_request`. igni-client sends it from every generated method.
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `method` | `str` | `''` | The name of the method to call. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
+| `traceparent` | `str` | `''` | The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise. |
 | `type` | `Literal['rpc_request']` | `'rpc_request'` | always `'rpc_request'`. Always `rpc_request`: what kind of message this is. |
 
 ### SessionList
@@ -1226,4 +1230,5 @@ Wire type `user_message`. igni-client sends it from `session.send()` and `sessio
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
 | `text` | `str` | `''` | The message. |
+| `traceparent` | `str` | `''` | The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise. |
 | `type` | `Literal['user_message']` | `'user_message'` | always `'user_message'`. Always `user_message`: what kind of message this is. |

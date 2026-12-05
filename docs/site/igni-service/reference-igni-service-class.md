@@ -205,6 +205,7 @@ IgniService(
     clock: Clock | None = None,
     retry_min: float | None = None,
     accepted_callers: Collection[CallerKind] = frozenset({CallerKind.PERSON}),
+    telemetry: ServiceTelemetry | None = None,
 )
 ```
 
@@ -217,6 +218,7 @@ IgniService(
 | `clock` | `Clock \| None` | `None` | The clock every token's age and expiry is read from; a test passes a `ManualClock`. |
 | `retry_min` | `float \| None` | `None` | Seconds before the first retry of the registration with igni server, when it fails. |
 | `accepted_callers` | `Collection[CallerKind]` | `frozenset({CallerKind.PERSON})` | The kinds of caller `caller` lets in: people only, unless the service says more. |
+| `telemetry` | `ServiceTelemetry \| None` | `None` | Where the service's traces, metrics and logs go; when it is not given, the deployment's collector the standard `OTEL_*` variables name, or nowhere when they name none (`igni_service.telemetry`). |
 
 Based on [`BearerDependencies`](/docs/sdk/igni-service/reference-igni-service-class#bearerdependencies).
 
@@ -278,7 +280,8 @@ which fails closed if it cannot be kept fresh.
 async def aclose() -> None
 ```
 
-Close what this object opened: its HTTP client, and its database engine.
+Close what this object opened: its HTTP client, its database engine,
+and its telemetry, after exporting what it holds.
 
 ### IgniService.install()
 
@@ -295,7 +298,9 @@ Put igni's part of the service on `app`: igni's calls
 cross-origin calls from the extension's page to every route that
 takes its caller's bearer token (`BearerCors`: `person`,
 `optional_person`, `org_admin`, `caller`, `token`, `optional_token`)
-— any origin, the token and nothing else, never cookies.
+— any origin, the token and nothing else, never cookies. With
+telemetry on, a span and the request metrics for every request the
+app answers, continuing the caller's trace (`traceparent`).
 
 ### IgniService.router
 

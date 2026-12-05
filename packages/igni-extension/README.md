@@ -45,6 +45,11 @@ pip install igni-extension        # or: uv add igni-extension
 Python 3.12 or later. The package depends on `mcp` 2, `httpx`,
 `pydantic`, `pydantic-settings`, `anyio` and `websockets`.
 
+Depend on `igni-extension[otel]` so the extension's traces reach an
+organisation that collects them (and `otel-grpc` beside it for OTLP over
+gRPC). Nothing is sent until igni names a collector:
+[Telemetry to the organisation's collector](#telemetry-to-the-organisations-collector).
+
 Each release's wheels and sdists are also attached to igni-sdk's GitHub
 release (`sdk-v<version>`), for a build machine that cannot reach PyPI.
 See [Publishing the SDKs](https://github.com/ignite-ember/igni-sdk/blob/main/docs/PUBLISHING_THE_SDKS.md).
@@ -139,6 +144,7 @@ declares them), and let the backend service upload it. See
   - [Plain functions run off the loop](#plain-functions-run-off-the-loop)
   - [Testing an extension](#testing-an-extension)
   - [Shipping the extension](#shipping-the-extension)
+  - [Telemetry to the organisation's collector](#telemetry-to-the-organisations-collector)
 - [API reference](#api-reference)
   - [`IgniExtension`](#igniextension)
   - [`ToolHints`, `ToolHintsMissing`](#toolhints-toolhintsmissing)
@@ -1130,6 +1136,62 @@ the bundle's options are in
 During development, `IGNI_DEV_EXTENSIONS=1 igni ext install <dir>`
 installs it into your own igni as a development install.
 
+### Telemetry to the organisation's collector
+
+An organisation that runs its own OpenTelemetry collector — the one its
+Grafana reads — can see the extension's process there: every tool call,
+every request on igni's object model and every call to the service, in
+the same trace as the igni turn that caused it and the service request
+it made. It goes to that collector and to nothing else; igni receives
+none of it, and there is no default address. Until igni names a
+collector, nothing is built, nothing is sent, and the OpenTelemetry SDK is
+not imported.
+
+Depend on the extra, so the bundle carries the exporter:
+
+```toml
+[project]
+dependencies = ["igni-extension[otel]"]   # add otel-grpc for OTLP over gRPC
+```
+
+There is nothing to configure. igni starts the process with the
+organisation's collector in the standard variables
+(`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`,
+`OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_RESOURCE_ATTRIBUTES` with the
+extension's `service.version`), read as the specification writes them,
+as an administrator set them in igni's managed `telemetry.otlp`.
+
+What is sent:
+
+| Signal | What |
+|---|---|
+| traces | `mcp`'s own span for every message igni sends — `tools/call <tool>`, `tools/list`, … — continuing igni's trace from the `traceparent` igni's MCP client puts in the request's `_meta`; a span for every request on the object model (`host call chat.post`, `host get sessions.current`); a client span for every call through `ext.service` (and its `anonymous` and `for_(caller)` clients), which carries the trace on, as does `ext.service.websocket(...)` |
+| metrics | `igni.extension.tool.duration` and `igni.extension.host.duration`, in seconds, by tool or object-model path and by outcome (`error.type`), and OpenTelemetry's HTTP client histogram for the service calls |
+| logs | only when the organisation allows content in its telemetry (`IGNI_OTEL_CAPTURE_CONTENT=true`): a log line can quote what the extension read |
+
+`service.name` is the extension's id, and `igni.extension.id` too.
+
+**What never leaves.** A tool's arguments and result, a host request's
+parameters and value, and an exception's message, stack trace and status
+text are never exported: the extension reads the person's files and
+chats, and a failure's own words can quote them. A failure is its type
+(`error.type`). Tokens, secrets and query strings are scrubbed from
+whatever else is recorded.
+
+The extension's own spans join the same traces, through OpenTelemetry's
+process-wide provider, which the telemetry installs:
+
+```py
+from opentelemetry import trace
+
+tracer = trace.get_tracer("acme.tickets")
+
+@ext.tool(hints=READS)
+async def reindex() -> int:
+    with tracer.start_as_current_span("reindex"):
+        ...
+```
+
 ## API reference
 
 Everything below is importable from `igni_extension` unless another
@@ -1146,6 +1208,7 @@ IgniExtension(
     token_transport: httpx.AsyncBaseTransport | None = None,
     service_transport: httpx.AsyncBaseTransport | None = None,
     clock: Clock | None = None,
+    telemetry: ExtensionTelemetry | None = None,
 )
 ```
 
@@ -1161,6 +1224,7 @@ process, at module level, so `python -m igni_extension.manifest` and
 | `token_transport` | The `httpx` transport for requests to the igni backend's token endpoint. Tests pass `FakeHostTokenEndpoint.transport`. |
 | `service_transport` | The `httpx` transport for requests to the backend service. Tests pass an `httpx.MockTransport`. |
 | `clock` | Measures a token's age. Tests pass `testing.ManualClock`. |
+| `telemetry` | Where traces and metrics go. `None` builds them for the collector igni names in the `OTEL_*` variables, or nothing. See [Telemetry](#telemetry-to-the-organisations-collector). |
 
 The environment is read once, in the constructor.
 
@@ -1181,6 +1245,7 @@ The environment is read once, in the constructor.
 | `ext.signals` | The `SignalHandlers` `@ext.on` registered into: list them, or run them in a test. See [`ext.signals`](#extsignals). |
 | `ext.process` | The `ExtensionProcess` `run()` serves; `await ext.process.serve(read, write)` serves one MCP session over streams you hold. See [`ext.process`](#extprocess). |
 | `ext.connection` | The `HostConnection`, the socket to the host: whether there is one, what it granted. You rarely need it. See [`ext.connection`](#extconnection). |
+| `ext.telemetry` | The `ExtensionTelemetry` (`igni_extension.telemetry`), or `None` when igni named no collector. |
 
 **`@ext.tool(*, hints, name=None, description=None)`**
 
@@ -1783,6 +1848,8 @@ shadow them. You never set them yourself, except in tests through
 | `IGNI_SECRET_<NAME>` | Each declared secret (`ledger-token` arrives as `IGNI_SECRET_LEDGER_TOKEN`). |
 | `IGNI_EXTENSION_DATA` | This extension's own directory on the device, kept across reinstalls and updates. |
 | `IGNI_EXTENSION_ASSETS` | Where its assets for this platform are laid out, read-only. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` and the other `OTEL_*` | The organisation's own collector, when it named one: see [Telemetry](#telemetry-to-the-organisations-collector). |
+| `IGNI_OTEL_CAPTURE_CONTENT` | `true` when the organisation allows content in its telemetry; the process then exports its log lines too. |
 
 `IGNI_DEV_EXTENSIONS=1` is a setting of igni itself, not of the process:
 it allows development installs.

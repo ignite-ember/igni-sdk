@@ -85,6 +85,12 @@ class Types:
         if schema.get("format") == "date-time":
             imports.datetime = True
             return "datetime"
+        if "pattern" in schema:
+            # Held here as igni holds it, so a value igni would refuse is
+            # refused before it is sent: an OTLP span's hex ids.
+            imports.typing.add("Annotated")
+            imports.pydantic.add("Field")
+            return f"Annotated[str, Field(pattern={schema['pattern']!r})]"
         return "str"
 
     def _array(self, schema: dict[str, Any], imports: Imports) -> str:

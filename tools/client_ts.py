@@ -43,7 +43,7 @@ from tools.client_names import (
     WAITING_ACCESS_NOTES,
 )
 from tools.client_plan import Placement, Plan, class_for_group, push_class
-from tools.client_python import ENVELOPE, ContractError, pascal
+from tools.client_python import ENVELOPE, TRANSPORT, ContractError, pascal
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = Path("packages/igni-client")
@@ -615,7 +615,7 @@ class TsApiGenerator:
         optional_params: list[str] = []
         values: list[str] = []
         for prop, prop_schema in schema.get("properties", {}).items():
-            if prop in ENVELOPE:
+            if prop in ENVELOPE or prop in TRANSPORT:
                 continue
             if prop == "client_id":
                 values.append(f"{_member(prop)}: this.caller.clientId")

@@ -5,6 +5,28 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+An organisation that runs its own OpenTelemetry collector can see its extensions there: an extension's service and its process send traces and metrics (and the service its logs) to that collector and to nothing else, in the same trace as the igni turn and the igni server call around them. There is no default address: until the standard `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector nothing is built and nothing is sent. Nothing is removed.
+
+### `igni-service` (PyPI)
+
+- A new `otel` extra (`igni-service[otel]`, and `otel-grpc` beside it for OTLP over gRPC). With it installed and `OTEL_EXPORTER_OTLP_ENDPOINT` set, `IgniService` exports a server span for every request it answers, continuing the caller's `traceparent`; a client span for every call to igni server, carrying the trace on; OpenTelemetry's HTTP request histograms; and every log line, in its trace. The resource's `service.name` is the extension's id from the bundle (else `SERVICE_NAME`) and `service.version` its version, under `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES`. The standard per-signal variables, `OTEL_*_EXPORTER=none` and `OTEL_SDK_DISABLED` are honoured. Query strings, credential headers, JWTs, `Bearer` credentials and private keys are scrubbed from everything on its way out. `IgniService(telemetry=...)` takes a `ServiceTelemetry` of its own (`igni_service.telemetry`); `igni.telemetry` is the one in use, or `None`. A collector named without the extra installed is one warning, and nothing is exported. README: *Telemetry to your own collector*.
+
+### `igni-extension` (PyPI)
+
+- A new `otel` extra (`igni-extension[otel]`, and `otel-grpc`). With it in the bundle and a collector named in the process's environment, the process installs its tracer provider as the process's, so `mcp`'s own `tools/call <tool>` span continues igni's trace from the request's `_meta` (SEP-414); every request on the host's object model is a `host <op> <path>` span; every call through `ext.service` (its `anonymous` and `for_(caller)` clients, and `websocket(...)`) carries the trace on to the service; and `igni.extension.tool.duration` and `igni.extension.host.duration` time them by outcome. Nothing a tool is given or returns, no host parameter or value, and no exception's message, stack trace or status text is exported; log lines only when the organisation allows content (`IGNI_OTEL_CAPTURE_CONTENT=true`). `service.name` is the extension's id. `IgniExtension(telemetry=...)`, `ext.telemetry`, and `ext.tools.observe(observer)`, a tool observer kept for the life of the process. README: *Telemetry to the organisation's collector*.
+
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- From igni-core's contract: `user_message`, `command`, `hitl_response_batch` and `rpc_request` may carry `traceparent`, and igni continues that trace. It is the transport's, not a parameter: every method keeps its signature (`session.command("/help")`). The Python client fills it from the current OpenTelemetry span when `igni-client[otel]` (the API only) is installed (`igni_client.wire.TraceContext`); the TypeScript client from the provider a traced program hands `TraceContext.use(...)`. One given explicitly is kept; without a current span nothing is added.
+- A string the contract holds to a pattern is held to it in the models before anything is sent, and `igni_client.testing.sample` makes values that match.
+- `status_update.telemetry` says whether igni exports to the organisation's collector.
+
+### Unchanged
+
+- `@ignite-ember/extension-bridge`, `@ignite-ember/ui-react` and `@ignite-ember/ui-css`.
+
 ## 0.2.6
 
 0.2.6 follows igni-core 1.0.18 and the igni server release that keeps secrets. An app sets named secrets on each of its spaces; the space's VM gets them as environment variables in its agents' shell commands, and an extension refuses a host whose object model is another major version. Nothing is removed.

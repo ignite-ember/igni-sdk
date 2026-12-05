@@ -113,6 +113,7 @@ ServiceClient(
     tokens: HostTokens,
     transport: httpx.AsyncBaseTransport | None = None,
     timeout: float = 30.0,
+    telemetry: ExtensionTelemetry | None = None,
 )
 ```
 
@@ -122,6 +123,7 @@ ServiceClient(
 | `tokens` | `HostTokens` | required | The person's tokens for the service, which every request carries. |
 | `transport` | `httpx.AsyncBaseTransport \| None` | `None` | The HTTP transport the service is reached through, so a test can answer it. |
 | `timeout` | `float` | `30.0` | Seconds to wait for the service before giving up. |
+| `telemetry` | `ExtensionTelemetry \| None` | `None` | Where a span for every call goes, with `traceparent` sent to the service; nowhere when `None`. |
 
 `ext.service`: the extension's service, as the signed-in person.
 

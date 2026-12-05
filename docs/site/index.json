@@ -1226,6 +1226,11 @@
         },
         {
           "level": 3,
+          "id": "telemetrystatus",
+          "title": "TelemetryStatus"
+        },
+        {
+          "level": 3,
           "id": "todoitem",
           "title": "TodoItem"
         },
@@ -2917,6 +2922,11 @@
           "level": 2,
           "id": "shipping-the-extension",
           "title": "Shipping the extension"
+        },
+        {
+          "level": 2,
+          "id": "telemetry-to-the-organisation-s-collector",
+          "title": "Telemetry to the organisation's collector"
         }
       ]
     },
@@ -4220,6 +4230,11 @@
           "level": 3,
           "id": "no-admin-calls-here",
           "title": "No admin calls here"
+        },
+        {
+          "level": 2,
+          "id": "telemetry-to-your-own-collector",
+          "title": "Telemetry to your own collector"
         },
         {
           "level": 2,

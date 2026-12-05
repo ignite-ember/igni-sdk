@@ -482,13 +482,19 @@ requires-dist = [
     { name = "anyio", specifier = ">=4" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "mcp", specifier = ">=2.3,<3" },
+    { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'otel-grpc'", specifier = "~=1.45.2" },
+    { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'otel'", specifier = "~=1.45.2" },
+    { name = "opentelemetry-instrumentation-httpx", marker = "extra == 'otel'", specifier = "~=0.66b2" },
+    { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = "~=1.45.2" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "pydantic-settings", specifier = ">=2.8" },
     { name = "websockets", specifier = ">=15,<17" },
 ]
+provides-extras = ["otel", "otel-grpc"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "igni-extension", extras = ["otel", "otel-grpc"] },
     { name = "mypy", specifier = ">=1.19" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-asyncio", specifier = ">=1.3.0" },
@@ -549,16 +555,23 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "opentelemetry-api", specifier = "<1.46" },
+    { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'otel-grpc'", specifier = "~=1.45.2" },
+    { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'otel'", specifier = "~=1.45.2" },
+    { name = "opentelemetry-instrumentation-fastapi", marker = "extra == 'otel'", specifier = "~=0.66b2" },
+    { name = "opentelemetry-instrumentation-httpx", marker = "extra == 'otel'", specifier = "~=0.66b2" },
+    { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = "~=1.45.2" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "pydantic-settings", specifier = ">=2.8" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.40,<2.2" },
 ]
+provides-extras = ["otel", "otel-grpc"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "aiosqlite", specifier = ">=0.22" },
     { name = "hatchling", specifier = ">=1.27" },
+    { name = "igni-service", extras = ["otel", "otel-grpc"] },
     { name = "mypy", specifier = ">=1.19" },
     { name = "pip", specifier = ">=25" },
     { name = "pytest", specifier = ">=9.0.2" },

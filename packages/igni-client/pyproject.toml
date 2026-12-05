@@ -37,8 +37,19 @@ Documentation = "https://igni.sh/docs/sdk/igni-client"
 Source = "https://github.com/ignite-ember/igni-sdk/tree/main/packages/igni-client"
 Issues = "https://github.com/ignite-ember/igni-sdk/issues"
 
+[project.optional-dependencies]
+# The caller's OpenTelemetry trace on the messages igni continues it from
+# (`traceparent`, igni_client.wire.TraceContext). Only the API: the program
+# that traces brings its own SDK and exporter; without this nothing is sent.
+otel = [
+    "opentelemetry-api>=1.27,<2",
+]
+
 [dependency-groups]
 dev = [
+    # The trace-context tests run against the extra, with an SDK to make spans.
+    "igni-client[otel]",
+    "opentelemetry-sdk>=1.27,<2",
     "pytest>=9.0.2",
     "pytest-asyncio>=1.3.0",
     "ruff>=0.15",

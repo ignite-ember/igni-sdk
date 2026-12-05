@@ -173,6 +173,9 @@ NOT_FOR_CLIENTS: dict[str, str] = {
     "terminal_resize": "igni's window's call: a terminal belongs to the person's chat",
     "terminal_close": "igni's window's call: a terminal belongs to the person's chat",
     "terminal_list": "igni's window's call: it lists the person's chat's own terminals",
+    "telemetry_export": (
+        "igni's window's call: it forwards the window's own spans to the organisation's collector"
+    ),
     "terminal_attach": (
         "igni's window's call: it reattaches the window to its chat's terminal and replays "
         "that terminal's output"

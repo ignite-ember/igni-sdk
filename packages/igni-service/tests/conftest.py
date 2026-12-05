@@ -15,6 +15,15 @@ ORG = "org-acme"
 OTHER_ORG = "org-other"
 
 
+@pytest.fixture(autouse=True)
+def no_collector(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test exports to a collector the developer's shell happens to name."""
+    import os
+
+    for name in [n for n in os.environ if n.startswith("OTEL_")]:
+        monkeypatch.delenv(name)
+
+
 @pytest.fixture
 def clock() -> ManualClock:
     return ManualClock()

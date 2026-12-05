@@ -294,6 +294,7 @@ export const NOT_FOR_CLIENTS: ReadonlySet<string> = new Set([
   "extension_service_token",
   "host_model",
   "set_scheduled_task_mode",
+  "telemetry_export",
   "terminal_attach",
   "terminal_close",
   "terminal_input",

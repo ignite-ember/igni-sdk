@@ -368,6 +368,8 @@ export interface Command {
   session_id?: string;
   /** The command as typed, slash included, e.g. `/help`. */
   text?: string;
+  /** The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise. */
+  traceparent?: string;
   /** Always `command`: what kind of message this is. */
   type?: "command";
 }
@@ -968,6 +970,8 @@ export interface HitlResponseBatch {
   id?: string;
   /** The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. */
   session_id?: string;
+  /** The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise. */
+  traceparent?: string;
   /** Always `hitl_response_batch`: what kind of message this is. */
   type?: "hitl_response_batch";
 }
@@ -2102,6 +2106,8 @@ export interface RpcRequest {
   method?: string;
   /** The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. */
   session_id?: string;
+  /** The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise. */
+  traceparent?: string;
   /** Always `rpc_request`: what kind of message this is. */
   type?: "rpc_request";
 }
@@ -2951,6 +2957,8 @@ export interface StatusUpdate {
   permission_mode?: string;
   /** The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. */
   session_id?: string;
+  /** Whether the organisation collects telemetry. Null from an igni that does not say, which a window reads as off. */
+  telemetry?: TelemetryStatus | null;
   /** Brand colour overrides from the signed-in account's group, keyed by theme token. Null for igni's own palette. */
   theme?: Record<string, JsonValue> | null;
   /** Always `status_update`: what kind of message this is. */
@@ -3158,6 +3166,12 @@ export interface TeamTurn {
   seq?: number;
   /** Id of the `spawn_agent` / `spawn_team` call the card is for; empty if unknown. */
   tool_call_id?: string;
+}
+
+/** Whether the organisation collects telemetry, for a window that times its own work. */
+export interface TelemetryStatus {
+  /** True when igni exports to the organisation's own OpenTelemetry collector: a window may then hand igni its spans (`telemetry_export`) and send `traceparent` on its messages. */
+  enabled: boolean;
 }
 
 /**
@@ -3533,6 +3547,8 @@ export interface UserMessage {
   session_id?: string;
   /** The message. */
   text?: string;
+  /** The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise. */
+  traceparent?: string;
   /** Always `user_message`: what kind of message this is. */
   type?: "user_message";
 }

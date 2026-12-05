@@ -415,6 +415,8 @@ class Command(Frame):
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
     text: str = ""
     """The command as typed, slash included, e.g. `/help`."""
+    traceparent: str = ""
+    """The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise."""
     type: Literal["command"] = "command"
     """Always `command`: what kind of message this is."""
 
@@ -1042,6 +1044,8 @@ class HitlResponseBatch(Frame):
     """Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
+    traceparent: str = ""
+    """The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise."""
     type: Literal["hitl_response_batch"] = "hitl_response_batch"
     """Always `hitl_response_batch`: what kind of message this is."""
 
@@ -2238,6 +2242,8 @@ class RpcRequest(Frame):
     """The name of the method to call."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
+    traceparent: str = ""
+    """The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise."""
     type: Literal["rpc_request"] = "rpc_request"
     """Always `rpc_request`: what kind of message this is."""
 
@@ -3117,6 +3123,8 @@ class StatusUpdate(Event):
     """The active permission mode: `default`, `plan`, `acceptEdits`, `bypassPermissions` or `dontAsk`. Other values may appear; treat them as unknown."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
+    telemetry: TelemetryStatus | None = None
+    """Whether the organisation collects telemetry. Null from an igni that does not say, which a window reads as off."""
     theme: dict[str, JsonValue] | None = None
     """Brand colour overrides from the signed-in account's group, keyed by theme token. Null for igni's own palette."""
     type: Literal["status_update"] = "status_update"
@@ -3329,6 +3337,13 @@ class TeamTurn(Model):
     """Position of the card's first event in the session's event log."""
     tool_call_id: str = ""
     """Id of the `spawn_agent` / `spawn_team` call the card is for; empty if unknown."""
+
+
+class TelemetryStatus(Model):
+    """Whether the organisation collects telemetry, for a window that times its own work."""
+
+    enabled: bool
+    """True when igni exports to the organisation's own OpenTelemetry collector: a window may then hand igni its spans (`telemetry_export`) and send `traceparent` on its messages."""
 
 
 class TerminalExitedPayload(Model):
@@ -3718,6 +3733,8 @@ class UserMessage(Frame):
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
     text: str = ""
     """The message."""
+    traceparent: str = ""
+    """The W3C trace context of the action this message is part of, when the organisation collects telemetry; igni continues that trace. Empty otherwise."""
     type: Literal["user_message"] = "user_message"
     """Always `user_message`: what kind of message this is."""
 

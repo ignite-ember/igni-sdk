@@ -23,6 +23,11 @@ BANNER = (
 #: Fields every message carries, which the bases in ``igni_client.wire`` declare.
 ENVELOPE = ("type", "id", "session_id", "event_seq")
 
+#: Transport metadata a message may carry, which igni-client fills in itself and
+#: no method takes: ``traceparent``, the caller's current OpenTelemetry trace
+#: (``igni_client.wire.TraceContext``), so igni continues it.
+TRANSPORT = ("traceparent",)
+
 #: What a field may not be called in a Pydantic model: `BaseModel`'s own names.
 _RESERVED = frozenset(
     {

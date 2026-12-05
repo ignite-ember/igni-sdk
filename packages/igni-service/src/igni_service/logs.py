@@ -30,7 +30,7 @@ class ServiceLogs:
         call more than once.
         """
         logger = logging.getLogger(LOGGER)
-        if logger.handlers or logging.getLogger().handlers:
+        if cls._shown(logger) or cls._shown(logging.getLogger()):
             return False
         handler = logging.StreamHandler(sys.stderr)
         handler.setFormatter(_Uvicornish(cls.FORMAT))
@@ -38,6 +38,15 @@ class ServiceLogs:
         if logger.level == logging.NOTSET:
             logger.setLevel(logging.INFO)
         return True
+
+    @staticmethod
+    def _shown(logger: logging.Logger) -> bool:
+        """Whether a handler on `logger` puts lines where a person reads them.
+
+        The telemetry's handler (`igni_service.telemetry`) sends them to the
+        collector, which nobody watching the process sees.
+        """
+        return any(not getattr(h, "igni_telemetry", False) for h in logger.handlers)
 
 
 class _Uvicornish(logging.Formatter):

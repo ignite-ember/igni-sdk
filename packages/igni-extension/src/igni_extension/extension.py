@@ -13,7 +13,7 @@ ext.run()
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from pydantic import BaseModel
@@ -28,7 +28,7 @@ from igni_extension.hints import ToolHints
 from igni_extension.hooks import HookEvent, HookHandler
 from igni_extension.host import Host
 from igni_extension.mcp_server import ExtensionMcpServer
-from igni_extension.members import Signal
+from igni_extension.members import HostLink, Signal
 from igni_extension.offline import OfflineHost
 from igni_extension.process import ExtensionProcess
 from igni_extension.prompt import PromptConditions
@@ -37,8 +37,12 @@ from igni_extension.service import ServiceAccess, ServiceClient
 from igni_extension.service_events import ServiceEventHandler
 from igni_extension.session import HostSession
 from igni_extension.signals import SignalHandlers
+from igni_extension.telemetry_start import TelemetryStart, TracedHostLink
 from igni_extension.tokens import HostTokens
 from igni_extension.tools import AnyFunction, ToolNames, ToolRegistry
+
+if TYPE_CHECKING:
+    from igni_extension.telemetry import ExtensionTelemetry
 
 
 class IgniExtension(ReleasedNames):
@@ -59,6 +63,9 @@ class IgniExtension(ReleasedNames):
         service_transport: The HTTP transport the extension's own service is reached through, so
             a test can answer it.
         clock: The clock a token's age is measured on, so a test can move it.
+        telemetry: Where the process's traces and metrics go; when it is not
+            given, the collector igni names in the standard `OTEL_*`
+            variables, or nowhere when it names none (`igni_extension.telemetry`).
     """
 
     def __init__(
@@ -70,6 +77,7 @@ class IgniExtension(ReleasedNames):
         token_transport: httpx.AsyncBaseTransport | None = None,
         service_transport: httpx.AsyncBaseTransport | None = None,
         clock: Clock | None = None,
+        telemetry: ExtensionTelemetry | None = None,
     ) -> None:
         if not extension_id:
             raise ValueError("an extension is named by its manifest id")
@@ -77,6 +85,9 @@ class IgniExtension(ReleasedNames):
         """The extension's manifest id."""
         self.environment = ExtensionEnvironment.read(environ)
         """What igni granted the process, read once from its environment."""
+        self.telemetry = telemetry or TelemetryStart.for_extension(extension_id, environ)
+        """The process's traces and metrics (`ExtensionTelemetry`); `None` when igni named
+        no collector, and then nothing is exported."""
         session = HostSession()
         self.mcp = ExtensionMcpServer(
             extension_id,
@@ -90,6 +101,9 @@ class IgniExtension(ReleasedNames):
         """
         self.tools = ToolRegistry(extension_id, self.mcp)
         """The tools `ext.tool` registered: their names and manifest lines."""
+        traced = self.telemetry
+        if traced is not None:
+            self.tools.observe(traced.tool_call)
         self._handlers = ExtensionHandlers()
         self._connection = HostConnection(
             self.environment.host,
@@ -97,7 +111,8 @@ class IgniExtension(ReleasedNames):
             self._handlers.hooks,
             self._handlers.service_events,
         )
-        self.host = Host(self._connection if self._connection.configured else OfflineHost(session))
+        link: HostLink = self._connection if self._connection.configured else OfflineHost(session)
+        self.host = Host(TracedHostLink(link, traced) if traced is not None else link)
         """igni, as this extension sees it: `ext.host.chat`, `ext.host.ui`, …
         Without the socket, only `notifications.notify` reaches it (`igni_extension.offline`).
         """
@@ -111,6 +126,7 @@ class IgniExtension(ReleasedNames):
             token_transport=token_transport,
             transport=service_transport,
             clock=clock,
+            telemetry=traced,
         )
         self._process = ExtensionProcess(
             extension_id, self.mcp, self.tools, self._connection, self.aclose
@@ -352,6 +368,8 @@ class IgniExtension(ReleasedNames):
         """
         await self._connection.close()
         await self._service.aclose()
+        if self.telemetry is not None:
+            self.telemetry.shutdown()
 
     def run(self) -> None:
         """Serve igni over stdio until it closes the pipe. The console script calls this."""

@@ -176,6 +176,10 @@ class ToolRegistry:
 
         return observed
 
+    def observe(self, observer: ToolObserver) -> None:
+        """Tell `observer` of every tool call from now on (the telemetry's spans)."""
+        self._observers.append(observer)
+
     @contextlib.contextmanager
     def observing(self, observer: ToolObserver) -> Iterator[None]:
         """Tell `observer` of every tool call for as long as the block runs."""

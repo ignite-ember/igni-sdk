@@ -18,7 +18,7 @@ from tools.client_names import (
     WAITING_ACCESS_NOTES,
 )
 from tools.client_plan import Placement, Plan
-from tools.client_python import ENVELOPE
+from tools.client_python import ENVELOPE, TRANSPORT
 from tools.client_signatures import MethodSignatures
 
 README_START = "<!-- api-reference:start -->"
@@ -106,7 +106,11 @@ class ReferenceGenerator:
         reply, _ = MESSAGE_METHODS[placement.wire]
         def_name = self.contract.message_def(placement.wire)
         schema = self.contract.defs[def_name]
-        params = [p for p in schema.get("properties", {}) if p not in ENVELOPE and p != "client_id"]
+        params = [
+            p
+            for p in schema.get("properties", {})
+            if p not in ENVELOPE and p not in TRANSPORT and p != "client_id"
+        ]
         returns = self.plan.types.class_name(self.contract.message_def(reply)) if reply else "None"
         doc = MESSAGE_DOCS.get(placement.wire, self.contract.messages[placement.wire].doc)
         return [
