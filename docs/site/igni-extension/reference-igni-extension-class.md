@@ -20,6 +20,7 @@ IgniExtension(
     token_transport: httpx.AsyncBaseTransport | None = None,
     service_transport: httpx.AsyncBaseTransport | None = None,
     clock: Clock | None = None,
+    telemetry: ExtensionTelemetry | None = None,
 )
 ```
 
@@ -31,6 +32,7 @@ IgniExtension(
 | `token_transport` | `httpx.AsyncBaseTransport \| None` | `None` | The HTTP transport the host's token endpoint is reached through, so a test can answer it. |
 | `service_transport` | `httpx.AsyncBaseTransport \| None` | `None` | The HTTP transport the extension's own service is reached through, so a test can answer it. |
 | `clock` | `Clock \| None` | `None` | The clock a token's age is measured on, so a test can move it. |
+| `telemetry` | `ExtensionTelemetry \| None` | `None` | Where the process's traces and metrics go; when it is not given, the collector igni names in the standard `OTEL_*` variables, or nowhere when it names none (`igni_extension.telemetry`). |
 
 One extension's process: its tools, its service, and the host.
 

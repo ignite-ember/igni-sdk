@@ -55,7 +55,13 @@ def test_every_parameter_has_an_entry_in_args(
 def test_the_check_reads_what_these_signatures_take() -> None:
     assert _parameters(Property.__init__) == ["owner", "name", "annotation", "writable"]
     assert _parameters(Signal.__init__) == ["name", "carries"]
-    assert _parameters(ServiceClient.__init__) == ["base_url", "tokens", "transport", "timeout"]
+    assert _parameters(ServiceClient.__init__) == [
+        "base_url",
+        "tokens",
+        "transport",
+        "timeout",
+        "telemetry",
+    ]
     assert _parameters(ServiceClient.websocket) == ["path", "options"]
     assert _parameters(ServiceClient.for_) == ["caller"]
 

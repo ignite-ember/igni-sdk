@@ -622,3 +622,59 @@ the bundle's options are in
 
 During development, `IGNI_DEV_EXTENSIONS=1 igni ext install <dir>`
 installs it into your own igni as a development install.
+
+## Telemetry to the organisation's collector
+
+An organisation that runs its own OpenTelemetry collector — the one its
+Grafana reads — can see the extension's process there: every tool call,
+every request on igni's object model and every call to the service, in
+the same trace as the igni turn that caused it and the service request
+it made. It goes to that collector and to nothing else; igni receives
+none of it, and there is no default address. Until igni names a
+collector, nothing is built, nothing is sent, and the OpenTelemetry SDK is
+not imported.
+
+Depend on the extra, so the bundle carries the exporter:
+
+```toml
+[project]
+dependencies = ["igni-extension[otel]"]   # add otel-grpc for OTLP over gRPC
+```
+
+There is nothing to configure. igni starts the process with the
+organisation's collector in the standard variables
+(`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`,
+`OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_RESOURCE_ATTRIBUTES` with the
+extension's `service.version`), read as the specification writes them,
+as an administrator set them in igni's managed `telemetry.otlp`.
+
+What is sent:
+
+| Signal | What |
+|---|---|
+| traces | `mcp`'s own span for every message igni sends — `tools/call <tool>`, `tools/list`, … — continuing igni's trace from the `traceparent` igni's MCP client puts in the request's `_meta`; a span for every request on the object model (`host call chat.post`, `host get sessions.current`); a client span for every call through `ext.service` (and its `anonymous` and `for_(caller)` clients), which carries the trace on, as does `ext.service.websocket(...)` |
+| metrics | `igni.extension.tool.duration` and `igni.extension.host.duration`, in seconds, by tool or object-model path and by outcome (`error.type`), and OpenTelemetry's HTTP client histogram for the service calls |
+| logs | only when the organisation allows content in its telemetry (`IGNI_OTEL_CAPTURE_CONTENT=true`): a log line can quote what the extension read |
+
+`service.name` is the extension's id, and `igni.extension.id` too.
+
+**What never leaves.** A tool's arguments and result, a host request's
+parameters and value, and an exception's message, stack trace and status
+text are never exported: the extension reads the person's files and
+chats, and a failure's own words can quote them. A failure is its type
+(`error.type`). Tokens, secrets and query strings are scrubbed from
+whatever else is recorded.
+
+The extension's own spans join the same traces, through OpenTelemetry's
+process-wide provider, which the telemetry installs:
+
+```py
+from opentelemetry import trace
+
+tracer = trace.get_tracer("acme.tickets")
+
+@ext.tool(hints=READS)
+async def reindex() -> int:
+    with tracer.start_as_current_span("reindex"):
+        ...
+```

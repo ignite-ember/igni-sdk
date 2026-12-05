@@ -9,6 +9,17 @@ import pytest
 from igni_extension.testing import FakeHost
 
 
+@pytest.fixture(autouse=True)
+def no_collector(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test exports to a collector the developer's shell happens to name."""
+    import os
+
+    for name in [
+        n for n in os.environ if n.startswith("OTEL_") or n == "IGNI_OTEL_CAPTURE_CONTENT"
+    ]:
+        monkeypatch.delenv(name)
+
+
 @pytest.fixture
 async def host() -> AsyncIterator[FakeHost]:
     """A FakeHost instance that serves the protocol igni serves on its loopback socket."""

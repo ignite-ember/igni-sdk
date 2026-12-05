@@ -9,6 +9,11 @@ pip install igni-extension        # or: uv add igni-extension
 Python 3.12 or later. The package depends on `mcp` 2, `httpx`,
 `pydantic`, `pydantic-settings`, `anyio` and `websockets`.
 
+Depend on `igni-extension[otel]` so the extension's traces reach an
+organisation that collects them (and `otel-grpc` beside it for OTLP over
+gRPC). Nothing is sent until igni names a collector:
+[Telemetry to the organisation's collector](/docs/sdk/igni-extension/guides#telemetry-to-the-organisation-s-collector).
+
 Each release's wheels and sdists are also attached to igni-sdk's GitHub
 release (`sdk-v<version>`), for a build machine that cannot reach PyPI.
 See [Publishing the SDKs](https://github.com/ignite-ember/igni-sdk/blob/main/docs/PUBLISHING_THE_SDKS.md).

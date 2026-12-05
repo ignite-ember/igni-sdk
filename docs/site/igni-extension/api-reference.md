@@ -16,6 +16,7 @@ IgniExtension(
     token_transport: httpx.AsyncBaseTransport | None = None,
     service_transport: httpx.AsyncBaseTransport | None = None,
     clock: Clock | None = None,
+    telemetry: ExtensionTelemetry | None = None,
 )
 ```
 
@@ -31,6 +32,7 @@ process, at module level, so `python -m igni_extension.manifest` and
 | `token_transport` | The `httpx` transport for requests to the igni backend's token endpoint. Tests pass `FakeHostTokenEndpoint.transport`. |
 | `service_transport` | The `httpx` transport for requests to the backend service. Tests pass an `httpx.MockTransport`. |
 | `clock` | Measures a token's age. Tests pass `testing.ManualClock`. |
+| `telemetry` | Where traces and metrics go. `None` builds them for the collector igni names in the `OTEL_*` variables, or nothing. See [Telemetry](/docs/sdk/igni-extension/guides#telemetry-to-the-organisation-s-collector). |
 
 The environment is read once, in the constructor.
 
@@ -51,6 +53,7 @@ The environment is read once, in the constructor.
 | `ext.signals` | The `SignalHandlers` `@ext.on` registered into: list them, or run them in a test. See [`ext.signals`](#ext-signals). |
 | `ext.process` | The `ExtensionProcess` `run()` serves; `await ext.process.serve(read, write)` serves one MCP session over streams you hold. See [`ext.process`](#ext-process). |
 | `ext.connection` | The `HostConnection`, the socket to the host: whether there is one, what it granted. You rarely need it. See [`ext.connection`](#ext-connection). |
+| `ext.telemetry` | The `ExtensionTelemetry` (`igni_extension.telemetry`), or `None` when igni named no collector. |
 
 **`@ext.tool(*, hints, name=None, description=None)`**
 
@@ -647,6 +650,8 @@ shadow them. You never set them yourself, except in tests through
 | `IGNI_SECRET_<NAME>` | Each declared secret (`ledger-token` arrives as `IGNI_SECRET_LEDGER_TOKEN`). |
 | `IGNI_EXTENSION_DATA` | This extension's own directory on the device, kept across reinstalls and updates. |
 | `IGNI_EXTENSION_ASSETS` | Where its assets for this platform are laid out, read-only. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` and the other `OTEL_*` | The organisation's own collector, when it named one: see [Telemetry](/docs/sdk/igni-extension/guides#telemetry-to-the-organisation-s-collector). |
+| `IGNI_OTEL_CAPTURE_CONTENT` | `true` when the organisation allows content in its telemetry; the process then exports its log lines too. |
 
 `IGNI_DEV_EXTENSIONS=1` is a setting of igni itself, not of the process:
 it allows development installs.

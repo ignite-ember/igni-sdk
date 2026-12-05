@@ -22,7 +22,7 @@ cover; `ext.tokens.signed_in` says whose it was.
 from __future__ import annotations
 
 from types import TracebackType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from websockets.asyncio.client import ClientConnection, connect
@@ -33,15 +33,25 @@ from igni_extension.environment import ServiceEndpoint
 from igni_extension.errors import NotConfigured
 from igni_extension.tokens import HostTokenAuth, HostTokens
 
+if TYPE_CHECKING:
+    from igni_extension.telemetry import ExtensionTelemetry
+
 
 class ServiceWebSocket:
     """`async with ext.service.websocket(path) as socket:` — opened as the person."""
 
-    def __init__(self, url: str, tokens: HostTokens, options: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        url: str,
+        tokens: HostTokens,
+        options: dict[str, Any],
+        telemetry: ExtensionTelemetry | None = None,
+    ) -> None:
         self.url = url
         """The socket's address on the service: `ws://` or `wss://`."""
         self._tokens = tokens
         self._options = options
+        self._telemetry = telemetry
         self._socket: ClientConnection | None = None
 
     async def __aenter__(self) -> ClientConnection:
@@ -50,6 +60,8 @@ class ServiceWebSocket:
         given = dict(options.pop("additional_headers", None) or {})
         headers = {name: value for name, value in given.items() if name.lower() != "authorization"}
         headers["Authorization"] = f"Bearer {token}"
+        if self._telemetry is not None:
+            self._telemetry.inject(headers)
         self._socket = await connect(self.url, additional_headers=headers, **options)
         return self._socket
 
@@ -72,6 +84,8 @@ class ServiceClient(httpx.AsyncClient):
         tokens: The person's tokens for the service, which every request carries.
         transport: The HTTP transport the service is reached through, so a test can answer it.
         timeout: Seconds to wait for the service before giving up.
+        telemetry: Where a span for every call goes, with `traceparent` sent to the
+            service; nowhere when `None`.
     """
 
     def __init__(
@@ -81,6 +95,7 @@ class ServiceClient(httpx.AsyncClient):
         tokens: HostTokens,
         transport: httpx.AsyncBaseTransport | None = None,
         timeout: float = 30.0,
+        telemetry: ExtensionTelemetry | None = None,
     ) -> None:
         super().__init__(
             base_url=base_url,
@@ -91,6 +106,9 @@ class ServiceClient(httpx.AsyncClient):
         self._tokens = tokens
         self._transport_override = transport
         self._timeout_seconds = timeout
+        self._telemetry = telemetry
+        if telemetry is not None:
+            telemetry.instrument_client(self)
         self._anonymous: httpx.AsyncClient | None = None
         self._for: dict[str, ServiceClient] = {}
 
@@ -111,6 +129,7 @@ class ServiceClient(httpx.AsyncClient):
                 tokens=self._tokens.for_(caller),
                 transport=self._transport_override,
                 timeout=self._timeout_seconds,
+                telemetry=self._telemetry,
             )
             self._for[caller.ref] = found
         return found
@@ -124,6 +143,8 @@ class ServiceClient(httpx.AsyncClient):
                 transport=self._transport_override,
                 timeout=self._timeout_seconds,
             )
+            if self._telemetry is not None:
+                self._telemetry.instrument_client(self._anonymous)
         return self._anonymous
 
     def websocket(self, path: str, **options: Any) -> ServiceWebSocket:
@@ -141,7 +162,9 @@ class ServiceClient(httpx.AsyncClient):
             base = "wss://" + base[len("https://") :]
         elif base.startswith("http://"):
             base = "ws://" + base[len("http://") :]
-        return ServiceWebSocket(f"{base}/{path.lstrip('/')}", self._tokens, options)
+        return ServiceWebSocket(
+            f"{base}/{path.lstrip('/')}", self._tokens, options, self._telemetry
+        )
 
     async def aclose(self) -> None:
         """Close this client, and the clients `for_(caller)` made."""
@@ -165,12 +188,14 @@ class ServiceAccess:
         token_transport: httpx.AsyncBaseTransport | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         clock: Clock | None = None,
+        telemetry: ExtensionTelemetry | None = None,
     ) -> None:
         self._extension_id = extension_id
         self._endpoint = endpoint
         self.tokens = HostTokens(endpoint, transport=token_transport, clock=clock)
         """The person's tokens for the service, which the client attaches."""
         self._transport = transport
+        self._telemetry = telemetry
         self._client: ServiceClient | None = None
 
     @property
@@ -183,7 +208,10 @@ class ServiceAccess:
                     "(IGNI_SERVICE_URL)"
                 )
             self._client = ServiceClient(
-                base_url=self._endpoint.url, tokens=self.tokens, transport=self._transport
+                base_url=self._endpoint.url,
+                tokens=self.tokens,
+                transport=self._transport,
+                telemetry=self._telemetry,
             )
         return self._client
 
