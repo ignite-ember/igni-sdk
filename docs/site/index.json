@@ -194,6 +194,11 @@
         },
         {
           "level": 2,
+          "id": "your-program-s-trace-continued-by-igni",
+          "title": "Your program's trace, continued by igni"
+        },
+        {
+          "level": 2,
           "id": "testing-your-program",
           "title": "Testing your program"
         }

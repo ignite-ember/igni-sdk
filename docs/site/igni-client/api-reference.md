@@ -145,6 +145,12 @@ Each is a `TokenSource`: `await source.token()` is a fresh bearer token.
   `SessionSwitch`, `ModelSwitch`, `McpToggle`; the
   [reference](#igni-s-methods-by-namespace) says why). `frame.wire()` is
   its JSON.
+- **`igni_client.wire.TraceContext`** — the current OpenTelemetry span's
+  `traceparent`, which `frame.wire()` adds to `UserMessage`, `Command`,
+  `HitlResponseBatch` and `RpcRequest` when they were given none; empty
+  without `igni-client[otel]` or a current span. TypeScript:
+  `TraceContext.use(provider)` and `TRACED_MESSAGES`
+  ([Your program's trace](/docs/sdk/igni-client/guides#your-program-s-trace-continued-by-igni)).
 
 ## Errors
 

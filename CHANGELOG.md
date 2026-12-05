@@ -19,7 +19,7 @@ An organisation that runs its own OpenTelemetry collector can see its extensions
 
 ### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
 
-- From igni-core's contract: `user_message`, `command`, `hitl_response_batch` and `rpc_request` may carry `traceparent`, and igni continues that trace. It is the transport's, not a parameter: every method keeps its signature (`session.command("/help")`). The Python client fills it from the current OpenTelemetry span when `igni-client[otel]` (the API only) is installed (`igni_client.wire.TraceContext`); the TypeScript client from the provider a traced program hands `TraceContext.use(...)`. One given explicitly is kept; without a current span nothing is added.
+- From igni-core's contract: `user_message`, `command`, `hitl_response_batch` and `rpc_request` may carry `traceparent`, and igni continues that trace. It is the transport's, not a parameter: every method keeps its signature (`session.command("/help")`). The Python client fills it from the current OpenTelemetry span when `igni-client[otel]` (the API only) is installed (`igni_client.wire.TraceContext`); the TypeScript client from the provider a traced program hands `TraceContext.use(...)`. One given explicitly is kept; without a current span nothing is added. README: *Your program's trace, continued by igni*.
 - A string the contract holds to a pattern is held to it in the models before anything is sent, and `igni_client.testing.sample` makes values that match.
 - `status_update.telemetry` says whether igni exports to the organisation's collector.
 
