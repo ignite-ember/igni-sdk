@@ -14,6 +14,7 @@ then obtains tokens as itself: `client_credentials` with `private_key_jwt`,
     record.state                         # "pending" until an org admin approves it
     await app.vm_profile.status()        # later: "approved" / "rejected" + reason
     await app.vm_profile.effective()     # what the VM gets now
+    await app.vm_events.recent()         # when its VM was stopped without being saved, and why
 
 The key is made on first use and kept in `key_store`, exactly as a
 service's is (`igni_service.keystore`); the private half never leaves the
@@ -28,6 +29,7 @@ from types import TracebackType
 
 import httpx
 
+from igni_service.app_vm_events import AppVmEvents
 from igni_service.app_vm_profiles import AppVmProfiles
 from igni_service.clock import Clock
 from igni_service.crypto import JwkSet
@@ -100,6 +102,8 @@ class IgniApp:
         """The clock the token's age is read from; tests pass a `ManualClock`."""
         self.vm_profile = AppVmProfiles(app_id, self)
         """Its VM profile: `.request(wanted)`, `.status()`, `.effective()`."""
+        self.vm_events = AppVmEvents(self)
+        """Its VM's losses without a save, last 30 days: `.recent()`."""
         self.server = IgniServer(base_url=igni_server_url, timeout=timeout, http=http)
         """igni server as the app reaches it."""
         self.key = SigningKey(key_store, clock=self.clock)

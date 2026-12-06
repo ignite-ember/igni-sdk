@@ -5,6 +5,12 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+### `igni-service` (PyPI)
+
+- `IgniApp.vm_events.recent()` reads igni server's `GET /v1/vm/events` with the app's own token: the times the app's cloud VM was stopped without being saved, newest first, last 30 days, as `VmKilledEvent` (why, when, `next_start` `snapshot` or `clean_boot`, `processes_lost`, and `summary`, the sentence the portal shows). An igni server before the route answers an empty list. `IgniPaths.VM_EVENTS` is the path.
+
 ## 0.3.0
 
 0.3.0 follows igni-core 1.0.19 and igni server 0.14.0. An organisation that runs its own OpenTelemetry collector can see its extensions there: an extension's service and its process send traces and metrics (and the service its logs) to that collector and to nothing else, in the same trace as the igni turn and the igni server call around them. There is no default address: until the standard `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector nothing is built and nothing is sent. Nothing is removed.
