@@ -1060,9 +1060,23 @@ on.
   or a command in somebody else's VM; `GroupIsLocalOnly`, a `NotAllowed`,
   when the person's group runs igni only on the desktop (see
   [Where the group runs igni](#where-the-group-runs-igni)). None is retried.
-- **The token ran out.** The gateway closes a socket whose token expired
-  (`1008 token_expired`); the client opens it again with a fresh token,
-  as after a drop.
+- **The token runs out.** The gateway closes a socket when the token it
+  was opened with runs out — an app's lasts ten minutes, an API key's
+  session fifteen. A gateway that says how long the socket has (Fleet's,
+  from the release after 0.1.15) is sent a fresh token from `auth` on the
+  open socket a minute before, and the socket, with every run on it, goes
+  on. An older
+  gateway closes it (`1008 token_expired`), and the client opens it again
+  with a fresh token, as after a drop.
+- **The line dropped.** The socket is opened again with a fresh token,
+  backing off, and the sessions re-attached. A call in flight ends with
+  `RunInterrupted` (its answer may be lost); a run does not. Once the
+  socket is open again the client asks igni after it: still going, it is
+  followed on, and an approval igni asked for while the socket was down
+  is offered then (the attach shows it again); over while the socket was
+  down, the run ends with `RunInterrupted`, as its end was lost. igni keeps
+  nothing for a client that was away, so what it streamed in the gap is
+  not seen.
 - **The VM's own credential was refused.** A Fleet VM keeps a credential
   of its own, which igni exchanges for the tokens its model calls use.
   When igni server refuses it (revoked, the person signed out or was
@@ -1510,10 +1524,20 @@ an admin, `ReissueRequired`), and `Unavailable` when the gateway is busy
 or could not wake the VM.
 
 The gateway checks a token's expiry when a socket opens, and closes a
-socket whose token runs out with `1008 token_expired`. That close is not
-a refusal: the client opens the socket again with a fresh token from
-`auth` (an `ApiKey` makes a new 15-minute session), re-attaches its
-sessions, and a run going at that moment ends with `RunInterrupted`.
+socket whose token runs out with `1008 token_expired`. A gateway that says
+how long the socket has (the upgrade's `X-Igni-Gateway-Expires-In`) takes
+a fresh token on the open socket instead: the client sends one from `auth`
+(an `App` its next ten-minute token, an `ApiKey` a new 15-minute session)
+a minute before the close (`Connection.REAUTH_BEFORE`), and the socket goes
+on. A token the gateway refuses is tried again ten seconds later while
+there is time; an `auth` that refuses (an app whose key was revoked) is
+not, and the socket closes at its token's end. Either close is not a
+refusal: the client opens the socket again with a fresh token, re-attaches
+its sessions, and a run going at that moment goes on if igni says it is
+still going (see [When the connection changes under
+you](#when-the-connection-changes-under-you)). Only a fresh token keeps a
+socket, so an app igni server no longer issues tokens to is cut off at its
+last token's end, and a producer the gateway no longer lets run at once.
 
 ## API reference
 
@@ -1688,7 +1712,7 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | `UnexpectedAnswer` (`RpcError`) | igni answered with something the method does not return | igni and igni-client disagree: align their versions |
 | `MethodFailed` (`RpcError`) | the method ran and failed; `message` is igni's reason | read it |
 | `RunFailed` | a run ended with `run_error`, or `ask()`'s prompt got an `error` and started no run | read the message |
-| `RunInterrupted` | the connection moved or dropped while a run or followed call was going | read the session's history |
+| `RunInterrupted` | igni moved while a run or followed call was going; the socket dropped under a call or a followed call; or it dropped under a run that ended (or could not be found) before it was open again | read the session's history |
 | `ApprovalRequired` | `ask()` reached an approval with no `approve=`; `requirements` say what | pass `approve=`, or use `send()` |
 
 ### igni_client.testing
@@ -1696,11 +1720,11 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | Name | What it is |
 |---|---|
 | `FakeIgni(*, gateway=None, local_token=None)` | igni on a loopback socket; `fake.local()` and `fake.fleet(auth)` are targets pointed at it |
-| `fake.runs` | `script` (the run for a prompt's text, a list of steps), `decisions` (every approval answer) |
+| `fake.runs` | `script` (the run for a prompt's text, a list of steps), `decisions` (every approval answer); as igni, an attach shows a session's waiting approvals again, and `list_session_states` says which sessions run or wait |
 | `fake.methods` | `answers` (by method: a value, a model, a message, or a function of the args), `calls`, `history`, `models`, `sessions`, `unbound_for(n)` |
 | `fake.socket` | `received`, `broadcast(event)`, `push(channel, payload, session_id="")`, `move()`, `drop(code)`, `busy_next(n)`, `connections`, `vm_credential` (the state last pushed on `vm_credential`, sent to each client that attaches) |
 | `fake.commands` | how a slash command is answered: a function of its text |
-| `FakeGateway(tokens)` | Fleet's gateway: `commands` (by command line, a `PlayedCommand`), `commands_run`; `local_only` (people refused with `group_local_only`), `vm_states` (what `/v1/me` says of each VM), `sign_in_state` and `signed_in` (every `/v1/sign-in`, after which igni pushes the state on `vm_credential`) |
+| `FakeGateway(tokens, *, lifetime=None, reauth=True)` | Fleet's gateway: `commands` (by command line, a `PlayedCommand`), `commands_run`; `local_only` (people refused with `group_local_only`), `vm_states` (what `/v1/me` says of each VM), `sign_in_state` and `signed_in` (every `/v1/sign-in`, after which igni pushes the state on `vm_credential`); with `lifetime`, each connection lives that many seconds on its token and is closed `1008 token_expired` unless a fresh token arrives on it — `reauthenticated` and `reauth_refused` list those taken and refused, and `reauth=False` plays a gateway from before re-authentication |
 | `fake.server` | a `FakeServer`, igni server's discovery in front of the gateway: `mode`, `fleet_configured`, `serves_cloud`, `group`, `inactive`, `not_licensed`, `events_owners`, `calls`; `fake.server_url` and `fake.server_http()` reach it (and the gateway) for `discover()` and `Fleet.from_server()` |
 | `await fake.set_mode(mode)` | an admin sets the group's mode: igni server says it, and `local` refuses every person at the gateway and closes their connections with `1008 group_local_only` |
 | `Steps` | runs to script: `answer(text)`, `approval(tool, **args)`, `echo`, `rejected()`; with `Pause` and `Delay` steps |
@@ -3785,9 +3809,12 @@ person's session goes only over TLS. For a lab gateway on plain HTTP pass
 `allow_http=True` to `Fleet.from_server()`, or set
 `IGNI_DEV_GATEWAY_INSECURE=1`.
 
-**`RunInterrupted`.** Fleet moved the VM, or the line dropped, while a run
-or a followed call was going. It may or may not have finished: read
-`session.history.get()`, or the method's own state.
+**`RunInterrupted`.** Fleet moved the VM while a run or a followed call
+was going, or the line dropped under a call. A run outlives a dropped line
+and is followed on once the socket is open again; it ends with this only
+when igni said it was over by then (`the run ended while it was down`).
+It may or may not have finished: read `session.history.get()`, or the
+method's own state.
 
 **A followed call never ends.** It ends when igni has no more to send for
 it, and some never do: `session.scheduler.start()` follows the scheduler

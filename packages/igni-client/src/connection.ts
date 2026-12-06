@@ -7,10 +7,16 @@
 // What can happen to the socket (Fleet only, unless noted):
 //  * igni moved — a second `welcome` arrives on the same socket: runs and calls
 //    in flight end with RunInterrupted and the client re-attaches its sessions.
+//  * the token runs out — the gateway closes a socket when the token it was opened
+//    with runs out (an app's lasts ten minutes). A gateway that says how long the
+//    socket has (reauth.ts) is sent a fresh token on the open socket a minute
+//    before (REAUTH_BEFORE), so the socket, and every run on it, goes on.
 //  * the socket closed — 1013 (busy) / 1011 / a dropped line are opened again
 //    with a fresh token, backing off; 1008 is final (NotAllowed / GroupIsLocalOnly),
-//    except `1008 token_expired`, which is opened again. A local igni that closed
-//    has stopped (Unavailable).
+//    except `1008 token_expired`, which is opened again. Calls in flight end with
+//    RunInterrupted; runs do not: once the socket is open again and the sessions
+//    attached, each run is followed on if igni says it is still going (runs.ts).
+//    A local igni that closed has stopped (Unavailable).
 
 import { Backoff } from "./backoff.js";
 import { sleep } from "./asyncQueue.js";
@@ -30,8 +36,10 @@ import { parseEvent } from "./events.js";
 import { Lifecycle, Link, Phase } from "./lifecycle.js";
 import { NOT_FOR_CLIENTS } from "./api.generated.js";
 import type { VmCredentialState, Welcome } from "./models.generated.js";
+import { expiresIn } from "./reauth.js";
 import { Router } from "./routing.js";
 import type { Socket } from "./socket.js";
+import { Fleet } from "./targets.js";
 import type { Target } from "./targets.js";
 import type { WireMessage } from "./wire.js";
 import { toWire } from "./wire.js";
@@ -48,6 +56,10 @@ export class Connection {
   static readonly RPC_TIMEOUT = 60.0;
   static readonly UNBOUND_RETRY_SECONDS = 1.0;
   static readonly UNBOUND_RETRIES = 30;
+  /** How long before the gateway would close the socket it is sent a fresh token, in seconds. */
+  static REAUTH_BEFORE = 60.0;
+  /** A re-authentication that did not move the close is tried again this much later, while there is time. */
+  static REAUTH_RETRY = 10.0;
 
   clientId = "";
   vmCredential: VmCredentialState | null = null;
@@ -124,6 +136,69 @@ export class Connection {
     }
     this.clientId = welcome.client_id ?? "";
     this.lifecycle.opened();
+    const seconds = expiresIn(link.socket);
+    if (seconds !== null && this.target instanceof Fleet) {
+      void this.keepAuthenticated(link, this.target, seconds);
+    }
+  }
+
+  // ── Keeping the socket's token current ──
+
+  /**
+   * Send the gateway a fresh token before it closes `link`, for as long as it is in
+   * use. A token that does not move the close (the same one again, or refused) is
+   * tried again REAUTH_RETRY later while there is time; a token source that refuses
+   * (AuthError: the app's key revoked) is not. Either way the gateway then closes
+   * the socket at the token's end and it is opened again as after any drop — or,
+   * refused, not.
+   */
+  private async keepAuthenticated(link: Link, fleet: Fleet, seconds: number): Promise<void> {
+    const now = () => performance.now() / 1000;
+    let closesAt = now() + seconds;
+    let attemptAt = closesAt - Connection.REAUTH_BEFORE;
+    for (;;) {
+      await sleep(Math.max(0, attemptAt - now()));
+      if (!this.lifecycle.live(link)) {
+        return;
+      }
+      let granted: number | null = null;
+      try {
+        granted = await this.reauthenticate(await fleet.auth.token());
+      } catch (error) {
+        if (error instanceof AuthError || !(error instanceof IgniClientError)) {
+          return;
+        }
+      }
+      const at = now();
+      // The gateway counts whole seconds, so the same token again can seem a second
+      // longer; a fresh one moves the close by the time since the last.
+      if (granted !== null && at + granted > closesAt + Math.min(1, granted / 4)) {
+        closesAt = at + granted;
+        attemptAt = closesAt - Connection.REAUTH_BEFORE;
+        continue;
+      }
+      attemptAt = at + Connection.REAUTH_RETRY;
+      if (attemptAt >= closesAt) {
+        return;
+      }
+    }
+  }
+
+  /** Hand the gateway `token` on the open socket: the seconds it now has, or `null` when refused. */
+  private async reauthenticate(token: string): Promise<number | null> {
+    const requestId = this.router.newId("reauth");
+    const reply = await this.exchangeFrame(
+      { type: "gateway_reauth", id: requestId, token },
+      requestId,
+      "re-authenticating the socket",
+      Connection.RPC_TIMEOUT,
+      "rpc_response",
+    );
+    if (reply.type !== "rpc_response" || reply.error) {
+      return null;
+    }
+    const granted = (reply.result as { expires_in?: unknown } | null)?.expires_in;
+    return typeof granted === "number" ? granted : null;
   }
 
   private async hangUp(socket: Socket): Promise<void> {
@@ -300,7 +375,8 @@ export class Connection {
       this.fail(this.closeError(socket));
       return;
     }
-    this.router.interrupt(
+    // Calls in flight end; runs go on in igni, and are followed on once it is open again.
+    this.router.suspend(
       new RunInterrupted(`the connection to ${where} dropped (${code}); it may have finished`),
     );
     let attempt = 0;
@@ -317,6 +393,7 @@ export class Connection {
         continue;
       }
       await this.runResync();
+      this.router.resume();
       return;
     }
     this.fail(new Unavailable(`${where} could not be reached again after it closed (${code})`));

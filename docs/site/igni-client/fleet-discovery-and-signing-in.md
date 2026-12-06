@@ -275,7 +275,17 @@ an admin, `ReissueRequired`), and `Unavailable` when the gateway is busy
 or could not wake the VM.
 
 The gateway checks a token's expiry when a socket opens, and closes a
-socket whose token runs out with `1008 token_expired`. That close is not
-a refusal: the client opens the socket again with a fresh token from
-`auth` (an `ApiKey` makes a new 15-minute session), re-attaches its
-sessions, and a run going at that moment ends with `RunInterrupted`.
+socket whose token runs out with `1008 token_expired`. A gateway that says
+how long the socket has (the upgrade's `X-Igni-Gateway-Expires-In`) takes
+a fresh token on the open socket instead: the client sends one from `auth`
+(an `App` its next ten-minute token, an `ApiKey` a new 15-minute session)
+a minute before the close (`Connection.REAUTH_BEFORE`), and the socket goes
+on. A token the gateway refuses is tried again ten seconds later while
+there is time; an `auth` that refuses (an app whose key was revoked) is
+not, and the socket closes at its token's end. Either close is not a
+refusal: the client opens the socket again with a fresh token, re-attaches
+its sessions, and a run going at that moment goes on if igni says it is
+still going (see [When the connection changes under
+you](/docs/sdk/igni-client/guides#when-the-connection-changes-under-you)). Only a fresh token keeps a
+socket, so an app igni server no longer issues tokens to is cut off at its
+last token's end, and a producer the gateway no longer lets run at once.

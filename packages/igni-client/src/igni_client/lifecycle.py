@@ -59,6 +59,10 @@ class Lifecycle:
         self._open.clear()
         return True
 
+    def live(self, link: Link) -> bool:
+        """Whether `link` is the socket in use: the latest one, open."""
+        return self.link is link and self.phase is Phase.OPEN
+
     def failed(self, error: IgniClientError) -> None:
         self.phase = Phase.FAILED
         self.failure = error

@@ -3,6 +3,13 @@
 A person whose group runs igni only on the desktop (`local_only`) is
 refused as the gateway refuses them: a connection is closed with `1008
 group_local_only`, a sign-in or a command answered `403`.
+
+With `lifetime` set, every connection lives that many seconds on its token,
+as the gateway's do on a token's `exp`: it is closed `1008 token_expired`
+then, unless the client sent a fresh token on it (`gateway_reauth`) — the
+upgrade says how long it has, `X-Igni-Gateway-Expires-In`. `reauth=False`
+plays a gateway from before re-authentication: it says nothing and closes
+at the end all the same.
 """
 
 from __future__ import annotations
@@ -27,6 +34,8 @@ from igni_client.commands.wire import (
 )
 
 CONNECT_PATH = "/v1/connect"
+#: How the gateway closes a connection whose token ran out.
+TOKEN_EXPIRED_REASON = "token_expired: your token expired; connect again with a current one"  # noqa: S105 — a close reason, not a secret
 #: What the gateway says, after its stable word, when a person's group runs igni only on the desktop.
 LOCAL_ONLY_REASON = "group_local_only: your organisation runs igni on your computer"
 
@@ -50,9 +59,24 @@ class PlayedCommand(BaseModel):
 class FakeGateway:
     """The gateway's checks and HTTP API. `tokens` maps each accepted bearer token to its producer (`kind:id`)."""
 
-    def __init__(self, tokens: dict[str, str] | None = None, *, org: str = "org-acme") -> None:
+    def __init__(
+        self,
+        tokens: dict[str, str] | None = None,
+        *,
+        org: str = "org-acme",
+        lifetime: float | None = None,
+        reauth: bool = True,
+    ) -> None:
         self.tokens = dict(tokens or {})
         self.org = org
+        #: Seconds a connection lives on its token, or `None` for as long as it likes.
+        self.lifetime = lifetime
+        #: Whether a connection is told how long it has and takes a fresh token on the socket.
+        self.reauth = reauth
+        #: Every fresh token taken on an open connection, in order.
+        self.reauthenticated: list[str] = []
+        #: Every fresh token refused on an open connection, in order.
+        self.reauth_refused: list[str] = []
         #: What a command run through the gateway prints, by command.
         self.commands: dict[str, PlayedCommand] = {}
         #: Every command run through the gateway, as it was asked.
@@ -93,6 +117,23 @@ class FakeGateway:
         ):
             return 1008, LOCAL_ONLY_REASON
         return None
+
+    def expires_in(self, request: Request) -> float | None:
+        """How long a connection upgraded for `request` lives on its token: `lifetime`, or `None`."""
+        return self.lifetime
+
+    def says_expiry(self) -> bool:
+        """Whether the upgrade says how long the connection has: a gateway that takes `gateway_reauth`."""
+        return self.lifetime is not None and self.reauth
+
+    def reauthenticate(self, request: Request, token: str) -> bool:
+        """Whether a connection upgraded for `request` takes `token`: a known token of the same producer."""
+        if not self.reauth:
+            return False
+        opened_as = self.tokens.get(self._bearer(request.headers.get("Authorization", "")))
+        taken = token in self.tokens and self.tokens[token] == opened_as
+        (self.reauthenticated if taken else self.reauth_refused).append(token)
+        return taken
 
     def transport(self) -> httpx.MockTransport:
         """The gateway's `/v1/me`, `/v1/commands` and `/v1/sign-in`, for an `httpx.AsyncClient`."""
@@ -176,4 +217,10 @@ class FakeGateway:
         return httpx.Response(status, json=body.model_dump(mode="json", exclude_none=True))
 
 
-__all__ = ["CONNECT_PATH", "LOCAL_ONLY_REASON", "FakeGateway", "PlayedCommand"]
+__all__ = [
+    "CONNECT_PATH",
+    "LOCAL_ONLY_REASON",
+    "TOKEN_EXPIRED_REASON",
+    "FakeGateway",
+    "PlayedCommand",
+]

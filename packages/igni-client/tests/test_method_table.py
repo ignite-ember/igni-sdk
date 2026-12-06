@@ -160,6 +160,7 @@ PLAYED = {
     "get_status",
     "get_chat_history",
     "cancel_run",
+    "list_session_states",
 }
 
 

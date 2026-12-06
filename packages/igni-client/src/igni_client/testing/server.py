@@ -18,12 +18,22 @@ from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 from websockets.http11 import Request, Response
 
-from igni_client.models import PushNotification, VmCredentialPush, VmCredentialState, Welcome
+from igni_client.models import (
+    PushNotification,
+    RpcResponse,
+    VmCredentialPush,
+    VmCredentialState,
+    Welcome,
+)
+from igni_client.reauth import EXPIRES_IN_HEADER, GatewayReauth
 from igni_client.targets import TOKEN_PROTOCOL_PREFIX
+from igni_client.testing.gateway import TOKEN_EXPIRED_REASON
 from igni_client.testing.inbound import ClientFrame, Received, read_frame
 from igni_client.wire import Event
 
 SUBPROTOCOL = "igni.v1"
+#: How the gateway closes a connection whose token ran out.
+TOKEN_EXPIRED = (1008, TOKEN_EXPIRED_REASON)
 
 
 class Handshake(Protocol):
@@ -33,6 +43,18 @@ class Handshake(Protocol):
 
     def close_on_open(self, request: Request) -> tuple[int, str] | None:
         """The close code and reason to end an upgraded connection with at once, or `None`."""
+        ...
+
+    def expires_in(self, request: Request) -> float | None:
+        """How long a connection upgraded for `request` lives on its token, or `None` for ever."""
+        ...
+
+    def says_expiry(self) -> bool:
+        """Whether the upgrade says how long it has (`X-Igni-Gateway-Expires-In`)."""
+        ...
+
+    def reauthenticate(self, request: Request, token: str) -> bool:
+        """Whether a connection upgraded for `request` takes the fresh `token` sent on it."""
         ...
 
 
@@ -57,6 +79,17 @@ class LocalHandshake:
     def close_on_open(self, request: Request) -> tuple[int, str] | None:
         """A local igni ends no connection it let through."""
         return None
+
+    def expires_in(self, request: Request) -> float | None:
+        """A local igni's connections live as long as they like."""
+        return None
+
+    def says_expiry(self) -> bool:
+        return False
+
+    def reauthenticate(self, request: Request, token: str) -> bool:
+        """A local igni takes no token on an open connection (it never sees a `gateway_reauth`)."""
+        return False
 
 
 #: Sends one message to the client that sent the frame being handled, and no other.
@@ -84,6 +117,8 @@ class FakeSocket:
         self._ids = itertools.count(1)
         self._busy = 0
         self._tasks: set[asyncio.Task[Any]] = set()
+        # When each connection is closed `token_expired`, on the loop's clock.
+        self._closes_at: dict[ServerConnection, float] = {}
 
     @property
     def url(self) -> str:
@@ -96,11 +131,21 @@ class FakeSocket:
             0,
             compression=None,
             process_request=self._handshake.refuse,
+            process_response=self._respond,
             select_subprotocol=lambda _conn, offered: next(
                 (p for p in offered if p == SUBPROTOCOL), None
             ),
         )
         self.port = int(next(iter(self._server.sockets)).getsockname()[1])
+
+    def _respond(
+        self, connection: ServerConnection, request: Request, response: Response
+    ) -> Response | None:
+        """The upgrade's response: how long the connection has, where the gateway says so."""
+        lifetime = self._handshake.expires_in(request)
+        if lifetime is not None and self._handshake.says_expiry():
+            response.headers[EXPIRES_IN_HEADER] = str(int(lifetime))
+        return None
 
     async def stop(self) -> None:
         for task in list(self._tasks):
@@ -158,6 +203,11 @@ class FakeSocket:
             return
         client_id = self._new_client_id()
         self._clients[socket] = client_id
+        lifetime = self._handshake.expires_in(socket.request) if socket.request else None
+        expiry: asyncio.Task[None] | None = None
+        if lifetime is not None:
+            self._closes_at[socket] = asyncio.get_running_loop().time() + lifetime
+            expiry = asyncio.ensure_future(self._expire(socket))
         try:
             await self._send(socket, Welcome(client_id=client_id))
             if self.vm_credential is not None:
@@ -167,18 +217,49 @@ class FakeSocket:
                     self._receive(socket, raw)
         finally:
             self._clients.pop(socket, None)
+            self._closes_at.pop(socket, None)
+            if expiry is not None:
+                expiry.cancel()
+
+    async def _expire(self, socket: ServerConnection) -> None:
+        """Close `socket` `token_expired` at its deadline, which a fresh token moves."""
+        loop = asyncio.get_running_loop()
+        while (closes_at := self._closes_at.get(socket)) is not None:
+            if loop.time() >= closes_at:
+                await socket.close(*TOKEN_EXPIRED)
+                return
+            await asyncio.sleep(closes_at - loop.time())
+
+    async def _reauthenticate(self, socket: ServerConnection, frame: GatewayReauth) -> None:
+        """The gateway's answer to a fresh token on `socket`: igni never sees it."""
+        request = socket.request
+        lifetime = self._handshake.expires_in(request) if request else None
+        if request is None or lifetime is None:
+            return
+        if self._handshake.reauthenticate(request, frame.token):
+            self._closes_at[socket] = asyncio.get_running_loop().time() + lifetime
+            answer = RpcResponse(id=frame.id, result={"expires_in": int(lifetime)})
+        else:
+            answer = RpcResponse(id=frame.id, error="the token was refused", code="refused")
+        await self._send(socket, answer)
 
     def _receive(self, socket: ServerConnection, raw: str | bytes) -> None:
         try:
             frame = read_frame(raw)
         except ValueError:  # not a message igni reads: igni passes it over too
             return
+        if isinstance(frame, GatewayReauth) and self._handshake.says_expiry():
+            self._spawn(self._reauthenticate(socket, frame))
+            return
         self.received.append(Received(client_id=self._clients.get(socket, ""), frame=frame))
 
         async def reply(event: Event) -> None:
             await self._send(socket, event)
 
-        task = asyncio.ensure_future(self._handler(frame, reply))
+        self._spawn(self._handler(frame, reply))
+
+    def _spawn(self, coro: Awaitable[None]) -> None:
+        task = asyncio.ensure_future(coro)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
