@@ -77,7 +77,7 @@ from igni_client.events import (
     Unknown,
     UserMessageReceived,
 )
-from igni_client.models import ChatTurn, SessionListEntry
+from igni_client.models import ChatTurn, PIIFinding, SessionListEntry
 from igni_client.replies import Reply
 from igni_client.sessions import Session, Sessions
 from igni_client.sign_in import SignedIn
@@ -116,6 +116,7 @@ __all__ = [
     "ApprovalRequested",
     "Decision",
     "Reply",
+    "PIIFinding",
     # Commands
     "Commands",
     "CommandRun",

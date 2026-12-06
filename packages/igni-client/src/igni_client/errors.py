@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from igni_client.events import Requirement
+    from igni_client.models import PIIFinding
 
 
 class IgniClientError(Exception):
@@ -31,7 +32,20 @@ class Unavailable(IgniClientError):
 
 
 class RunFailed(IgniClientError):
-    """The run ended with an error (`run_error`), or `ask()`'s prompt got an `error` and no run."""
+    """The run ended with an error (`run_error`), or `ask()`'s prompt got an `error` and no run.
+
+    `code` is the `run_error`'s: `pii_detected`, `prompt_injection` or
+    `input_not_allowed` when a guardrail refused the prompt before any model
+    call, empty for every other failure. `findings` are what the PII
+    guardrail found, each one's kind and place, never its value.
+    """
+
+    def __init__(
+        self, message: str, *, code: str = "", findings: list[PIIFinding] | None = None
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.findings: list[PIIFinding] = list(findings or [])
 
 
 class AuthError(IgniClientError):

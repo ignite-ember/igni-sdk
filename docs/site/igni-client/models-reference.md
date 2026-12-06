@@ -2084,6 +2084,21 @@ polling.
 | `previous` | `str` | required | Name of the output style in effect before the change. |
 | `style` | `str` | required | Name of the output style now in effect. |
 
+### PIIFinding
+
+One thing the PII guardrail found in a message: what kind and where, never its value.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `column` | `int \| None` | `None` | The column it starts at on that line, from 1. Null for `context`. |
+| `end` | `int \| None` | `None` | Where it ends in the person's text, in characters, exclusive. Null for `context`. |
+| `kind` | `str` | `''` | What was found: `email`, `phone`, `ssn` or `credit_card`. Other values may appear; treat them as unknown. |
+| `line` | `int \| None` | `None` | The line it starts on, from 1. Null for `context`. |
+| `start` | `int \| None` | `None` | Where it starts in the person's text, in characters from 0. Null for `context`. |
+| `where` | `Literal['message', 'context']` | `'message'` | `message`: in the text the person sent, and the positions count in it. `context`: in text igni added to it (an attached or mentioned file, a hook's context); there are no positions. |
+
+**Part of** [`RunError`](/docs/sdk/igni-client/events-reference#runerror).
+
 ### PermissionModeChangedEventPayload
 
 The session's permission mode was switched.

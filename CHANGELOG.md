@@ -5,6 +5,12 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- `RunFailed` carries the `run_error`'s new `code` and `findings` (igni-core: a guardrail's refusal names its check). `code` is `pii_detected`, `prompt_injection` or `input_not_allowed` when a guardrail refused the prompt before any model call, and empty for every other failure, so a program tells a refusal from a provider's failure without reading the words. With `pii_detected`, `findings` are a `PIIFinding` per thing found, its `kind`, `where` and place (`start`, `end`, `line`, `column` in the person's text), never its value. The models `RunError` and `PIIFinding` carry both; against an older igni both stay empty.
+
 ## 0.3.0
 
 0.3.0 follows igni-core 1.0.19 and igni server 0.14.0. An organisation that runs its own OpenTelemetry collector can see its extensions there: an extension's service and its process send traces and metrics (and the service its logs) to that collector and to nothing else, in the same trace as the igni turn and the igni server call around them. There is no default address: until the standard `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector nothing is built and nothing is sent. Nothing is removed.

@@ -80,6 +80,11 @@ class RunFailed extends IgniClientError
 
 The run ended with an error (`run_error`), or `ask()`'s prompt got an `error` and no run.
 
+`code` is the `run_error`'s: `pii_detected`, `prompt_injection` or
+`input_not_allowed` when a guardrail refused the prompt before any model
+call, empty for every other failure. `findings` are what the PII
+guardrail found, each one's kind and place, never its value.
+
 ## AuthError
 
 ```python

@@ -71,7 +71,9 @@ class Reply(BaseModel):
                 case RunCompleted() if not event.parent_run_id:
                     reply.completed = event
                 case RunError():
-                    failed = RunFailed(event.error or "the run failed")
+                    failed = RunFailed(
+                        event.error or "the run failed", code=event.code, findings=event.findings
+                    )
                     known = credential()
                     refused = (
                         None

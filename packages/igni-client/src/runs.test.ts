@@ -83,6 +83,28 @@ describe("runs and replies", () => {
     await igni.close();
   });
 
+  it("ask() raises RunFailed with the guardrail's code and findings, and none for a plain failure", async () => {
+    const finding = { kind: "email", where: "message" as const, start: 9, end: 31, line: 2, column: 3 };
+    fake = new FakeIgni({
+      runScript: (text) => [
+        { type: "run_started" },
+        text === "pii"
+          ? { type: "run_error", error: "Potential PII detected in input", code: "pii_detected", findings: [finding] }
+          : { type: "run_error", error: "upstream 502" },
+      ],
+    });
+    await fake.start();
+    const igni = await connect();
+    const refused = await (await igni.sessions.create()).ask("pii").catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(RunFailed);
+    expect((refused as RunFailed).code).toBe("pii_detected");
+    expect((refused as RunFailed).findings).toEqual([finding]);
+    const plain = await (await igni.sessions.create()).ask("x").catch((e: unknown) => e);
+    expect((plain as RunFailed).code).toBe("");
+    expect((plain as RunFailed).findings).toEqual([]);
+    await igni.close();
+  });
+
   it("ask() raises RunFailed when igni starts no run for the prompt", async () => {
     fake = new FakeIgni({ runScript: () => [{ type: "error", text: "blocked by a hook" }] });
     await fake.start();

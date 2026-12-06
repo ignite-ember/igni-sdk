@@ -172,7 +172,7 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | `InvalidArguments` (`RpcError`, `ValueError`) | an argument is not of the type the method takes; checked before sending (a keyword it does not take, or a required one left out, is Python's own `TypeError`) | fix the call |
 | `UnexpectedAnswer` (`RpcError`) | igni answered with something the method does not return | igni and igni-client disagree: align their versions |
 | `MethodFailed` (`RpcError`) | the method ran and failed; `message` is igni's reason | read it |
-| `RunFailed` | a run ended with `run_error`, or `ask()`'s prompt got an `error` and started no run | read the message |
+| `RunFailed` | a run ended with `run_error`, or `ask()`'s prompt got an `error` and started no run; `code` says when a guardrail refused the prompt (`pii_detected`, with `findings`: each one's kind and place, never its value) and is empty otherwise | read the message; for a refusal, change the prompt |
 | `RunInterrupted` | the connection moved or dropped while a run or followed call was going | read the session's history |
 | `ApprovalRequired` | `ask()` reached an approval with no `approve=`; `requirements` say what | pass `approve=`, or use `send()` |
 

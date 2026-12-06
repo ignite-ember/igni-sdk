@@ -1620,6 +1620,22 @@ export interface OutputStylesResult {
   styles: OutputStyleInfo[];
 }
 
+/** One thing the PII guardrail found in a message: what kind and where, never its value. */
+export interface PIIFinding {
+  /** The column it starts at on that line, from 1. Null for `context`. */
+  column?: number | null;
+  /** Where it ends in the person's text, in characters, exclusive. Null for `context`. */
+  end?: number | null;
+  /** What was found: `email`, `phone`, `ssn` or `credit_card`. Other values may appear; treat them as unknown. */
+  kind?: string;
+  /** The line it starts on, from 1. Null for `context`. */
+  line?: number | null;
+  /** Where it starts in the person's text, in characters from 0. Null for `context`. */
+  start?: number | null;
+  /** `message`: in the text the person sent, and the positions count in it. `context`: in text igni added to it (an attached or mentioned file, a hook's context); there are no positions. */
+  where?: "message" | "context";
+}
+
 /** One level of a window's page stack. */
 export interface Page {
   /** What kind of page this is: `plugins`, `extensions`, or an extension's own kind. */
@@ -2298,10 +2314,14 @@ export interface RunCompleted {
  * On the wire: `run_error`.
  */
 export interface RunError {
+  /** Why the run stopped, when a guardrail refused the person's message before any model call: `pii_detected`, `prompt_injection` or `input_not_allowed` (moderation). Empty for every other failure, a provider's among them. Other values may appear; treat them as unknown. */
+  code?: string;
   /** What went wrong, as a human-readable message. */
   error?: string;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
   event_seq?: number;
+  /** With `code` `pii_detected`: each thing the guardrail found, its kind and place, never its value. Empty otherwise. */
+  findings?: PIIFinding[];
   /** Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. */
   id?: string;
   /** The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. */

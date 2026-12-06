@@ -6,7 +6,7 @@
 // `GroupIsLocalOnly` when the person's group runs igni only on the desktop), or
 // look at what the agent did (`RunFailed`, `RunInterrupted`, `ApprovalRequired`).
 
-import type { Requirement } from "./models.generated.js";
+import type { PIIFinding, Requirement } from "./models.generated.js";
 
 /** Anything this SDK raises on purpose. */
 export class IgniClientError extends Error {
@@ -19,8 +19,23 @@ export class IgniClientError extends Error {
 /** igni could not be reached, went away, or is busy — trying again later may work. */
 export class Unavailable extends IgniClientError {}
 
-/** The run ended with an error, or `ask()`'s prompt got an `error` and no run. */
-export class RunFailed extends IgniClientError {}
+/**
+ * The run ended with an error, or `ask()`'s prompt got an `error` and no run.
+ *
+ * `code` is the `run_error`'s: `pii_detected`, `prompt_injection` or
+ * `input_not_allowed` when a guardrail refused the prompt before any model
+ * call, empty for every other failure. `findings` are what the PII guardrail
+ * found, each one's kind and place, never its value.
+ */
+export class RunFailed extends IgniClientError {
+  readonly code: string;
+  readonly findings: readonly PIIFinding[];
+  constructor(message: string, options: { code?: string; findings?: readonly PIIFinding[] } = {}) {
+    super(message);
+    this.code = options.code ?? "";
+    this.findings = [...(options.findings ?? [])];
+  }
+}
 
 /** The credential was refused: an expired or wrong token, or an app key igni does not know. */
 export class AuthError extends IgniClientError {}

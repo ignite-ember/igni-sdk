@@ -381,8 +381,10 @@ Wire type `run_error`.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `code` | `str` | `''` | Why the run stopped, when a guardrail refused the person's message before any model call: `pii_detected`, `prompt_injection` or `input_not_allowed` (moderation). Empty for every other failure, a provider's among them. Other values may appear; treat them as unknown. |
 | `error` | `str` | `''` | What went wrong, as a human-readable message. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
+| `findings` | `list[`[`PIIFinding`](/docs/sdk/igni-client/models-reference#piifinding)`]` | `[]` | With `code` `pii_detected`: each thing the guardrail found, its kind and place, never its value. Empty otherwise. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
 | `type` | `Literal['run_error']` | `'run_error'` | always `'run_error'`. Always `run_error`: what kind of message this is. |
