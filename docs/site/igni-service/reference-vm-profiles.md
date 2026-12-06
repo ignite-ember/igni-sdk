@@ -2,7 +2,7 @@
 
 # VM profiles and IgniApp
 
-Read from the code: every public name below, its signature and its docstring. Import `igni_service` — defined in `igni_service.app`, `igni_service.vm_profiles`.
+Read from the code: every public name below, its signature and its docstring. Import `igni_service` — defined in `igni_service.app`, `igni_service.vm_events`, `igni_service.vm_profiles`.
 
 | Name | What it is |
 |---|---|
@@ -13,6 +13,7 @@ Read from the code: every public name below, its signature and its docstring. Im
 | [`VmPackages`](#vmpackages) | What the profile's read-only layer is built with, per package manager. |
 | [`VmProfileRequest`](#vmprofilerequest) | What an app asks its VM to have. Every field is optional. |
 | [`VmProfileRequestRecord`](#vmprofilerequestrecord) | One request, and what became of it. |
+| [`VmKilledEvent`](#vmkilledevent) | One time the VM was stopped without being saved. |
 
 ## AppVmProfile
 
@@ -320,3 +321,43 @@ is_rejected: bool
 ```
 
 Whether an org admin rejected it (`state == "rejected"`); `reason` may say why.
+
+## VmKilledEvent
+
+```python
+class VmKilledEvent(BaseModel)
+VmKilledEvent(
+    *,
+    event_id: str,
+    org_id: str,
+    producer: VmProducer,
+    incarnation: str | None = None,
+    at: datetime,
+    reason: Literal['oom', 'agent_restart', 'agent_stop', 'node_restart', 'firecracker_exit'],
+    oom: Optional[Literal['node_agent', 'vm', 'vm_limit']] = None,
+    exit_code: int | None = None,
+    signal: int | None = None,
+    next_start: Literal['snapshot', 'clean_boot'],
+    processes_lost: bool,
+    summary: str,
+    recorded_at: datetime,
+)
+```
+
+One time the VM was stopped without being saved.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `event_id` | `str` | required | Fleet's id of the event. |
+| `org_id` | `str` | required | The organisation the VM is in. |
+| `producer` | `VmProducer` | required | Whose VM it was. |
+| `incarnation` | `str \| None` | `None` | The producer's life the VM belonged to. |
+| `at` | `datetime` | required | When it was stopped. |
+| `reason` | `KillReason` | required | Why it was stopped. |
+| `oom` | `Literal['node_agent', 'vm', 'vm_limit'] \| None` | `None` | Out of memory only: `node_agent` or `vm` (the server ran out), or `vm_limit` (the VM's own limit). |
+| `exit_code` | `int \| None` | `None` | The VM process's exit code, when it exited by itself. |
+| `signal` | `int \| None` | `None` | The signal that ended the VM process, when one did. |
+| `next_start` | `NextStart` | required | How it starts again. |
+| `processes_lost` | `bool` | required | Whether its running processes and memory were lost. |
+| `summary` | `str` | required | When and why it stopped, and what its next start keeps, in plain words. |
+| `recorded_at` | `datetime` | required | When igni server recorded it. |
