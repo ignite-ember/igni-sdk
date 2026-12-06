@@ -24,6 +24,16 @@ one.
 **`Unavailable: no igni is running for …`.** `Local(project_dir)` found no
 lockfile: open the project in igni, or pass `url=`.
 
+**`NotReady: … the model list has not arrived from igni server yet`.**
+A Fleet VM that has just started reads its models from igni server with
+its sign-in, which after a restart can take a minute; until then igni
+answers a call that needs them (`session.models.switch()`) with the
+`not_ready` code, and nothing changes. igni-client asks such a call again
+by itself, pausing longer each time, for up to a minute
+(`Caller.NOT_READY_PATIENCE`, `Caller.notReadyPatience` in TypeScript),
+and raises `NotReady` — an `Unavailable` in Python — only when igni is
+still not ready: ask again later.
+
 **`Unavailable: … got no answer`.** A call waits as long as igni's
 contract allows its method: 10 seconds for an `instant` one, 30 for `io`,
 60 for `network`, 600 for `long` — installing a plugin, compacting a

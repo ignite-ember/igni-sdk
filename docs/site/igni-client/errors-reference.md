@@ -21,6 +21,7 @@ IgniClientError
         InvalidArguments  (also ValueError)
         UnexpectedAnswer
         MethodFailed
+        NotReady  (also Unavailable)
     RunInterrupted
     ApprovalRequired
 ```
@@ -36,6 +37,7 @@ igni names its refusals and failures with a code (`RpcResponse.code`), and says 
 | `forbidden` | This connection may not make the call: its standing, or the extension it speaks for, does not reach it. |
 | `invalid` | The arguments do not fit the method: one is missing, unknown, or of the wrong type. |
 | `not_found` | What the call names does not exist: a file, a task, a run. |
+| `not_ready` | igni cannot do it yet: what the call needs is still on its way (in the cloud, igni server's model list after the VM starts). Nothing changed; the same call made again shortly works. |
 | `refused` | The call was understood and not done: a rule, a policy or the state of things said no. Nothing changed. |
 | `unavailable` | Nothing in this igni answers the call: the feature is not set up here (no extension support, not a cloud VM, no token). |
 | `unknown_method` | No method of that name: a typo, or a newer method than this igni. |
@@ -286,6 +288,27 @@ class MethodFailed extends RpcError
 ```
 
 The method ran and failed; `message` is igni's reason.
+
+## NotReady
+
+```python
+class NotReady(RpcError, Unavailable)
+```
+
+```typescript
+class NotReady extends RpcError
+```
+
+In TypeScript it extends only `RpcError`, so `instanceof Unavailable` is false for it.
+
+igni cannot do it yet: what the call needs is still on its way. Nothing changed.
+
+igni answers `not_ready` when a call arrives before something it needs
+has come — on a Fleet VM that has just started, igni server's model
+list, which comes with the VM's sign-in (`session.models.switch()`).
+The client asks again by itself for a while (`Caller.NOT_READY_PATIENCE`)
+and raises this only when igni is still not ready after that; asking
+again later works.
 
 ## RunInterrupted
 

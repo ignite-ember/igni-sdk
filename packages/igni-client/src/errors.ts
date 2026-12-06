@@ -142,6 +142,16 @@ export class UnexpectedAnswer extends RpcError {}
 /** The method ran and failed; `message` is igni's reason. */
 export class MethodFailed extends RpcError {}
 
+/**
+ * igni cannot do it yet: what the call needs is still on its way. Nothing changed.
+ *
+ * On a Fleet VM that has just started, igni server's model list comes with the
+ * VM's sign-in. The client asks again by itself for a while
+ * (`Caller.notReadyPatience`) and throws this only when igni is still not ready;
+ * asking again later works.
+ */
+export class NotReady extends RpcError {}
+
 /** The connection to igni moved or dropped while the run was going. */
 export class RunInterrupted extends IgniClientError {}
 
@@ -173,6 +183,7 @@ const BY_CODE: Record<string, new (method: string, detail: string) => RpcError> 
   forbidden: AccessRefused,
   unknown_method: UnknownMethod,
   invalid: InvalidArguments,
+  not_ready: NotReady,
 };
 
 const REFUSALS = [

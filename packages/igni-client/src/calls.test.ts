@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { read } from "./calls.js";
+import { Caller, read } from "./calls.js";
 import { IgniClient } from "./client.js";
-import { MethodFailed, UnknownMethod } from "./errors.js";
+import { MethodFailed, NotReady, UnknownMethod } from "./errors.js";
 import { Local } from "./targets.js";
 import { FakeIgni } from "./testing/fakeIgni.js";
 import type { WireMessage } from "./wire.js";
@@ -81,6 +81,41 @@ describe("message methods", () => {
     await fake.start();
     const igni = await new IgniClient(new Local({ url: fake.wsUrl })).connect();
     await expect((await igni.sessions.create()).command("/help")).rejects.toThrow(/command: the disk is full/);
+    await igni.close();
+  });
+});
+
+describe("a call igni is not ready for", () => {
+  afterEach(async () => {
+    Caller.notReadyPause = 1;
+    Caller.notReadyPatience = 60;
+    await fake.close();
+  });
+
+  const notReady = { error: "the model list has not arrived from igni server yet; try again shortly", code: "not_ready" };
+
+  it("is asked again until igni answers it", async () => {
+    let refusals = 2;
+    fake = new FakeIgni({
+      answers: { switch_model: () => (refusals-- > 0 ? notReady : { text: "Switched to igni-1" }) },
+    });
+    await fake.start();
+    Caller.notReadyPause = 0.01;
+    const igni = await new IgniClient(new Local({ url: fake.wsUrl })).connect();
+    const switched = await (await igni.sessions.create()).models.switch("igni-1");
+    expect(switched.text).toBe("Switched to igni-1");
+    expect(fake.calls.filter((c) => c.method === "switch_model")).toHaveLength(3);
+    await igni.close();
+  });
+
+  it("throws NotReady once igni is still not ready after the patience", async () => {
+    fake = new FakeIgni({ answers: { switch_model: () => notReady } });
+    await fake.start();
+    Caller.notReadyPause = 0.01;
+    Caller.notReadyPatience = 0.05;
+    const igni = await new IgniClient(new Local({ url: fake.wsUrl })).connect();
+    const session = await igni.sessions.create();
+    await expect(session.models.switch("igni-1")).rejects.toBeInstanceOf(NotReady);
     await igni.close();
   });
 });

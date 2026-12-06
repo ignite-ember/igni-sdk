@@ -18,7 +18,7 @@ that follows this call's events; `igni.commands.run()` runs a shell
 command in the VM.
 """
 
-from igni_client.approvals import ApprovalRequested, Decision
+from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn, Decision
 from igni_client.auth.app import App
 from igni_client.auth.person import ApiKey, Person
 from igni_client.auth.space_secrets import SecretName, SpaceSecrets
@@ -39,6 +39,7 @@ from igni_client.errors import (
     InvalidArguments,
     MethodFailed,
     NotAllowed,
+    NotReady,
     NotSupported,
     ReissueRequired,
     RpcError,
@@ -114,6 +115,7 @@ __all__ = [
     "ChatTurn",
     "Call",
     "ApprovalRequested",
+    "ApprovalWithdrawn",
     "Decision",
     "Reply",
     "PIIFinding",
@@ -166,6 +168,7 @@ __all__ = [
     "InvalidArguments",
     "UnexpectedAnswer",
     "MethodFailed",
+    "NotReady",
     "RunFailed",
     "RunInterrupted",
     "ApprovalRequired",

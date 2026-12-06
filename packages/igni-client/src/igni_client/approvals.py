@@ -15,6 +15,12 @@ for all of them, so each answer covers every call: `decide()` raises
 
 A loop that ends without answering leaves the run waiting on igni's side;
 it is offered again the next time the session is opened.
+
+An approval can stop waiting before it is answered: the run was cancelled,
+or another client answered it first. The loop then yields an
+`ApprovalWithdrawn` — whether igni said so before the answer went (nothing
+is sent) or refused the answer — and carries on with whatever is still
+going; answering such an approval never ends the loop with an error.
 """
 
 from __future__ import annotations
@@ -111,6 +117,30 @@ class ApprovalRequested:
     def __repr__(self) -> str:
         names = ", ".join(r.friendly_name or r.tool_name for r in self.requirements)
         return f"ApprovalRequested({names})"
+
+
+class ApprovalWithdrawn:
+    """An approval this run offered stopped waiting before its answer counted.
+
+    Its run was cancelled, or another client answered it first: igni said so
+    (`requirement_resolved`) before the answer went, and nothing was sent,
+    or it refused the answer as naming an approval no longer waiting (an
+    `error` with the `unknown_requirement` code). Nothing ran on this
+    answer. The loop carries on with what is still going — after a
+    `cancel()` and a new prompt, the new run.
+    """
+
+    #: Not a wire message: the run's own word, so a loop can match on `type` as on igni's.
+    type = "approval_withdrawn"
+
+    def __init__(self, requirement_ids: list[str], reason: str) -> None:
+        #: The calls whose approval stopped waiting.
+        self.requirement_ids = requirement_ids
+        #: What igni said, or why nothing was sent.
+        self.reason = reason
+
+    def __repr__(self) -> str:
+        return f"ApprovalWithdrawn({self.requirement_ids!r})"
 
 
 class Approver:

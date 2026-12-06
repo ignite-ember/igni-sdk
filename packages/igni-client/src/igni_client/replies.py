@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator, Callable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from igni_client.approvals import ApprovalRequested, Approver
+from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn, Approver
 from igni_client.errors import CredentialRefused, RunFailed
 from igni_client.models import (
     ContentDelta,
@@ -34,7 +34,7 @@ class Reply(BaseModel):
     @classmethod
     async def collect(
         cls,
-        events: AsyncIterator[Event | ApprovalRequested],
+        events: AsyncIterator[Event | ApprovalRequested | ApprovalWithdrawn],
         approver: Approver,
         credential: Callable[[], VmCredentialState | None] = lambda: None,
         where: str = "igni",

@@ -108,6 +108,7 @@ type RpcErrorCode = Literal[
     "not_found",
     "refused",
     "unavailable",
+    "not_ready",
     "cancelled",
     "failed",
 ]
@@ -660,6 +661,8 @@ class ErrorMessage(Event):
     On the wire: ``error``.
     """
 
+    code: str = ""
+    """A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran). Empty for every other error; other values may appear, treat them as unknown."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
     id: str = ""
@@ -2395,7 +2398,11 @@ class RequirementDetails(Event):
 
 
 class RequirementResolved(Event):
-    """An approval request was answered, in any client; close its dialog if you show one.
+    """An approval request was answered, in any client, or withdrawn; close its dialog if you show one.
+
+    A cancel withdraws the approvals of the run it ends, and a new message
+    those of the run it moves on from: neither is waiting any more, and an
+    answer to one is refused (an `error` with the `unknown_requirement` code).
 
     On the wire: ``requirement_resolved``.
     """
@@ -2405,7 +2412,7 @@ class RequirementResolved(Event):
     id: str = ""
     """Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied."""
     requirement_id: str = ""
-    """The id of the approval request that was answered."""
+    """The id of the approval request that was answered or withdrawn."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
     type: Literal["requirement_resolved"] = "requirement_resolved"

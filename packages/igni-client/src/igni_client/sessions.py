@@ -10,7 +10,7 @@ from igni_client.calls import Caller
 from igni_client.connection import Connection
 from igni_client.models import QueueMessage, RunPaused, SessionListEntry, UserMessage
 from igni_client.replies import Reply
-from igni_client.runs import Run, answer_elsewhere
+from igni_client.runs import Run, RunItem, answer_elsewhere
 from igni_client.wire import Event
 
 
@@ -35,13 +35,16 @@ class Session(SessionApi):
 
     def send(
         self, text: str, *, files: dict[str, str] | None = None, force: bool = False
-    ) -> AsyncIterator[Event | ApprovalRequested]:
+    ) -> AsyncIterator[RunItem]:
         """Send a prompt and follow the run it starts, event by event.
 
         `files` maps a path to its content, attached to the prompt as the
         app attaches a file. `force` discards a run left interrupted in this
         session before starting. A run that pauses for approval yields an
         `ApprovalRequested`; answer it in the loop and the loop continues.
+        An approval that stopped waiting before its answer counted — its run
+        was cancelled, or another client answered it first — yields an
+        `ApprovalWithdrawn`, and the loop goes on with what is still going.
         A prompt sent while a run of this session stands paused moves on
         from that run: its approvals are dropped, and answering one
         afterwards runs nothing. That refuses them, so it takes what

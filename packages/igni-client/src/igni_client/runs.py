@@ -19,7 +19,7 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 
 from igni_client import access
-from igni_client.approvals import ApprovalRequested
+from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn
 from igni_client.connection import Connection
 from igni_client.errors import IgniClientError, NotAllowed, RunInterrupted
 from igni_client.models import (
@@ -27,6 +27,7 @@ from igni_client.models import (
     HitlDecision,
     HitlResponseBatch,
     RequirementDetails,
+    RequirementResolved,
     RunPaused,
     SessionStates,
     StreamEnd,
@@ -38,6 +39,26 @@ from igni_client.wire import Event
 #: A session's states in which a run is still going in it.
 STILL_GOING = frozenset({"running", "waiting"})
 
+#: The `code` of igni's `error` refusing an answer to an approval no longer waiting.
+UNKNOWN_REQUIREMENT = "unknown_requirement"
+#: How an igni that sends no code words the same refusal.
+_UNKNOWN_REQUIREMENT_TEXT = "Unknown requirement:"
+#: Why an answer was not sent: igni had said the approval stopped waiting.
+_NOT_SENT = (
+    "the approval stopped waiting before it was answered (its run was cancelled, "
+    "or another client answered it); nothing was sent"
+)
+
+#: What a run's loop yields: igni's events, its approvals, and approvals withdrawn.
+RunItem = Event | ApprovalRequested | ApprovalWithdrawn
+
+
+def names_a_gone_approval(error: ErrorMessage) -> bool:
+    """Whether igni's `error` refuses an answer because its approval no longer waits."""
+    if error.code:
+        return error.code == UNKNOWN_REQUIREMENT
+    return error.text.startswith(_UNKNOWN_REQUIREMENT_TEXT)
+
 
 class Run:
     """Follows one run across the streams it opens: the prompt's, and each approval's."""
@@ -47,19 +68,36 @@ class Run:
         self._session_id = session_id
         self._queue: asyncio.Queue[StreamItem] = asyncio.Queue()
         self._open: set[str] = set()
-        # The streams opened by answering an approval.
-        self._answers: set[str] = set()
+        # The streams opened by answering an approval, with the calls each answered.
+        self._answers: dict[str, list[str]] = {}
         self._pending: ApprovalRequested | None = None
         # Every tool call offered for approval: an attach showing one again is no new pause.
         self._offered: set[str] = set()
         # A resume found the session idle: a stream still open once the queue is read lost its end.
         self._end_lost = False
+        # The calls igni said stopped waiting (`requirement_resolved`) before
+        # this run answered them: cancelled, or answered by another client.
+        self._withdrawn: set[str] = set()
+        # Answers not sent because their approval had stopped waiting.
+        self._unsent: list[ApprovalWithdrawn] = []
+        # Every message igni broadcasts while the run is followed: where it
+        # says an approval stopped waiting.
+        self._listener: asyncio.Queue[Event] | None = None
 
-    async def stream(self, frame: UserMessage) -> AsyncIterator[Event | ApprovalRequested]:
-        """Send `frame` (a `user_message`) and yield the run until it ends or waits unanswered."""
+    async def stream(self, frame: UserMessage) -> AsyncIterator[RunItem]:
+        """Send `frame` (a `user_message`) and yield the run until it ends or waits unanswered.
+
+        An approval that stops waiting before its answer counts is yielded
+        as an `ApprovalWithdrawn`, and the loop goes on.
+        """
+        self._listener = self._conn.router.listen()
         try:
             await self._start(frame)
-            while self._open:
+            # An answer not sent is said even after the last stream ended.
+            while self._open or self._unsent:
+                if self._unsent:
+                    yield self._unsent.pop(0)
+                    continue
                 if self._end_lost and self._queue.empty():
                     raise RunInterrupted(
                         f"the connection to {self._conn.target.describe()} dropped and the run "
@@ -74,6 +112,9 @@ class Run:
                     self._end_lost = not await self._still_going()
                     continue
                 if isinstance(item, ErrorMessage) and item.id in self._answers:
+                    if names_a_gone_approval(item):
+                        yield ApprovalWithdrawn(self._answers[item.id], item.text)
+                        continue
                     # igni refused the answer: this program may not approve.
                     raise NotAllowed(item.text or "igni refused the approval")
                 if isinstance(item, StreamEnd):
@@ -91,6 +132,7 @@ class Run:
                             requirement.details_pending = False
                 yield item
         finally:
+            self._conn.router.unlisten(self._listener)
             for request_id in self._open:
                 self._conn.router.close_stream(request_id)
             self._open.clear()
@@ -105,6 +147,9 @@ class Run:
         ids = {requirement.requirement_id for requirement in paused.requirements}
         if ids and ids <= self._offered:
             return
+        self._note_withdrawals()
+        if ids and ids <= self._withdrawn:
+            return  # igni already said none of it waits any more
         self._offered |= ids
         cut = set() if paused.id in self._open else set(self._open)
         self._end_lost = False
@@ -113,6 +158,24 @@ class Run:
         for request_id in cut:
             self._open.discard(request_id)
             self._conn.router.close_stream(request_id)
+
+    def _note_withdrawals(self) -> None:
+        """Note each approval of this session igni has said stopped waiting, so far.
+
+        igni broadcasts `requirement_resolved` when any client answers an
+        approval, and when a cancel or a new message withdraws it. The calls
+        this run answered itself are not withdrawn: it is their answer.
+        """
+        listener = self._listener
+        while listener is not None and not listener.empty():
+            event = listener.get_nowait()
+            if not isinstance(event, RequirementResolved):
+                continue
+            if event.session_id not in ("", self._session_id):
+                continue
+            if any(event.requirement_id in ids for ids in self._answers.values()):
+                continue
+            self._withdrawn.add(event.requirement_id)
 
     async def _still_going(self) -> bool:
         """After a drop: whether the run is still going in igni (running, or waiting on an approval)."""
@@ -137,9 +200,15 @@ class Run:
         await self._conn.send(frame)
 
     async def _answer(self, decisions: list[HitlDecision]) -> None:
+        requirement_ids = [d.requirement_id for d in decisions]
+        self._note_withdrawals()
+        if requirement_ids and all(r in self._withdrawn for r in requirement_ids):
+            # Nothing to answer: the loop says so, and goes on with what is left.
+            self._unsent.append(ApprovalWithdrawn(requirement_ids, _NOT_SENT))
+            return
         access.check_answer(self._conn.target.standing, (d.choice for d in decisions))
         request_id = self._conn.router.new_id("hitl")
-        self._answers.add(request_id)
+        self._answers[request_id] = requirement_ids
         await self._start(
             HitlResponseBatch(id=request_id, session_id=self._session_id, decisions=decisions)
         )

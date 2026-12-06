@@ -209,6 +209,18 @@ class MethodFailed(RpcError):
     """The method ran and failed; `message` is igni's reason."""
 
 
+class NotReady(RpcError, Unavailable):
+    """igni cannot do it yet: what the call needs is still on its way. Nothing changed.
+
+    igni answers `not_ready` when a call arrives before something it needs
+    has come — on a Fleet VM that has just started, igni server's model
+    list, which comes with the VM's sign-in (`session.models.switch()`).
+    The client asks again by itself for a while (`Caller.NOT_READY_PATIENCE`)
+    and raises this only when igni is still not ready after that; asking
+    again later works.
+    """
+
+
 #: The stable word a gateway refusal leads with (`group_local_only: …`).
 _REASON_TOKEN = re.compile(r"[a-z][a-z0-9_]*(?![A-Za-z0-9_])")
 
@@ -235,6 +247,7 @@ _BY_CODE: dict[str, type[RpcError]] = {
     "forbidden": AccessRefused,
     "unknown_method": UnknownMethod,
     "invalid": InvalidArguments,
+    "not_ready": NotReady,
 }
 
 #: What igni says when it refuses a call for the connection it came on

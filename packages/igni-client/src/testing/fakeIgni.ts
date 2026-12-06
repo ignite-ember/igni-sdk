@@ -81,6 +81,12 @@ export interface FakeOptions {
   commandStatus?: number;
   /** Refuse an approval answer with an error on its own stream (igni said no). */
   refuseApproval?: boolean;
+  /**
+   * Refuse an approval answer as igni refuses one no longer waiting (an `error`
+   * with the `unknown_requirement` code), then play the rest of the run: the
+   * approval was a cancelled run's, relayed in this one.
+   */
+  forgetApprovals?: boolean;
   /** When set, a `command` message is answered with this error instead of a result. */
   commandError?: string;
   /** More bearers /v1/connect takes, beside `requireBearer`: a token source's fresh tokens. */
@@ -285,6 +291,24 @@ export class FakeIgni {
         ws.send(JSON.stringify({ type: "error", id: msg.id, session_id: msg.session_id, text: "igni refused" }));
         return;
       }
+      if (this.opts.forgetApprovals) {
+        for (const decision of (msg.decisions as Ev[]) ?? []) {
+          ws.send(
+            JSON.stringify({
+              type: "error",
+              id: msg.id,
+              session_id: msg.session_id,
+              text: `Unknown requirement: ${String(decision.requirement_id ?? "")}`,
+              code: "unknown_requirement",
+            }),
+          );
+        }
+        ws.send(JSON.stringify({ type: "stream_end", id: msg.id, session_id: msg.session_id }));
+        if (this.pending) {
+          void this.stream(ws);
+        }
+        return;
+      }
       this.resume(ws, String(msg.id ?? ""), String(msg.session_id ?? ""));
     } else if (type === "command") {
       if (this.opts.commandError) {
@@ -412,6 +436,9 @@ export class FakeIgni {
       if (ev.type === "run_paused") {
         s.next = i + 1;
         this.paused = { session: s.session, requirements: (ev.requirements as Ev[]) ?? [] };
+        if (this.opts.forgetApprovals) {
+          return; // a cancelled run's approval, relayed: this run's stream goes on
+        }
         send({ type: "stream_end" }); // a pause ends its stream; the answer opens the next
         return;
       }

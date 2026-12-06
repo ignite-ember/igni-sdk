@@ -1,6 +1,6 @@
 // What `Session.ask()` returns: a run's whole answer, gathered from its stream.
 
-import { ApprovalRequested, Approver } from "./approvals.js";
+import { ApprovalRequested, ApprovalWithdrawn, Approver } from "./approvals.js";
 import { CredentialRefused, RunFailed } from "./errors.js";
 import type { Event } from "./events.js";
 import type {
@@ -40,6 +40,9 @@ export class Reply {
       if (event instanceof ApprovalRequested) {
         await approver.answer(event);
         continue;
+      }
+      if (event instanceof ApprovalWithdrawn) {
+        continue; // nothing ran on it; the run goes on
       }
       switch (event.type) {
         case "run_started":

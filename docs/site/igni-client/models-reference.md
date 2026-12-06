@@ -2582,7 +2582,7 @@ One of `'approved'`, `'dismissed'`.
 Why a call failed, as a word a client can branch on; `error` beside
 it is the sentence for a person.
 
-One of `'unknown_method'`, `'invalid'`, `'forbidden'`, `'not_found'`, `'refused'`, `'unavailable'`, `'cancelled'`, `'failed'`.
+One of `'unknown_method'`, `'invalid'`, `'forbidden'`, `'not_found'`, `'refused'`, `'unavailable'`, `'not_ready'`, `'cancelled'`, `'failed'`.
 
 **Part of** [`RpcResponse`](/docs/sdk/igni-client/events-reference#rpcresponse).
 

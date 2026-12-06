@@ -47,7 +47,7 @@ export type { EcJwk, Jwk, JwkSet, RsaJwk } from "./auth/keys.js";
 // Sessions and runs
 export { Session, Sessions } from "./sessions.js";
 export { Call, Caller } from "./calls.js";
-export { ApprovalRequested, Approver, Decision } from "./approvals.js";
+export { ApprovalRequested, ApprovalWithdrawn, Approver, Decision } from "./approvals.js";
 export type { Policy, Answer, Choice, Scope } from "./approvals.js";
 export { Reply } from "./replies.js";
 export { Run } from "./runs.js";
@@ -88,6 +88,7 @@ export {
   InvalidArguments,
   UnexpectedAnswer,
   MethodFailed,
+  NotReady,
   RunFailed,
   RunInterrupted,
   ApprovalRequired,
