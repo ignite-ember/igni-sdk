@@ -18,10 +18,12 @@ from igni_client.models import (
     Cancel,
     CommandResult,
     ContentDelta,
+    ErrorMessage,
     HitlDecision,
     HitlResponseBatch,
     InfoMessage,
     QueueMessage,
+    RequirementResolved,
     RpcRequest,
     RpcResponse,
     RunPaused,
@@ -656,7 +658,7 @@ class TestFakeRuns:
         assert texts == ["I did not run it."]
         assert not {"ToolStarted", "ToolCompleted", "ToolError"} & set(_kinds(socket))
 
-    async def test_an_answer_no_run_is_waiting_for_plays_nothing_but_the_end(self) -> None:
+    async def test_an_answer_no_run_is_waiting_for_is_refused_as_igni_refuses_it(self) -> None:
         socket = RecordingSocket()
         runs = FakeRuns(socket)
 
@@ -666,7 +668,11 @@ class TestFakeRuns:
             )
         )
 
-        assert _kinds(socket) == ["RequirementResolved", "StreamEnd"]
+        assert _kinds(socket) == ["RequirementResolved", "ErrorMessage", "StreamEnd"]
+        refusal = socket.sent[1]
+        assert isinstance(refusal, ErrorMessage)
+        assert (refusal.id, refusal.code) == ("b", "unknown_requirement")
+        assert refusal.text == "Unknown requirement: ghost"
 
     async def test_a_cancel_says_so_and_ends_the_stream_once(self) -> None:
         socket = RecordingSocket()
@@ -678,7 +684,9 @@ class TestFakeRuns:
         await runs.cancel(Cancel(session_id="s-1"))
         await runs.cancel(Cancel(session_id="s-1"))  # nothing is running now: nothing is said
 
-        info, end = socket.sent
+        withdrawn, info, end = socket.sent
+        assert isinstance(withdrawn, RequirementResolved), "every client is told the approval went"
+        assert (withdrawn.session_id, withdrawn.requirement_id) == ("s-1", "req-t")
         assert isinstance(info, InfoMessage) and info.text == "Run cancelled by user."
         assert isinstance(end, StreamEnd) and end.id == "m-1"
         assert not runs.running("s-1")
@@ -849,6 +857,7 @@ class TestFakeIgni:
                 pass
             await client.send(Cancel(session_id="s").model_dump_json())
 
+            assert (await _next(client))["type"] == "requirement_resolved"
             assert (await _next(client))["text"] == "Run cancelled by user."
 
     async def test_a_slash_command_is_answered_to_everyone_by_the_function_set(self) -> None:

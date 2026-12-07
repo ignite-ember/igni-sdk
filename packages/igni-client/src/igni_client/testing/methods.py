@@ -62,6 +62,7 @@ class FakeMethods:
         #: Every call answered, in order.
         self.calls: list[RpcRequest] = []
         self._unbound = 0
+        self._not_ready = 0
         self._ids = itertools.count(1)
         self._played: dict[str, Callable[[RpcRequest], Event]] = {
             "attach_session": self._attach_session,
@@ -77,12 +78,24 @@ class FakeMethods:
         """Answer the next `count` calls as a VM not yet bound to its producer."""
         self._unbound = count
 
+    def not_ready_for(self, count: int) -> None:
+        """Answer the next `count` calls `not_ready`, as a VM whose model list has not come yet."""
+        self._not_ready = count
+
     async def answer(self, call: RpcRequest) -> Event:
         """What igni sends back for `call`."""
         self.calls.append(call)
         if self._unbound > 0:
             self._unbound -= 1
             return self._reply(call, error=UNBOUND)
+        if self._not_ready > 0:
+            self._not_ready -= 1
+            return RpcResponse(
+                id=call.id,
+                session_id=call.session_id,
+                error="the model list has not arrived from igni server yet; try again shortly",
+                code="not_ready",
+            )
         if call.method in self.answers:
             answer = self.answers[call.method]
             result = answer(dict(call.args)) if callable(answer) else answer

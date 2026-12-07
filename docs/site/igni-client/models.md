@@ -71,7 +71,9 @@ switch(model_name: string): Promise<ModelSwitched>
 for new sessions. Returns `text`, saying the model switched, with a
 note for any part of the choice that could not be saved. Fails when
 the model is not in the registry. In the cloud, a call that arrives
-before igni server's model list has loaded waits for it, bounded.
+before igni server's model list has loaded waits for it, bounded;
+when the list still has not come it fails with `not_ready`,
+nothing switched, and the same call made again shortly works.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|

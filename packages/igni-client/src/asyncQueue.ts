@@ -26,6 +26,11 @@ export class AsyncQueue<T> {
   get empty(): boolean {
     return this.items.length === 0;
   }
+
+  /** The next item already queued, without waiting; `undefined` when there is none. */
+  takeNow(): T | undefined {
+    return this.items.shift();
+  }
 }
 
 /** A promise with its `resolve`/`reject` exposed. */

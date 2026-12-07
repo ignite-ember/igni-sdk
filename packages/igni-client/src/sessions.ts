@@ -28,7 +28,11 @@ export class Session extends SessionApi {
     return this.caller.sessionId;
   }
 
-  /** Send a prompt and follow the run it starts, event by event. */
+  /**
+   * Send a prompt and follow the run it starts, event by event. An approval that
+   * stopped waiting before its answer counted — its run cancelled, or answered by
+   * another client first — yields an `ApprovalWithdrawn`, and the loop goes on.
+   */
   send(
     text: string,
     opts: { files?: Record<string, string>; force?: boolean } = {},

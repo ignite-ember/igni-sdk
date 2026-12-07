@@ -189,6 +189,18 @@ drops nothing. Where igni-client does not know
 the standing (`Local(url=..., token=...)`), the answer is sent, and igni's
 refusal comes as `NotAllowed` from the `send()` loop.
 
+An approval can stop waiting before its answer counts: its run was
+cancelled, or another client answered it first. igni tells every client
+(`RequirementResolved`), and the loop does not offer a pause igni has
+already withdrawn. Answering one it did offer sends nothing when igni had
+said so, and otherwise igni refuses the answer as naming an approval no
+longer waiting (an `ErrorMessage` with the `unknown_requirement` code).
+Either way the loop yields an `ApprovalWithdrawn` — `requirement_ids` and
+`reason` (`requirementIds` in TypeScript) — and goes on with whatever is
+still going: after `session.cancel()` and a new prompt, the new run.
+Nothing ran on that answer, and it is never an error that ends the loop.
+`ask()` passes over it.
+
 ## The whole answer at once
 
 `session.ask()` runs the prompt to the end and returns a `Reply`: the

@@ -697,6 +697,18 @@ drops nothing. Where igni-client does not know
 the standing (`Local(url=..., token=...)`), the answer is sent, and igni's
 refusal comes as `NotAllowed` from the `send()` loop.
 
+An approval can stop waiting before its answer counts: its run was
+cancelled, or another client answered it first. igni tells every client
+(`RequirementResolved`), and the loop does not offer a pause igni has
+already withdrawn. Answering one it did offer sends nothing when igni had
+said so, and otherwise igni refuses the answer as naming an approval no
+longer waiting (an `ErrorMessage` with the `unknown_requirement` code).
+Either way the loop yields an `ApprovalWithdrawn` — `requirement_ids` and
+`reason` (`requirementIds` in TypeScript) — and goes on with whatever is
+still going: after `session.cancel()` and a new prompt, the new run.
+Nothing ran on that answer, and it is never an error that ends the loop.
+`ask()` passes over it.
+
 ### The whole answer at once
 
 `session.ask()` runs the prompt to the end and returns a `Reply`: the
@@ -3208,7 +3220,9 @@ Make another model the one this session's agent runs on.
 for new sessions. Returns `text`, saying the model switched, with a
 note for any part of the choice that could not be saved. Fails when
 the model is not in the registry. In the cloud, a call that arrives
-before igni server's model list has loaded waits for it, bounded.
+before igni server's model list has loaded waits for it, bounded;
+when the list still has not come it fails with `not_ready`,
+nothing switched, and the same call made again shortly works.
 
 </details>
 
@@ -3769,6 +3783,16 @@ one.
 
 **`Unavailable: no igni is running for …`.** `Local(project_dir)` found no
 lockfile: open the project in igni, or pass `url=`.
+
+**`NotReady: … the model list has not arrived from igni server yet`.**
+A Fleet VM that has just started reads its models from igni server with
+its sign-in, which after a restart can take a minute; until then igni
+answers a call that needs them (`session.models.switch()`) with the
+`not_ready` code, and nothing changes. igni-client asks such a call again
+by itself, pausing longer each time, for up to a minute
+(`Caller.NOT_READY_PATIENCE`, `Caller.notReadyPatience` in TypeScript),
+and raises `NotReady` — an `Unavailable` in Python — only when igni is
+still not ready: ask again later.
 
 **`Unavailable: … got no answer`.** A call waits as long as igni's
 contract allows its method: 10 seconds for an `instant` one, 30 for `io`,

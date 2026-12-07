@@ -9,7 +9,7 @@ import * as access from "./access.js";
 import { AsyncQueue } from "./asyncQueue.js";
 import type { Connection } from "./connection.js";
 import type { WireMessage } from "./wire.js";
-import { RpcError } from "./errors.js";
+import { NotReady, RpcError } from "./errors.js";
 import { DEFAULT_RULE, RULES, isOurs, newContext } from "./follow.js";
 import type { Context, Rule } from "./follow.js";
 import { METHODS } from "./api.generated.js";
@@ -21,6 +21,16 @@ const SETTLED = Symbol("settled");
 
 /** Calls igni's methods for one session — or, with no session, for igni as a whole. */
 export class Caller {
+  /**
+   * How long, in seconds, a call igni answers `not_ready` is asked again before
+   * `NotReady` is thrown: a Fleet VM that has just started reads its models from
+   * igni server with its sign-in, which after a restart can take a minute.
+   */
+  static notReadyPatience = 60;
+  /** The first pause before asking again, in seconds; each next one doubles, up to `notReadyPauseMax`. */
+  static notReadyPause = 1;
+  static notReadyPauseMax = 8;
+
   constructor(
     readonly conn: Connection,
     readonly sessionId = "",
@@ -47,16 +57,32 @@ export class Caller {
     return new Call<R, E>(this, method, values, RULES[method] ?? DEFAULT_RULE);
   }
 
-  /** Send the call and read what igni answers. */
+  /**
+   * Send the call and read what igni answers. A call igni answers `not_ready` did
+   * nothing, and is asked again, pausing longer each time, for up to
+   * `Caller.notReadyPatience` seconds.
+   */
   async answer<R>(method: string, values: Record<string, unknown>, requestId = ""): Promise<R> {
     const spec = METHODS[method];
-    const reply = await this.conn.ask(method, values, {
-      sessionId: this.sessionId,
-      timeout: spec ? spec.timeoutSeconds : undefined,
-      requestId,
-      reply: spec?.reply ?? "rpc_response",
-    });
-    return read<R>(method, reply);
+    const deadline = Date.now() + Caller.notReadyPatience * 1000;
+    let pause = Caller.notReadyPause;
+    for (;;) {
+      try {
+        const reply = await this.conn.ask(method, values, {
+          sessionId: this.sessionId,
+          timeout: spec ? spec.timeoutSeconds : undefined,
+          requestId,
+          reply: spec?.reply ?? "rpc_response",
+        });
+        return read<R>(method, reply);
+      } catch (error) {
+        if (!(error instanceof NotReady) || Date.now() + pause * 1000 > deadline) {
+          throw error;
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, pause * 1000));
+      pause = Math.min(pause * 2, Caller.notReadyPauseMax);
+    }
   }
 
   /** Send a message igni answers nothing to. */

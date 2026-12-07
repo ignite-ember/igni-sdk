@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from igni_client.models import (
     Cancel,
+    ErrorMessage,
     HitlDecision,
     HitlResponseBatch,
     InfoMessage,
@@ -109,11 +110,15 @@ class FakeRuns:
         active = self._active.pop(cancel.session_id, "")
         if not active:
             return
-        # A turn paused on an approval ends too, and its approvals go: an
-        # answer afterwards continues nothing, as igni plays it.
+        # A turn paused on an approval ends too, and its approvals go: every
+        # client is told, and an answer afterwards continues nothing, as igni
+        # plays it.
         for requirement_id, waiting in list(self._paused.items()):
             if waiting.session_id == cancel.session_id:
                 del self._paused[requirement_id]
+                await self._socket.broadcast(
+                    RequirementResolved(session_id=cancel.session_id, requirement_id=requirement_id)
+                )
         await self._socket.broadcast(
             InfoMessage(id=active, session_id=cancel.session_id, text="Run cancelled by user.")
         )
@@ -122,13 +127,27 @@ class FakeRuns:
     async def resume(self, batch: HitlResponseBatch) -> None:
         self.decisions.append(list(batch.decisions))
         continuation: Continuation | None = None
+        gone: list[str] = []
         for decision in batch.decisions:
             await self._socket.broadcast(
                 RequirementResolved(
                     session_id=batch.session_id, requirement_id=decision.requirement_id
                 )
             )
-            continuation = self._paused.pop(decision.requirement_id, None) or continuation
+            waiting = self._paused.pop(decision.requirement_id, None)
+            if waiting is None:
+                gone.append(decision.requirement_id)
+            continuation = waiting or continuation
+        for requirement_id in gone:
+            # As igni refuses an answer to an approval no longer waiting.
+            await self._socket.broadcast(
+                ErrorMessage(
+                    id=batch.id,
+                    session_id=batch.session_id,
+                    text=f"Unknown requirement: {requirement_id}",
+                    code="unknown_requirement",
+                )
+            )
         steps: list[Step] = []
         if continuation is not None:
             rejected = any(d.action == "reject" for d in batch.decisions)

@@ -4,6 +4,9 @@
 // the stream yields an `ApprovalRequested`. Answer it in the loop — `allow()`,
 // `deny()` or `decide()` — and the same loop carries on with the resumed run.
 // A loop that ends without answering leaves the run waiting on igni's side.
+// An approval that stops waiting before its answer counts — its run cancelled,
+// or answered by another client first — yields an `ApprovalWithdrawn`, and the
+// loop goes on; answering one never ends the loop with an error.
 
 import { ApprovalRequired } from "./errors.js";
 import type { HitlDecision, Requirement, RunPaused } from "./models.generated.js";
@@ -91,6 +94,27 @@ export class ApprovalRequested {
     }
     this.answered = true;
   }
+}
+
+/**
+ * An approval this run offered stopped waiting before its answer counted.
+ *
+ * Its run was cancelled, or another client answered it first: igni said so
+ * (`requirement_resolved`) before the answer went, and nothing was sent, or it
+ * refused the answer (an `error` with the `unknown_requirement` code). Nothing
+ * ran on this answer; the loop carries on with what is still going.
+ */
+export class ApprovalWithdrawn {
+  readonly kind = "approvalWithdrawn" as const;
+  /** Not a wire message: the run's own word, so a loop can switch on `type` as on igni's. */
+  readonly type = "approval_withdrawn" as const;
+
+  constructor(
+    /** The calls whose approval stopped waiting. */
+    readonly requirementIds: string[],
+    /** What igni said, or why nothing was sent. */
+    readonly reason: string,
+  ) {}
 }
 
 /** Answers every approval a run asks for with one `Policy`, as `ask(approve)` does. */

@@ -80,7 +80,7 @@ export type PlanDecision = "approved" | "dismissed";
  * Why a call failed, as a word a client can branch on; `error` beside
  * it is the sentence for a person.
  */
-export type RpcErrorCode = "unknown_method" | "invalid" | "forbidden" | "not_found" | "refused" | "unavailable" | "cancelled" | "failed";
+export type RpcErrorCode = "unknown_method" | "invalid" | "forbidden" | "not_found" | "refused" | "unavailable" | "not_ready" | "cancelled" | "failed";
 
 /** Where one run of a scheduled task stands. */
 export type RunOutcome = "running" | "succeeded" | "failed" | "waiting" | "gave_up";
@@ -600,6 +600,8 @@ export interface ElementFailureArgs {
  * On the wire: `error`.
  */
 export interface ErrorMessage {
+  /** A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran). Empty for every other error; other values may appear, treat them as unknown. */
+  code?: string;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
   event_seq?: number;
   /** Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. */
@@ -2255,7 +2257,11 @@ export interface RequirementDetails {
 }
 
 /**
- * An approval request was answered, in any client; close its dialog if you show one.
+ * An approval request was answered, in any client, or withdrawn; close its dialog if you show one.
+ *
+ * A cancel withdraws the approvals of the run it ends, and a new message
+ * those of the run it moves on from: neither is waiting any more, and an
+ * answer to one is refused (an `error` with the `unknown_requirement` code).
  *
  * On the wire: `requirement_resolved`.
  */
@@ -2264,7 +2270,7 @@ export interface RequirementResolved {
   event_seq?: number;
   /** Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. */
   id?: string;
-  /** The id of the approval request that was answered. */
+  /** The id of the approval request that was answered or withdrawn. */
   requirement_id?: string;
   /** The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. */
   session_id?: string;

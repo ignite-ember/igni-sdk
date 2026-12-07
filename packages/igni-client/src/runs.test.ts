@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ApprovalRequested, Decision } from "./approvals.js";
+import { ApprovalRequested, ApprovalWithdrawn, Decision } from "./approvals.js";
 import { IgniClient } from "./client.js";
 import { ApprovalRequired, NotAllowed, RunFailed, RunInterrupted } from "./errors.js";
 import { Local } from "./targets.js";
@@ -181,6 +181,51 @@ describe("runs and replies", () => {
       }
     };
     await expect(run()).rejects.toBeInstanceOf(NotAllowed);
+    await igni.close();
+  });
+
+  it("send() yields ApprovalWithdrawn and follows the run on when the approval is gone", async () => {
+    fake = new FakeIgni({ ...pausingScript(), forgetApprovals: true });
+    await fake.start();
+    const igni = await connect();
+    const seen: unknown[] = [];
+    for await (const ev of (await igni.sessions.create()).send("deploy", { force: true })) {
+      if (ev instanceof ApprovalRequested) await ev.allow();
+      seen.push(ev);
+    }
+    const withdrawn = seen.filter((e) => e instanceof ApprovalWithdrawn) as ApprovalWithdrawn[];
+    expect(withdrawn.map((w) => w.requirementIds)).toEqual([["r1"]]);
+    expect(withdrawn[0].reason).toBe("Unknown requirement: r1");
+    expect((seen.at(-1) as { type?: string }).type).toBe("run_completed");
+    await igni.close();
+  });
+
+  it("send() does not answer, and says so, an approval igni already withdrew", async () => {
+    fake = new FakeIgni({
+      runScript: () => [
+        { type: "run_started" },
+        { type: "requirement_resolved", requirement_id: "r1" },
+        { type: "run_paused", requirements: [{ requirement_id: "r1", tool_name: "bash" }] },
+        { type: "run_completed", duration: 1 },
+      ],
+    });
+    await fake.start();
+    const igni = await connect();
+    const seen: unknown[] = [];
+    const events = (await igni.sessions.create()).send("again");
+    // The fake holds its run at the pause, as igni holds one waiting: read what came.
+    const quiet = Symbol("quiet");
+    for (;;) {
+      const next = await Promise.race([
+        events.next(),
+        new Promise<typeof quiet>((resolve) => setTimeout(() => resolve(quiet), 300)),
+      ]);
+      if (next === quiet || next.done) break;
+      seen.push(next.value);
+    }
+    expect(seen.map((e) => (e as { type?: string }).type)).toEqual(["run_started", "requirement_resolved"]);
+    expect(seen.some((e) => e instanceof ApprovalRequested)).toBe(false);
+    expect(fake.decisions).toEqual([]);
     await igni.close();
   });
 

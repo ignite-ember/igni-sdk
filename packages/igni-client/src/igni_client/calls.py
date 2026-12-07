@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Any, Self
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from igni_client import access
-from igni_client.errors import InvalidArguments, RpcError, UnexpectedAnswer
+from igni_client.errors import InvalidArguments, NotReady, RpcError, UnexpectedAnswer
 from igni_client.follow import RULES, Context, Correlation, Rule
 from igni_client.models import ErrorMessage, RpcResponse
 from igni_client.routing import Interruption
@@ -117,6 +117,14 @@ def reply_of(method: str) -> str:
 class Caller:
     """Calls igni's methods for one session — or, with no session, for igni as a whole."""
 
+    #: How long, in all, a call igni answers `not_ready` is asked again before
+    #: `NotReady` is raised. A Fleet VM that has just started reads its models
+    #: from igni server with its sign-in, which after a restart can take a minute.
+    NOT_READY_PATIENCE = 60.0
+    #: The first pause before asking again; each next one doubles, up to `NOT_READY_PAUSE_MAX`.
+    NOT_READY_PAUSE = 1.0
+    NOT_READY_PAUSE_MAX = 8.0
+
     def __init__(self, conn: Connection, session_id: str = "") -> None:
         self._conn = conn
         #: The session calls are for; empty for igni as a whole.
@@ -172,16 +180,30 @@ class Caller:
     async def answer[R](
         self, method: str, params: BaseModel, result: TypeAdapter[R], request_id: str = ""
     ) -> R:
-        """Send the call and read what igni answers."""
-        reply = await self._conn.ask(
-            method,
-            params.model_dump(mode="json", by_alias=True),
-            session_id=self.session_id,
-            timeout=timeout_of(method),
-            request_id=request_id,
-            reply=reply_of(method),
-        )
-        return read(method, reply, result)
+        """Send the call and read what igni answers.
+
+        A call igni answers `not_ready` did nothing, and is asked again,
+        pausing longer each time, for up to `NOT_READY_PATIENCE` seconds.
+        """
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.NOT_READY_PATIENCE
+        pause = self.NOT_READY_PAUSE
+        while True:
+            try:
+                reply = await self._conn.ask(
+                    method,
+                    params.model_dump(mode="json", by_alias=True),
+                    session_id=self.session_id,
+                    timeout=timeout_of(method),
+                    request_id=request_id,
+                    reply=reply_of(method),
+                )
+                return read(method, reply, result)
+            except NotReady:
+                if loop.time() + pause > deadline:
+                    raise
+            await asyncio.sleep(pause)
+            pause = min(pause * 2, self.NOT_READY_PAUSE_MAX)
 
     async def send(self, message: type[BaseModel], values: dict[str, Any]) -> None:
         """Send a message igni answers nothing to."""
