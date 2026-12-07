@@ -1732,6 +1732,23 @@ class OutputStylesResult(Model):
     """Every style that can be chosen."""
 
 
+class PIIFinding(Model):
+    """One thing the PII guardrail found in a message: what kind and where, never its value."""
+
+    column: int | None = None
+    """The column it starts at on that line, from 1. Null for `context`."""
+    end: int | None = None
+    """Where it ends in the person's text, in characters, exclusive. Null for `context`."""
+    kind: str = ""
+    """What was found: `email`, `phone`, `ssn` or `credit_card`. Other values may appear; treat them as unknown."""
+    line: int | None = None
+    """The line it starts on, from 1. Null for `context`."""
+    start: int | None = None
+    """Where it starts in the person's text, in characters from 0. Null for `context`."""
+    where: Literal["message", "context"] = "message"
+    """`message`: in the text the person sent, and the positions count in it. `context`: in text igni added to it (an attached or mentioned file, a hook's context); there are no positions."""
+
+
 class Page(Model):
     """One level of a window's page stack."""
 
@@ -2438,10 +2455,14 @@ class RunError(Event):
     On the wire: ``run_error``.
     """
 
+    code: str = ""
+    """Why the run stopped, when a guardrail refused the person's message before any model call: `pii_detected`, `prompt_injection` or `input_not_allowed` (moderation). Empty for every other failure, a provider's among them. Other values may appear; treat them as unknown."""
     error: str = ""
     """What went wrong, as a human-readable message."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
+    findings: list[PIIFinding] = Field(default_factory=list)
+    """With `code` `pii_detected`: each thing the guardrail found, its kind and place, never its value. Empty otherwise."""
     id: str = ""
     """Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied."""
     session_id: str = ""

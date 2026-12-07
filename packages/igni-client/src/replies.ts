@@ -6,6 +6,7 @@ import type { Event } from "./events.js";
 import type {
   ContentDelta,
   RunCompleted,
+  RunError,
   ToolCompleted,
   VmCredentialState,
 } from "./models.generated.js";
@@ -63,7 +64,11 @@ export class Reply {
           }
           break;
         case "run_error": {
-          const failed = new RunFailed(String((event as { error?: unknown }).error ?? "") || "the run failed");
+          const failure = event as RunError;
+          const failed = new RunFailed(String(failure.error ?? "") || "the run failed", {
+            code: String(failure.code ?? ""),
+            findings: failure.findings ?? [],
+          });
           const known = credential();
           const refused = known === null ? null : CredentialRefused.of(known.state ?? "", known.message ?? "", where);
           throw refused ?? failed;

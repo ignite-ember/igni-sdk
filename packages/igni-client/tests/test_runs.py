@@ -21,6 +21,7 @@ from igni_client import (
     InvalidArguments,
     MethodFailed,
     NotAllowed,
+    PIIFinding,
     Requirement,
     RunCompleted,
     RunFailed,
@@ -190,6 +191,29 @@ async def test_a_failed_run_raises() -> None:
             session = await igni.sessions.create()
             with pytest.raises(RunFailed, match="model unreachable"):
                 await session.ask("hi")
+
+
+async def test_a_refused_prompt_raises_with_the_guardrails_code_and_findings() -> None:
+    finding = PIIFinding(kind="email", where="message", start=9, end=31, line=2, column=3)
+    async with FakeIgni() as fake:
+        fake.runs.script = lambda text: (
+            [
+                RunError(
+                    error="Potential PII detected in input", code="pii_detected", findings=[finding]
+                )
+            ]
+            if text == "pii"
+            else [RunError(error="upstream 502")]
+        )
+        async with IgniClient(fake.local()) as igni:
+            session = await igni.sessions.create()
+            with pytest.raises(RunFailed) as refused:
+                await session.ask("pii")
+            with pytest.raises(RunFailed) as plain:
+                await session.ask("x")
+
+    assert (refused.value.code, refused.value.findings) == ("pii_detected", [finding])
+    assert (plain.value.code, plain.value.findings) == ("", [])
 
 
 async def test_cancel_ends_the_run() -> None:
