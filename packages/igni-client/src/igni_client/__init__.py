@@ -28,7 +28,15 @@ from igni_client.backoff import Backoff
 from igni_client.calls import Call
 from igni_client.client import IgniClient
 from igni_client.cloud import CloudGroup, CloudIgni, discover, set_events_owner
-from igni_client.commands import CommandFinished, CommandOutput, CommandRun, Commands, Me, VmState
+from igni_client.commands import (
+    CommandFinished,
+    CommandOutput,
+    CommandQueued,
+    CommandRun,
+    Commands,
+    Me,
+    VmState,
+)
 from igni_client.errors import (
     AccessRefused,
     ApprovalRequired,
@@ -41,6 +49,7 @@ from igni_client.errors import (
     NotAllowed,
     NotReady,
     NotSupported,
+    QueueTimedOut,
     ReissueRequired,
     RpcError,
     RunFailed,
@@ -79,6 +88,7 @@ from igni_client.events import (
     UserMessageReceived,
 )
 from igni_client.models import ChatTurn, PIIFinding, SessionListEntry
+from igni_client.queue import QUEUE_REASONS, QueueState
 from igni_client.replies import Reply
 from igni_client.sessions import Session, Sessions
 from igni_client.sign_in import SignedIn
@@ -91,6 +101,9 @@ __all__ = [
     "Local",
     "Target",
     "Backoff",
+    # Waiting for room in Fleet
+    "QueueState",
+    "QUEUE_REASONS",
     # Finding the cloud igni, and signing in to it
     "discover",
     "set_events_owner",
@@ -123,6 +136,7 @@ __all__ = [
     "Commands",
     "CommandRun",
     "CommandOutput",
+    "CommandQueued",
     "CommandFinished",
     "Me",
     # Events
@@ -155,6 +169,7 @@ __all__ = [
     # Errors
     "IgniClientError",
     "Unavailable",
+    "QueueTimedOut",
     "AuthError",
     "CredentialRefused",
     "SignInRequired",

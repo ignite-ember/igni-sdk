@@ -19,6 +19,7 @@ import {
   Unavailable,
   reasonToken,
 } from "./errors.js";
+import { QUEUE_SUBPROTOCOL, busyQueue, retryAfter } from "./queue.js";
 import { HandshakeError, nodeSocketFactory } from "./socket.js";
 import type { Socket, SocketFactory } from "./socket.js";
 
@@ -69,7 +70,12 @@ function localOnlyBody(body: string): boolean {
   }
 }
 
-function refusal(status: number, body: string, where: string): Error {
+function refusal(
+  status: number,
+  body: string,
+  where: string,
+  headers: Readonly<Record<string, string>> = {},
+): Error {
   const detail = reasonIn(body.trim());
   if (status === 401) {
     return new AuthError(`${where} refused the credential: ${detail || "unauthorized"}`);
@@ -83,7 +89,10 @@ function refusal(status: number, body: string, where: string): Error {
   if (status === 403) {
     return new NotAllowed(`${where} refused the connection: ${detail || "forbidden"}`);
   }
-  return new Unavailable(`${where} answered ${status}: ${detail}`);
+  return new Unavailable(`${where} answered ${status}: ${detail}`, {
+    retryAfter: retryAfter(headers["retry-after"]),
+    queue: status === 503 ? busyQueue(body) : null,
+  });
 }
 
 export interface LocalOptions {
@@ -257,15 +266,17 @@ export class Fleet implements Target {
     return "window";
   }
 
-  async open(): Promise<Socket> {
+  /** Open /v1/connect; `queue` offers `igni.queue.v1` too, to be told while the wake waits. */
+  async open(opts: { queue?: boolean } = {}): Promise<Socket> {
     const token = await this.auth.token();
+    const protocols = opts.queue ? [SUBPROTOCOL, QUEUE_SUBPROTOCOL] : [SUBPROTOCOL];
     try {
-      return await this.factory.open(this.connectUrl, [SUBPROTOCOL], {
+      return await this.factory.open(this.connectUrl, protocols, {
         Authorization: `Bearer ${token}`,
       });
     } catch (error) {
       if (error instanceof HandshakeError) {
-        throw refusal(error.status, error.body, "the gateway");
+        throw refusal(error.status, error.body, "the gateway", error.headers);
       }
       throw new Unavailable(`the gateway at ${this.base} did not answer: ${String(error)}`);
     }

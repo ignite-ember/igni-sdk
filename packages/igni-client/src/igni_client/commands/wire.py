@@ -33,6 +33,7 @@ from igni_client.errors import (
     Unavailable,
     reason_token,
 )
+from igni_client.queue import BusyBody, QueueState, retry_after
 
 PRODUCER_KINDS = ("person", "app", "space")
 MAX_COMMAND_BYTES = 16 * 1024
@@ -136,6 +137,15 @@ class CommandDone(CommandFinished):
         return self.ending(self.model_dump(exclude_unset=True))
 
 
+class QueuedLine(BaseModel):
+    """The VM's wake waits for room in Fleet: the `queued` frame's fields, under `queued`."""
+
+    queued: dict[str, JsonValue]
+
+    def state(self) -> QueueState | None:
+        return QueueState.of_frame(self.queued)
+
+
 class UnknownLine(BaseModel):
     """A line this version does not know. Everything it carried is kept."""
 
@@ -149,6 +159,8 @@ def _line_kind(value: Any) -> str:
         return "command"
     if isinstance(value.get("woken"), dict):
         return "woken"
+    if isinstance(value.get("queued"), dict):
+        return "queued"
     if value.get("done"):
         return "done"
     if value.get("stream") in ("stdout", "stderr"):
@@ -159,6 +171,7 @@ def _line_kind(value: Any) -> str:
 StreamLine = Annotated[
     Annotated[CommandAccepted, Tag("command")]
     | Annotated[VmWoken, Tag("woken")]
+    | Annotated[QueuedLine, Tag("queued")]
     | Annotated[CommandDone, Tag("done")]
     | Annotated[OutputLine, Tag("stream")]
     | Annotated[UnknownLine, Tag("unknown")],
@@ -188,21 +201,33 @@ class GatewayRefusal(BaseModel):
     detail: str
     #: The gateway's error code (`refused`, `busy`, `not_a_person`, ...), when it sent one.
     code: str = ""
+    #: The seconds the gateway's `Retry-After` asked for, when it sent one.
+    retry_after: float | None = None
+    #: Where a `503 busy` says the wake stood in Fleet's queue, when it had queued.
+    queue: QueueState | None = None
 
     @classmethod
     def of(cls, response: httpx.Response) -> GatewayRefusal:
         """The refusal in a (fully read) response."""
         text = response.text.strip()
+        waits = retry_after(response.headers.get("Retry-After"))
         try:
             # `json()` reads the bytes, so a UTF-16 body, a BOM or a wrong charset still parses.
             value = response.json()
         except ValueError:  # not JSON: the text itself is the reason
-            return cls(status_code=response.status_code, detail=text)
+            return cls(status_code=response.status_code, detail=text, retry_after=waits)
         if not isinstance(value, dict):
-            return cls(status_code=response.status_code, detail=text)
+            return cls(status_code=response.status_code, detail=text, retry_after=waits)
         body = GatewayErrorBody.model_validate(value)
         code = body.error if isinstance(body.error, str) else ""
-        return cls(status_code=response.status_code, detail=body.reason() or text, code=code)
+        queue = BusyBody.queue_of(value) if response.status_code == 503 else None
+        return cls(
+            status_code=response.status_code,
+            detail=body.reason() or text,
+            code=code,
+            retry_after=waits,
+            queue=queue,
+        )
 
     @property
     def local_only(self) -> bool:
@@ -222,7 +247,11 @@ class GatewayRefusal(BaseModel):
             )
         if self.status_code in (400, 403, 404, 422):
             return NotAllowed(f"the gateway refused: {self.detail}")
-        return Unavailable(f"the gateway answered {self.status_code}: {self.detail}")
+        return Unavailable(
+            f"the gateway answered {self.status_code}: {self.detail}",
+            retry_after=self.retry_after,
+            queue=self.queue,
+        )
 
 
 __all__ = [
@@ -234,6 +263,7 @@ __all__ = [
     "GatewayRefusal",
     "OutputLine",
     "ProducerRef",
+    "QueuedLine",
     "StreamLine",
     "UnknownLine",
     "VmWoken",

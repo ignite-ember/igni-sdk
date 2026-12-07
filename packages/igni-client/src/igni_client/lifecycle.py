@@ -9,6 +9,7 @@ from websockets.asyncio.client import ClientConnection
 
 from igni_client.errors import IgniClientError, Unavailable
 from igni_client.events import Welcome
+from igni_client.queue import QueueState
 
 
 class Phase(Enum):
@@ -31,6 +32,10 @@ class Link:
         self.socket = socket
         self.welcomed: asyncio.Future[Welcome] = asyncio.get_running_loop().create_future()
         self.reader: asyncio.Task[None] | None = None
+        #: When the gateway last said anything before `welcome` (a `queued` frame), on the loop's clock.
+        self.heard_at = asyncio.get_running_loop().time()
+        #: Where the wake last stood in Fleet's queue on this socket, or `None` before any `queued` frame.
+        self.queue: QueueState | None = None
 
 
 class Lifecycle:

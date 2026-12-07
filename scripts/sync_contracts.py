@@ -20,6 +20,12 @@ One contract here is igni-sdk's own, not a copy, and is never refreshed:
 igni-client and the desktop shell are tested against it; the shell keeps
 a copy of it, checked by its own sync script.
 
+``contracts/fleet-queue/`` is igni-sdk's own too: the capacity wave's
+fixtures (the gateway's ``queued`` frame, its 503 ``busy`` body, ``/v1/me``
+with a queue, and the server-gateway documents), canonical here. Fleet,
+igni-server and the igni app copy them byte for byte against
+``contracts/fleet-queue/SHA256SUMS``.
+
 ``tools/host_spec.py`` is igni-core's grammar for the host schema, copied
 by hand when that grammar changes: a test fails when it can no longer read
 the published schema back.
@@ -44,6 +50,8 @@ COPIES: dict[str, str] = {
 
 #: The contracts igni-sdk itself owns: the single source, which others copy.
 OWNED: tuple[str, ...] = ("contracts/cloud-discovery.schema.json",)
+#: The directories of contracts igni-sdk owns, each with its own `SHA256SUMS`.
+OWNED_DIRS: tuple[str, ...] = ("contracts/fleet-queue",)
 
 
 def main(argv: list[str]) -> int:

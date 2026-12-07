@@ -13,6 +13,7 @@ from igni_client.commands.api import Commands
 from igni_client.commands.models import (
     CommandFinished,
     CommandOutput,
+    CommandQueued,
     CommandRecord,
     Me,
     VmState,
@@ -23,6 +24,7 @@ from igni_client.commands.run import CommandRun
 __all__ = [
     "CommandFinished",
     "CommandOutput",
+    "CommandQueued",
     "CommandRecord",
     "CommandRun",
     "Commands",

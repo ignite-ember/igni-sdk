@@ -8,7 +8,13 @@ from collections.abc import AsyncIterator
 
 import httpx
 
-from igni_client.commands.models import CommandFinished, CommandOutput, CommandRecord, Wake
+from igni_client.commands.models import (
+    CommandFinished,
+    CommandOutput,
+    CommandQueued,
+    CommandRecord,
+    Wake,
+)
 from igni_client.commands.wire import (
     STREAM_LINE,
     CommandAccepted,
@@ -16,12 +22,14 @@ from igni_client.commands.wire import (
     CommandRequest,
     GatewayRefusal,
     OutputLine,
+    QueuedLine,
     StreamLine,
     UnknownLine,
     VmWoken,
     _line_kind,
 )
 from igni_client.errors import Unavailable
+from igni_client.queue import QueueState
 from igni_client.targets import Fleet
 
 logger = logging.getLogger(__name__)
@@ -35,7 +43,9 @@ class CommandRun:
             print(output.text, end="")
         print(run.finished.exit_code)
 
-    Or `await run.wait()` to collect it all.
+    Or `await run.wait()` to collect it all. While the VM waits for room in
+    Fleet the output carries a `CommandQueued` (no text) for each word from
+    the gateway, and `queue_state` is the latest.
     """
 
     def __init__(self, fleet: Fleet, request: CommandRequest, token: str) -> None:
@@ -46,12 +56,14 @@ class CommandRun:
         self.record: CommandRecord | None = None
         #: How the VM was woken for it, once it has been.
         self.woken: Wake | None = None
+        #: Where the VM's wake last stood in Fleet's queue, once the gateway said it waits.
+        self.queue_state: QueueState | None = None
         self.finished: CommandFinished | None = None
         self.stdout = ""
         self.stderr = ""
         self._started = False
 
-    def __aiter__(self) -> AsyncIterator[CommandOutput]:
+    def __aiter__(self) -> AsyncIterator[CommandOutput | CommandQueued]:
         return self._lines()
 
     async def wait(self) -> CommandFinished:
@@ -61,7 +73,7 @@ class CommandRun:
         assert self.finished is not None
         return self.finished
 
-    async def _lines(self) -> AsyncIterator[CommandOutput]:
+    async def _lines(self) -> AsyncIterator[CommandOutput | CommandQueued]:
         if self._started:
             raise RuntimeError("a command's output can be read once")
         self._started = True
@@ -83,7 +95,7 @@ class CommandRun:
         if self.finished is None:
             self.finished = CommandFinished(error="the gateway ended the output without a result")
 
-    def _take(self, text: str) -> CommandOutput | None:
+    def _take(self, text: str) -> CommandOutput | CommandQueued | None:
         try:
             value = json.loads(text)
         except ValueError as exc:
@@ -102,6 +114,11 @@ class CommandRun:
                 self.record = record
             case VmWoken(woken=woken):
                 self.woken = woken
+            case QueuedLine():
+                state = line.state()
+                if state is not None:
+                    self.queue_state = state
+                    return CommandQueued(queue=state)
             case OutputLine():
                 return self._keep(line.output())
             case UnknownLine():

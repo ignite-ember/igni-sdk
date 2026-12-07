@@ -10,16 +10,27 @@ then, unless the client sent a fresh token on it (`gateway_reauth`) — the
 upgrade says how long it has, `X-Igni-Gateway-Expires-In`. `reauth=False`
 plays a gateway from before re-authentication: it says nothing and closes
 at the end all the same.
+
+It speaks Fleet's queue too (`igni_client.queue`): `hold_next(frames)` holds
+the next connection that offers `igni.queue.v1` with those `queued` frames
+before igni's `welcome` — or before a `1013 queue_timeout` with
+`ends="timeout"` — and closes one that does not offer it `1013 busy, retry`,
+as the gateway does an old client. `answer_busy(path, body)` answers the next
+handshake or HTTP call on `path` `503 busy` with `Retry-After`;
+`queued_lines` are streamed by `/v1/commands` before the VM wakes; and
+`offered` is every handshake's subprotocols.
 """
 
 from __future__ import annotations
 
 import itertools
+import json
 from collections.abc import Awaitable, Callable
 from http import HTTPStatus
+from typing import Literal
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, JsonValue, ValidationError
 from websockets.asyncio.server import ServerConnection
 from websockets.http11 import Request, Response
 
@@ -32,12 +43,37 @@ from igni_client.commands.wire import (
     OutputLine,
     VmWoken,
 )
+from igni_client.queue import QUEUE_SUBPROTOCOL
 
 CONNECT_PATH = "/v1/connect"
 #: How the gateway closes a connection whose token ran out.
 TOKEN_EXPIRED_REASON = "token_expired: your token expired; connect again with a current one"  # noqa: S105 — a close reason, not a secret
 #: What the gateway says, after its stable word, when a person's group runs igni only on the desktop.
 LOCAL_ONLY_REASON = "group_local_only: your organisation runs igni on your computer"
+#: How the gateway closes a queue-capable connection that waited the organisation's longest wait.
+QUEUE_TIMEOUT_REASON = "queue_timeout: waited 5 minutes for room; try again later"
+#: How the gateway closes a connection it found no room for in time.
+BUSY_REASON = "busy, retry"
+
+
+class QueueHold(BaseModel):
+    """How the gateway holds one connection for room: the `queued` frames it sends, then how it ends.
+
+    `ends` is `welcome` (placed: igni says welcome), `timeout` (closed `1013
+    queue_timeout`) or `busy` (closed `1013 busy, retry`, as for a client
+    that did not offer `igni.queue.v1`). `gap` is the seconds between frames.
+    """
+
+    frames: list[dict[str, JsonValue]] = []
+    ends: Literal["welcome", "timeout", "busy"] = "welcome"
+    gap: float = 0.0
+
+
+class BusyAnswer(BaseModel):
+    """A `503 busy` the gateway answers with: its body and its `Retry-After`."""
+
+    body: dict[str, JsonValue]
+    retry_after: int | None = 5
 
 
 class PlayedCommand(BaseModel):
@@ -91,6 +127,12 @@ class FakeGateway:
         self.signed_in: list[str] = []
         #: Run after each sign-in with the credential state: `FakeIgni` pushes it on `vm_credential`.
         self.on_sign_in: Callable[[str], Awaitable[None]] | None = None
+        #: The subprotocols each `/v1/connect` handshake offered, in order.
+        self.offered: list[list[str]] = []
+        #: The `{"queued": …}` lines `/v1/commands` streams before the VM wakes.
+        self.queued_lines: list[dict[str, JsonValue]] = []
+        self._holds: list[QueueHold] = []
+        self._busy: dict[str, list[BusyAnswer]] = {}
         self._ids = itertools.count(1)
         self._routes: dict[
             tuple[str, str], Callable[[httpx.Request, str], Awaitable[httpx.Response]]
@@ -100,10 +142,63 @@ class FakeGateway:
             ("POST", "/v1/sign-in"): self._sign_in,
         }
 
+    def hold_next(
+        self,
+        frames: list[dict[str, JsonValue]],
+        *,
+        ends: Literal["welcome", "timeout", "busy"] = "welcome",
+        gap: float = 0.0,
+        count: int = 1,
+    ) -> None:
+        """Hold the next `count` connections for room: `frames` before they end as `ends` says."""
+        self._holds.extend(QueueHold(frames=frames, ends=ends, gap=gap) for _ in range(count))
+
+    def answer_busy(
+        self,
+        path: str,
+        body: dict[str, JsonValue],
+        *,
+        retry_after: int | None = 5,
+        count: int = 1,
+    ) -> None:
+        """Answer the next `count` handshakes or calls on `path` `503` with `body` and `Retry-After`."""
+        answer = BusyAnswer(body=body, retry_after=retry_after)
+        self._busy.setdefault(path, []).extend(answer for _ in range(count))
+
+    def hold(self, request: Request) -> QueueHold | None:
+        """How the connection upgraded for `request` is held for room, or `None` when there is room."""
+        if not self._holds:
+            return None
+        hold = self._holds.pop(0)
+        if QUEUE_SUBPROTOCOL not in self._offered(request):
+            return QueueHold(ends="busy")
+        return hold
+
+    def _take_busy(self, path: str) -> BusyAnswer | None:
+        waiting = self._busy.get(path)
+        return waiting.pop(0) if waiting else None
+
+    @staticmethod
+    def _offered(request: Request) -> list[str]:
+        return [
+            p.strip()
+            for value in request.headers.get_all("Sec-WebSocket-Protocol")
+            for p in value.split(",")
+            if p.strip()
+        ]
+
     def refuse(self, connection: ServerConnection, request: Request) -> Response | None:
         """The socket's handshake: only `/v1/connect`, only with a token the gateway accepts."""
         if request.path.split("?")[0] != CONNECT_PATH:
             return connection.respond(HTTPStatus.NOT_FOUND, "not found\n")
+        self.offered.append(self._offered(request))
+        busy = self._take_busy(CONNECT_PATH)
+        if busy is not None:
+            response = connection.respond(HTTPStatus.SERVICE_UNAVAILABLE, json.dumps(busy.body))
+            response.headers["Content-Type"] = "application/json"
+            if busy.retry_after is not None:
+                response.headers["Retry-After"] = str(busy.retry_after)
+            return response
         if self._bearer(request.headers.get("Authorization", "")) in self.tokens:
             return None
         body = GatewayErrorBody(error="invalid_token", error_description="the token was refused")
@@ -146,6 +241,10 @@ class FakeGateway:
         route = self._routes.get((request.method, request.url.path))
         if route is None:
             return self._refusal(HTTPStatus.NOT_FOUND, GatewayErrorBody(error="not_found"))
+        busy = self._take_busy(request.url.path)
+        if busy is not None:
+            headers = {} if busy.retry_after is None else {"Retry-After": str(busy.retry_after)}
+            return httpx.Response(HTTPStatus.SERVICE_UNAVAILABLE, json=busy.body, headers=headers)
         return await route(request, producer)
 
     def vm_state(self, producer: str) -> VmState:
@@ -203,7 +302,9 @@ class FakeGateway:
             *(OutputLine.of(output) for output in played.outputs()),
             CommandDone(done=True, exit_code=played.exit_code, duration_ms=5),
         ]
-        content = "".join(line.model_dump_json(exclude_none=True) + "\n" for line in lines)
+        written = [line.model_dump_json(exclude_none=True) for line in lines]
+        written[1:1] = [json.dumps(line) for line in self.queued_lines]
+        content = "".join(line + "\n" for line in written)
         return httpx.Response(
             HTTPStatus.OK, content=content, headers={"content-type": "application/x-ndjson"}
         )
@@ -218,9 +319,13 @@ class FakeGateway:
 
 
 __all__ = [
+    "BUSY_REASON",
     "CONNECT_PATH",
     "LOCAL_ONLY_REASON",
+    "QUEUE_TIMEOUT_REASON",
     "TOKEN_EXPIRED_REASON",
+    "BusyAnswer",
     "FakeGateway",
     "PlayedCommand",
+    "QueueHold",
 ]

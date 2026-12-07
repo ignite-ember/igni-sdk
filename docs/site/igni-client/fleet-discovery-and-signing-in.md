@@ -178,8 +178,10 @@ two-minute lease, to the new owner.
 ## The VM's state, without waking it
 
 `igni.me()` is the gateway's `GET /v1/me`: who it takes you for, and
-`vm`, the VM as it is right now — `state` (`none`, `asleep`, `waking` or
-`running`) and `signed_in`. It is the gateway's HTTP API, not igni's
+`vm`, the VM as it is right now — `state` (`none`, `asleep`, `waking`,
+`queued` or `running`; `VM_STATES`) and `signed_in`, and, while it is
+`queued` (waiting for room in Fleet), `queue`: a `QueueState` with its
+`reason`, `position`, `eta_s` and `since`. It is the gateway's HTTP API, not igni's
 socket, so it works before the client is opened and never wakes the VM:
 
 ```python

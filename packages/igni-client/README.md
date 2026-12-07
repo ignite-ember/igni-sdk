@@ -56,6 +56,7 @@ your program. Ignite Ember hosts none of it.
   - [Slash commands](#slash-commands)
   - [Commands in a Fleet VM](#commands-in-a-fleet-vm)
   - [When the connection changes under you](#when-the-connection-changes-under-you)
+  - [When the servers are busy](#when-the-servers-are-busy)
   - [Your program's trace, continued by igni](#your-programs-trace-continued-by-igni)
   - [Testing your program](#testing-your-program)
 - [Fleet discovery and signing in](#fleet-discovery-and-signing-in)
@@ -1051,6 +1052,12 @@ in TypeScript). `igni.me()` says who the
 gateway takes you for. A local igni has no gateway, so neither is
 available there: both raise `NotSupported`.
 
+While the VM waits for room in Fleet, the output carries a
+`CommandQueued` for each word from the gateway: its `queue` is a
+`QueueState`, its `text` is empty, and `run.queue_state` is the latest.
+Tell the two apart with `isinstance(item, CommandQueued)` (`"queue" in
+item` in TypeScript).
+
 A line of the gateway's stream that is not a JSON object is passed over
 with a warning on the `igni_client.commands.run` logger, and the run goes
 on.
@@ -1062,9 +1069,12 @@ on.
   its sessions on its own; a run or call going at that moment ends with
   `RunInterrupted` — it may or may not have finished, so read the
   session's history (`session.history.get()`).
-- **Busy.** With no room for the VM right away, the gateway answers "busy,
-  retry"; the client tries again, backing off (`Backoff`), and raises
-  `Unavailable` if it stays busy.
+- **Busy.** With no room for the VM right away, Fleet's gateway holds the
+  connection and says where it waits (`queued` frames, `on_queued`), up to
+  the organisation's longest wait; an older gateway answers "busy, retry",
+  and the client tries again, backing off (`Backoff`, with jitter and at
+  least any `Retry-After`), and raises `Unavailable` if it stays busy. See
+  [When the servers are busy](#when-the-servers-are-busy).
 - **Not bound yet.** A VM that has just woken answers "not bound to a
   producer yet" for a moment; calls are asked again.
 - **Refused.** `AuthError` for a credential igni does not accept,
@@ -1131,6 +1141,113 @@ The TypeScript `FakeIgni` cannot play a busy gateway yet (it has no
 
 A local igni is not reconnected: one that closed has stopped, and the
 client raises `Unavailable`.
+
+### When the servers are busy
+
+Fleet runs only so many VMs at once: an organisation, an app and a VM
+profile can each have a running limit, and the servers only so much
+memory. When there is no room for the VM, the gateway queues its wake
+instead of turning the client away. The client offers the gateway's
+`igni.queue.v1` subprotocol beside `igni.v1`, and while it waits the
+gateway says where it stands: a `queued` frame as soon as it joins the
+queue, another on each change, and one every few seconds besides. The
+client keeps the latest as `igni.queue_state`, a `QueueState`, and calls
+`on_queued` with each new one. Once igni says welcome, `queue_state` is
+`None` again.
+
+```python
+from igni_client import IgniClient, Person, QueueState
+from igni_client.testing import FakeGateway, FakeIgni
+
+queued = {"type": "queued", "v": 1, "reason": "org_limit", "blocked_by": ["org_limit"],
+          "position": 2, "limit": 10, "running": 10, "priority": 5,
+          "since": "2026-12-07T09:58:00Z", "eta_s": 40, "max_wait_s": 900, "detail": None}
+
+def waiting(state: QueueState) -> None:
+    about = f", about {state.eta_s} s" if state.eta_s is not None else ""
+    print(f"Waiting for room ({state.known_reason}): position {state.position}{about}")
+
+async with FakeIgni(gateway=FakeGateway({"t-ada": "person:u-ada"})) as fake:
+    fake.gateway.hold_next([queued, {**queued, "position": 1, "eta_s": 20}])
+    async with IgniClient(fake.fleet(Person("t-ada")), on_queued=waiting) as igni:
+        print("welcomed; still waiting:", igni.queue_state)          # None
+```
+
+```typescript
+import { Fleet, IgniClient, Person, type QueueState } from "@ignite-ember/igni-client";
+import { FakeIgni } from "@ignite-ember/igni-client/testing";
+
+const queued = {
+  type: "queued", v: 1, reason: "org_limit", blocked_by: ["org_limit"], position: 2, limit: 10,
+  running: 10, priority: 5, since: "2026-12-07T09:58:00Z", eta_s: 40, max_wait_s: 900, detail: null,
+};
+const waiting = (state: QueueState) => {
+  const about = state.eta_s !== null ? `, about ${state.eta_s} s` : "";
+  console.log(`Waiting for room (${state.reason}): position ${state.position}${about}`);
+};
+
+const fake = new FakeIgni();
+await fake.start();
+fake.holdNext([queued, { ...queued, position: 1, eta_s: 20 }]);
+const igni = await new IgniClient(new Fleet(fake.httpUrl, { auth: new Person("t-ada") }), {
+  onQueued: waiting,                                // or igni.onQueued(waiting)
+}).connect();
+console.log("welcomed; still waiting:", igni.queueState);  // null
+await igni.close();
+await fake.close();
+```
+
+What a `QueueState` says:
+
+- `reason` — why it waits: `org_limit`, `profile_limit` or `app_limit`
+  (that scope is at its running limit; the broadest blocking scope comes
+  first), or `memory` (no server has room for a VM of this size). A
+  newer gateway's word is kept as sent; `known_reason` (`knownReason()` in
+  TypeScript) gives `other` for it, and `QUEUE_REASONS` are the four known.
+  `blocked_by` lists every scope that blocks it.
+- `position` — 1-based: among the waiters of the same scope for a limit,
+  among all for `memory`.
+- `eta_s` — an estimate in seconds, only once the gateway has seen enough
+  wakes admitted; `None` (`null`) until then, never invented. A wake of
+  higher priority that arrives later can overtake, so show it as "about".
+- `limit` and `running` (the blocking scope's figures; `None` for
+  `memory`), `priority` (1 to 9), `since` (when it first queued),
+  `max_wait_s` (the organisation's longest wait) and `detail` (a sentence
+  for a person, `memory` only). Never node names or host figures.
+
+Each `queued` frame also gives igni's `welcome` another `WELCOME_TIMEOUT`
+(45 s): a client may wait as long as the organisation lets it. When the
+wait passes `max_wait_s` the gateway closes the socket `1013
+queue_timeout`, and the client raises `QueueTimedOut`, an `Unavailable`
+whose `state` is where the wake last stood. It is **not** retried by
+itself: tell the person their organisation's cloud is full, and try again
+later. The frames are the gateway's, not igni's: they never reach
+`igni.events()` or a session, and they can arrive again on an open
+socket while Fleet finds room for the VM elsewhere, before igni's next
+`welcome`.
+
+`queue=False` (`queue: false`) stops offering `igni.queue.v1`: the
+gateway then holds the client its usual 20 seconds and closes it "busy,
+retry", and the client backs off and tries again, as before. A gateway
+from before the queue (Fleet 0.1.16 and older) sends no frames either way.
+
+**Backing off.** `Backoff(attempts=5, first=0.5, most=8.0, jitter=0.2)`
+waits `min(most, first × 2^i)` before attempt `i`, multiplied by a random
+factor between `1 − jitter` and `1 + jitter`, so clients turned away
+together do not come back together. When the gateway answered `503 busy`
+with `Retry-After: R`, the wait is at least `R`, spread by up to `jitter`
+more. `backoff.delay(i, retry_after, uniform=...)` (`delay(i, retryAfter,
+uniform)`) computes one wait, with your own source of random numbers in a
+test.
+
+**Elsewhere.** A `503 busy` from the gateway (`igni.sign_in()`, a command,
+a refused handshake) raises `Unavailable` with `retry_after`
+(`retryAfter`), the seconds the gateway asked for, and `queue`, where the
+wake stood (`reason`, `position`, `eta_s`) when it had queued.
+`igni.me()` says `vm.state == "queued"` with `vm.queue` while the VM
+waits ([The VM's state](#the-vms-state-without-waking-it)), and a
+command's output carries a `CommandQueued` while its VM waits
+([Commands in a Fleet VM](#commands-in-a-fleet-vm)).
 
 ### Your program's trace, continued by igni
 
@@ -1254,12 +1371,15 @@ It records what your program did — `fake.socket.received` (the typed
 frames it sent), `fake.methods.calls`, `fake.runs.decisions`,
 `gateway.commands_run` — and plays what igni and Fleet do under you:
 `fake.socket.push(channel, payload)`, `fake.socket.move()`,
-`drop(code)`, `busy_next(n)` and `fake.methods.unbound_for(n)`. See
+`drop(code)`, `busy_next(n)`, `fake.methods.unbound_for(n)` and Fleet's
+queue (`fake.gateway.hold_next(frames)`, `answer_busy(path, body)`). See
 [igni_client.testing](#igni_clienttesting).
 
-The TypeScript `FakeIgni` records `fake.frames`, `fake.calls` and
-`fake.decisions`, and plays `fake.broadcast(message)` and `fake.move()`;
-it has no `drop`, `busy_next` or `unbound_for` yet.
+The TypeScript `FakeIgni` records `fake.frames`, `fake.calls`,
+`fake.decisions` and `fake.offered`, and plays `fake.broadcast(message)`,
+`fake.move()` and Fleet's queue (`holdNext(frames, { ends, gapMs, count })`,
+`answerBusy(path, body, { retryAfter })`, `requeue(frames)`); it has no
+`drop`, `busy_next` or `unbound_for` yet.
 
 ## Fleet discovery and signing in
 
@@ -1439,8 +1559,10 @@ two-minute lease, to the new owner.
 ### The VM's state, without waking it
 
 `igni.me()` is the gateway's `GET /v1/me`: who it takes you for, and
-`vm`, the VM as it is right now — `state` (`none`, `asleep`, `waking` or
-`running`) and `signed_in`. It is the gateway's HTTP API, not igni's
+`vm`, the VM as it is right now — `state` (`none`, `asleep`, `waking`,
+`queued` or `running`; `VM_STATES`) and `signed_in`, and, while it is
+`queued` (waiting for room in Fleet), `queue`: a `QueueState` with its
+`reason`, `position`, `eta_s` and `since`. It is the gateway's HTTP API, not igni's
 socket, so it works before the client is opened and never wakes the VM:
 
 ```python
@@ -1555,8 +1677,9 @@ last token's end, and a producer the gateway no longer lets run at once.
 
 ### IgniClient
 
-`IgniClient(target, *, backoff=None)` — a connection to one igni. Open it
-with `async with` (or `await igni.connect()` and `await igni.close()`).
+`IgniClient(target, *, backoff=None, on_queued=None, queue=True)` — a
+connection to one igni. Open it with `async with` (or `await
+igni.connect()` and `await igni.close()`).
 
 | Member | What it is |
 |---|---|
@@ -1566,12 +1689,16 @@ with `async with` (or `await igni.connect()` and `await igni.close()`).
 | `me()` | who the gateway takes you for, and `vm`, the VM's state: a `Me` (`NotSupported` locally); never wakes the VM, works before opening |
 | `sign_in()` | the gateway's `POST /v1/sign-in`: hands igni in the VM the person's session again, after `SignInRequired`; a `SignedIn` (`NotSupported` locally) |
 | `vm_credential` | what igni last pushed about its VM's own credential (a `VmCredentialState`), or `None` |
+| `queue_state` | where the VM's wake stands in Fleet's queue while it waits for room (a `QueueState`), or `None` |
 | `client_id` | igni's name for this connection; its own messages carry it |
 | `target` | the `Fleet` or `Local` it was made with |
 | `agents`, `approvers`, `auth`, `extensions`, `files`, `marketplaces`, `notifications`, `processes`, `window`, `check_for_update()`, `group_policy()` | igni's methods for igni as a whole, [by namespace](#ignis-methods-by-namespace) |
 
-`backoff=Backoff(attempts=5, first=0.5, most=8.0)` paces opening the
-socket again after Fleet said busy or the line dropped.
+`backoff=Backoff(attempts=5, first=0.5, most=8.0, jitter=0.2)` paces
+opening the socket again after Fleet said busy or the line dropped, never
+sooner than a `Retry-After`. `on_queued` is called with each new
+`QueueState` while Fleet holds the connection for room; `queue=False`
+does not offer `igni.queue.v1` ([When the servers are busy](#when-the-servers-are-busy)).
 
 ### Session and Sessions
 
@@ -1709,7 +1836,8 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 
 | Error | When | What to do |
 |---|---|---|
-| `Unavailable` | igni could not be reached, went away, is busy, or did not answer in time | try again later |
+| `Unavailable` | igni could not be reached, went away, is busy, or did not answer in time; after a `503 busy`, `retry_after` and `queue` say how long to wait and where the wake stood | try again later |
+| `QueueTimedOut` (`Unavailable`) | Fleet found no room for the VM within the organisation's longest wait (`1013 queue_timeout`); `state` is where it last stood. Not retried by itself | tell the person the cloud is full; try again later |
 | `AuthError` | the credential was refused | fix or renew it |
 | `CredentialRefused` (`AuthError`, `RunFailed`) | a Fleet VM's own credential was refused; `state` and `detail` say how, the run's `RunFailed` is its cause | see its kinds below |
 | `SignInRequired` (`CredentialRefused`) | `ask()` failed after igni said the person's VM credential was refused | sign the person in at the gateway: `POST /v1/sign-in` |
@@ -1734,9 +1862,9 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | `FakeIgni(*, gateway=None, local_token=None)` | igni on a loopback socket; `fake.local()` and `fake.fleet(auth)` are targets pointed at it |
 | `fake.runs` | `script` (the run for a prompt's text, a list of steps), `decisions` (every approval answer); as igni, an attach shows a session's waiting approvals again, and `list_session_states` says which sessions run or wait |
 | `fake.methods` | `answers` (by method: a value, a model, a message, or a function of the args), `calls`, `history`, `models`, `sessions`, `unbound_for(n)` |
-| `fake.socket` | `received`, `broadcast(event)`, `push(channel, payload, session_id="")`, `move()`, `drop(code)`, `busy_next(n)`, `connections`, `vm_credential` (the state last pushed on `vm_credential`, sent to each client that attaches) |
+| `fake.socket` | `received`, `broadcast(event)`, `push(channel, payload, session_id="")`, `move(queued=None)` (`queued` frames first, then the new `welcome`), `drop(code, reason, *, queued=None)`, `busy_next(n)`, `connections`, `vm_credential` (the state last pushed on `vm_credential`, sent to each client that attaches) |
 | `fake.commands` | how a slash command is answered: a function of its text |
-| `FakeGateway(tokens, *, lifetime=None, reauth=True)` | Fleet's gateway: `commands` (by command line, a `PlayedCommand`), `commands_run`; `local_only` (people refused with `group_local_only`), `vm_states` (what `/v1/me` says of each VM), `sign_in_state` and `signed_in` (every `/v1/sign-in`, after which igni pushes the state on `vm_credential`); with `lifetime`, each connection lives that many seconds on its token and is closed `1008 token_expired` unless a fresh token arrives on it — `reauthenticated` and `reauth_refused` list those taken and refused, and `reauth=False` plays a gateway from before re-authentication |
+| `FakeGateway(tokens, *, lifetime=None, reauth=True)` | Fleet's gateway: `commands` (by command line, a `PlayedCommand`), `commands_run`; `local_only` (people refused with `group_local_only`), `vm_states` (what `/v1/me` says of each VM), `sign_in_state` and `signed_in` (every `/v1/sign-in`, after which igni pushes the state on `vm_credential`); with `lifetime`, each connection lives that many seconds on its token and is closed `1008 token_expired` unless a fresh token arrives on it — `reauthenticated` and `reauth_refused` list those taken and refused, and `reauth=False` plays a gateway from before re-authentication. Fleet's queue: `hold_next(frames, *, ends="welcome", gap=0.0, count=1)` holds the next connection that offers `igni.queue.v1` with those `queued` frames before `welcome` (or a `1013 queue_timeout`, `ends="timeout"`) and closes one that does not offer it `1013 busy, retry`; `answer_busy(path, body, *, retry_after=5)` answers the next handshake or call on `path` `503`; `queued_lines` are streamed by `/v1/commands` before the VM wakes; `offered` is every handshake's subprotocols |
 | `fake.server` | a `FakeServer`, igni server's discovery in front of the gateway: `mode`, `fleet_configured`, `serves_cloud`, `group`, `inactive`, `not_licensed`, `events_owners`, `calls`; `fake.server_url` and `fake.server_http()` reach it (and the gateway) for `discover()` and `Fleet.from_server()` |
 | `await fake.set_mode(mode)` | an admin sets the group's mode: igni server says it, and `local` refuses every person at the gateway and closes their connections with `1008 group_local_only` |
 | `Steps` | runs to script: `answer(text)`, `approval(tool, **args)`, `echo`, `rejected()`; with `Pause` and `Delay` steps |
@@ -3822,6 +3950,13 @@ gateway (`await igni.sign_in()`, the gateway's `POST /v1/sign-in` with
 their bearer token), then ask again; the client never does it on its own. A plain `RunFailed` whose message is the
 model provider's refusal ("Invalid or expired token") can mean the same
 before igni has noticed: signing in again is safe to try.
+
+**`QueueTimedOut` in Fleet.** The organisation's cloud had no room for the
+VM for as long as it lets a wake wait (`max_wait_s`, 15 minutes unless an
+admin changed it): its running limit, an app's or a VM profile's, or the
+servers' memory. `error.state` says which (`reason`) and where it last
+stood. The client does not try again by itself; try later, or ask an
+organisation admin about the limits.
 
 **`GroupIsLocalOnly`.** The person's organisation runs igni for their
 group only on their own computer, so Fleet refuses them. Connect to the

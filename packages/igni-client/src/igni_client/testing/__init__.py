@@ -21,7 +21,8 @@ sessions; `unbound_for(n)`), `fake.socket` (everything received,
 `busy_next(n)`, and `push(channel, payload)` for what igni's tools push),
 `fake.commands` (how a slash command is answered), `fake.gateway`
 (commands, and every command run; `local_only`, `vm_states` and every
-sign-in) and `fake.server`, igni server's discovery in front of it
+sign-in; Fleet's queue: `hold_next(frames)`, `answer_busy(path, body)`,
+`queued_lines`, `offered`) and `fake.server`, igni server's discovery in front of it
 (`mode`, `events_owners`; `fake.server_url` and `fake.server_http()` for
 `discover()` and `Fleet.from_server()`, `fake.set_mode(mode)` as an admin
 sets it). `sample(T)` is a valid value of any of

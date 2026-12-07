@@ -7,6 +7,7 @@ Everything igni-client raises on purpose is an `IgniClientError`. Each method's 
 ```text
 IgniClientError
     Unavailable
+        QueueTimedOut
     RunFailed
     AuthError
         CredentialRefused  (also RunFailed)
@@ -69,6 +70,29 @@ igni could not be reached, went away, or is busy — trying again later may work
 Raised when the socket cannot open, when the gateway closes it as busy
 (`1013`) more often than the client retries, and when a call gets no
 answer in time.
+
+When the gateway answered `503 busy`, `retry_after` is the seconds its
+`Retry-After` asked for and `queue` where the wake stood in Fleet's
+queue (`reason`, `position`, `eta_s`), when it had queued; otherwise
+both are `None`.
+
+## QueueTimedOut
+
+```python
+class QueueTimedOut(Unavailable)
+```
+
+```typescript
+class QueueTimedOut extends Unavailable
+```
+
+Fleet had no room for the VM for as long as the organisation lets a wake wait.
+
+The gateway closes the socket `1013 queue_timeout` once the wait passes
+the organisation's `max_wait_s`. It is not retried by itself: try again
+later, or tell the person their organisation's cloud is full. `state` is
+where the wake last stood (`igni_client.queue.QueueState`), or `None`
+when the gateway said nothing before closing.
 
 ## RunFailed
 

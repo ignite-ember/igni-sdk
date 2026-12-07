@@ -44,7 +44,7 @@ from igni_service.sql_keystore import SqlKeyStore
 from igni_service.subjects import ExportSection, Subject
 from igni_service.tables import IgniTables
 from igni_service.verified_claims import TokenRefused, VerifiedClaims
-from igni_service.vm_events import VmKilledEvent
+from igni_service.vm_events import KILL_REASONS, NEXT_STARTS, OOM_VICTIMS, VmKilledEvent
 from igni_service.vm_profiles import (
     AppVmProfile,
     EffectiveVmProfile,
@@ -71,6 +71,9 @@ __all__ = [
     "VmProfileRequest",
     "VmProfileRequestRecord",
     "VmKilledEvent",
+    "KILL_REASONS",
+    "NEXT_STARTS",
+    "OOM_VICTIMS",
     "BearerCors",
     "BearerDependencies",
     "BundleError",

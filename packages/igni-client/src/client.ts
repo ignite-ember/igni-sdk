@@ -8,6 +8,7 @@ import type { Me } from "./commands.js";
 import { Connection } from "./connection.js";
 import type { Event } from "./events.js";
 import type { VmCredentialState } from "./models.generated.js";
+import type { QueueState } from "./queue.js";
 import { Router } from "./routing.js";
 import { Sessions } from "./sessions.js";
 import { signIn, type SignedIn } from "./signIn.js";
@@ -21,13 +22,37 @@ export class IgniClient extends IgniApi {
   private readonly conn: Connection;
   private commandsValue: Commands | null = null;
 
-  constructor(target: Target, opts: { backoff?: Backoff } = {}) {
-    const conn = new Connection(target, opts.backoff ?? new Backoff(), new Router());
+  /**
+   * `backoff` paces opening the socket again after Fleet said busy or it dropped.
+   *
+   * While Fleet has no room for the VM it holds the connection and says where it
+   * stands (queue.ts): `onQueued` is called with each new `QueueState`, and
+   * `queueState` is the latest. `queue: false` does not offer `igni.queue.v1`,
+   * and the gateway then turns the client away busy after its usual wait.
+   */
+  constructor(
+    target: Target,
+    opts: { backoff?: Backoff; onQueued?: (state: QueueState) => void; queue?: boolean } = {},
+  ) {
+    const conn = new Connection(target, opts.backoff ?? new Backoff(), new Router(), opts.queue ?? true);
     super(new Caller(conn));
     this.target = target;
     this.conn = conn;
     this.sessions = new Sessions(conn);
     this.conn.onResync(() => this.sessions.reattach());
+    if (opts.onQueued) {
+      this.conn.onQueued(opts.onQueued);
+    }
+  }
+
+  /** Where the VM's wake stands in Fleet's queue while it waits for room; `null` once igni said welcome. */
+  get queueState(): QueueState | null {
+    return this.conn.queueState;
+  }
+
+  /** Call `callback` with each new `QueueState` while Fleet holds the connection for room. */
+  onQueued(callback: (state: QueueState) => void): void {
+    this.conn.onQueued(callback);
   }
 
   /** Open the connection. */

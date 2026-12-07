@@ -372,6 +372,24 @@ channel's class, a `PushNotification` whose `payload` is typed.
 | 25 | `workflow_event` | `WorkflowEventPush` | `WorkflowEventRecord` | ✅ done |
 | 26 | `workspace_trust_required` | `WorkspaceTrustRequiredPush` | `WorkspaceTrustStatus` | ✅ done |
 
+## Fleet's gateway: waiting for room
+
+Fleet's queue (Fleet 0.1.17, the capacity wave) is the gateway's own
+protocol, not igni's: it is not in igni-core's contract, and its fixtures
+are igni-sdk's own, in `contracts/fleet-queue/` (`SHA256SUMS` lists the
+bytes every copy pins). Both clients parse every example to the same
+values (`tests/data/queue-contract.parsed.json`).
+
+| # | Gateway surface | Python | TypeScript | SDK | Notes |
+|---|---|---|---|---|---|
+| 1 | `Sec-WebSocket-Protocol: igni.v1, igni.queue.v1` | `IgniClient(…, queue=True)` | `{ queue: true }` | ✅ done | offered by default; `queue=False` offers `igni.v1` alone, and the gateway then turns the client away busy after 20 s as before |
+| 2 | `queued` frame (before `welcome`, and again before a later `welcome`) | `QueueState`, `on_queued=`, `igni.queue_state` | `QueueState`, `onQueued`, `igni.queueState` | ✅ done | never routed to `events()` or a session; each frame gives `welcome` another `WELCOME_TIMEOUT`; `on_queued` is told each new state once; an unknown `reason` is kept (`known_reason` → `other`) |
+| 3 | close `1013 queue_timeout: …` | `QueueTimedOut(Unavailable)`, `.state` | `QueueTimedOut extends Unavailable`, `.state` | ✅ done | final, not retried, also while reconnecting |
+| 4 | close `1013 busy, retry` | `Unavailable`, retried with `Backoff` | same | ✅ done | unchanged; the waits now carry jitter (`Backoff.jitter`, 0.2) |
+| 5 | HTTP `503 busy` body and `Retry-After` (handshake, `POST /v1/sign-in`, `POST /v1/commands`) | `Unavailable.retry_after`, `.queue` | `Unavailable.retryAfter`, `.queue` | ✅ done | the socket's backoff waits at least `Retry-After` |
+| 6 | `GET /v1/me` `vm.state: "queued"`, `vm.queue` | `VmState.queue`, `VM_STATES` | `VmState.queue`, `VM_STATES` | ✅ done | a `queue` that does not parse is none, not a failed `me()` |
+| 7 | `POST /v1/commands` `{"queued": …}` lines | `CommandQueued` in the output, `run.queue_state` | same, `run.queueState` | ✅ done | `stream` `queued`, empty `data` and `text` |
+
 ## PyPI documentation
 
 | Package | Status | What "done" means |

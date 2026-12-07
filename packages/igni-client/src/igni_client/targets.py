@@ -32,6 +32,7 @@ from igni_client.errors import (
     Unavailable,
     reason_token,
 )
+from igni_client.queue import QUEUE_SUBPROTOCOL, BusyBody, retry_after
 
 #: The subprotocol igni speaks, locally and through the gateway.
 SUBPROTOCOL = Subprotocol("igni.v1")
@@ -120,7 +121,11 @@ def _refusal(exc: InvalidStatus, where: str) -> Exception:
         )
     if status == 403:
         return NotAllowed(f"{where} refused the connection: {detail or 'forbidden'}")
-    return Unavailable(f"{where} answered {status}: {detail}")
+    return Unavailable(
+        f"{where} answered {status}: {detail}",
+        retry_after=retry_after(exc.response.headers.get("Retry-After")),
+        queue=BusyBody.queue_of(body) if status == 503 else None,
+    )
 
 
 class Local:
@@ -301,13 +306,15 @@ class Fleet:
         fleet.discovered = cloud
         return fleet
 
-    async def open(self) -> ClientConnection:
+    async def open(self, *, queue: bool = False) -> ClientConnection:
+        """Open `/v1/connect`; `queue` offers `igni.queue.v1` too, to be told while the wake waits."""
         token = await self.auth.token()
+        protocols = [SUBPROTOCOL, QUEUE_SUBPROTOCOL] if queue else [SUBPROTOCOL]
         try:
             return await connect(
                 self.connect_url,
                 additional_headers={"Authorization": f"Bearer {token}"},
-                subprotocols=[SUBPROTOCOL],
+                subprotocols=protocols,
                 max_size=MAX_FRAME,
                 compression=None,
                 open_timeout=OPEN_TIMEOUT,

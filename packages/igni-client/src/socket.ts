@@ -32,6 +32,8 @@ export class HandshakeError extends Error {
   constructor(
     readonly status: number,
     readonly body: string,
+    /** The refusal's headers, lowercased, where the transport can read them. */
+    readonly headers: Readonly<Record<string, string>> = {},
   ) {
     super(`handshake refused with ${status}`);
     this.name = "HandshakeError";
@@ -134,11 +136,17 @@ export const nodeSocketFactory: SocketFactory = {
       });
       ws.once("unexpected-response", (_req, res) => {
         const chunks: Buffer[] = [];
+        const headers = Object.fromEntries(
+          Object.entries(res.headers).map(([name, value]) => [
+            name.toLowerCase(),
+            Array.isArray(value) ? value.join(", ") : String(value ?? ""),
+          ]),
+        );
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
         res.on("end", () =>
-          reject(new HandshakeError(res.statusCode ?? 0, Buffer.concat(chunks).toString())),
+          reject(new HandshakeError(res.statusCode ?? 0, Buffer.concat(chunks).toString(), headers)),
         );
-        res.on("error", () => reject(new HandshakeError(res.statusCode ?? 0, "")));
+        res.on("error", () => reject(new HandshakeError(res.statusCode ?? 0, "", headers)));
       });
       ws.once("error", (error: Error) => reject(error));
     });

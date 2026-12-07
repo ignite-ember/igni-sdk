@@ -1326,8 +1326,11 @@ class IgniApp:
   `clean_boot`, `processes_lost`, and `summary`, the sentence the portal
   shows). After a `clean_boot` the files on the VM's volume are there and
   its running processes are not, so a long job the app started there has to
-  be started again. An igni server before the route answers none; anything
-  else that is not a list raises `IgniUnavailable`.
+  be started again. `reason`, `oom` and `next_start` are kept as igni
+  server sends them: a word a newer Fleet adds (beyond `KILL_REASONS`,
+  `OOM_VICTIMS` and `NEXT_STARTS`) arrives as it is and never fails the
+  list. An igni server before the route answers none; anything else that is
+  not a list raises `IgniUnavailable`.
 - `token()` — the app's own token for igni (`token_use` `app`), renewed a
   minute before it expires. Raises `IgniUnavailable`, including while no
   org admin has registered this key.

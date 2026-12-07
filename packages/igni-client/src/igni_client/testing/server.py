@@ -10,10 +10,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import itertools
+import json
 from collections.abc import Awaitable, Callable
 from http import HTTPStatus
 from typing import Any, Protocol
 
+from pydantic import JsonValue
 from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 from websockets.http11 import Request, Response
@@ -27,7 +29,12 @@ from igni_client.models import (
 )
 from igni_client.reauth import EXPIRES_IN_HEADER, GatewayReauth
 from igni_client.targets import TOKEN_PROTOCOL_PREFIX
-from igni_client.testing.gateway import TOKEN_EXPIRED_REASON
+from igni_client.testing.gateway import (
+    BUSY_REASON,
+    QUEUE_TIMEOUT_REASON,
+    TOKEN_EXPIRED_REASON,
+    QueueHold,
+)
 from igni_client.testing.inbound import ClientFrame, Received, read_frame
 from igni_client.wire import Event
 
@@ -55,6 +62,10 @@ class Handshake(Protocol):
 
     def reauthenticate(self, request: Request, token: str) -> bool:
         """Whether a connection upgraded for `request` takes the fresh `token` sent on it."""
+        ...
+
+    def hold(self, request: Request) -> QueueHold | None:
+        """How a connection upgraded for `request` is held for room before `welcome`, or `None`."""
         ...
 
 
@@ -90,6 +101,10 @@ class LocalHandshake:
     def reauthenticate(self, request: Request, token: str) -> bool:
         """A local igni takes no token on an open connection (it never sees a `gateway_reauth`)."""
         return False
+
+    def hold(self, request: Request) -> QueueHold | None:
+        """A local igni has no queue."""
+        return None
 
 
 #: Sends one message to the client that sent the frame being handled, and no other.
@@ -157,16 +172,30 @@ class FakeSocket:
 
     # ── What happens to a connection ──
 
-    async def move(self) -> None:
-        """Fleet moved the VM: every client gets a new `welcome` on the socket it has."""
+    async def move(self, queued: list[dict[str, JsonValue]] | None = None) -> None:
+        """Fleet moved the VM: every client gets a new `welcome` on the socket it has.
+
+        `queued` are `queued` frames sent first, as the gateway does while it
+        waits for room for the VM elsewhere.
+        """
         for socket in list(self._clients):
+            for frame in queued or []:
+                await self._send_raw(socket, frame)
             client_id = self._new_client_id()
             self._clients[socket] = client_id
             await self._send(socket, Welcome(client_id=client_id))
 
-    async def drop(self, code: int = 1011, reason: str = "igni keeps going away") -> None:
-        """Close every connection with `code`."""
+    async def drop(
+        self,
+        code: int = 1011,
+        reason: str = "igni keeps going away",
+        *,
+        queued: list[dict[str, JsonValue]] | None = None,
+    ) -> None:
+        """Close every connection with `code`, after the `queued` frames given."""
         for socket in list(self._clients):
+            for frame in queued or []:
+                await self._send_raw(socket, frame)
             await socket.close(code, reason)
 
     def busy_next(self, count: int = 1) -> None:
@@ -201,6 +230,9 @@ class FakeSocket:
         if closing is not None:
             await socket.close(*closing)
             return
+        hold = self._handshake.hold(socket.request) if socket.request else None
+        if hold is not None and not await self._hold(socket, hold):
+            return
         client_id = self._new_client_id()
         self._clients[socket] = client_id
         lifetime = self._handshake.expires_in(socket.request) if socket.request else None
@@ -220,6 +252,20 @@ class FakeSocket:
             self._closes_at.pop(socket, None)
             if expiry is not None:
                 expiry.cancel()
+
+    async def _hold(self, socket: ServerConnection, hold: QueueHold) -> bool:
+        """Send `hold`'s `queued` frames; whether the connection goes on to `welcome`."""
+        for index, frame in enumerate(hold.frames):
+            if index and hold.gap:
+                await asyncio.sleep(hold.gap)
+            await self._send_raw(socket, frame)
+        if hold.ends == "timeout":
+            await socket.close(1013, QUEUE_TIMEOUT_REASON)
+            return False
+        if hold.ends == "busy":
+            await socket.close(1013, BUSY_REASON)
+            return False
+        return True
 
     async def _expire(self, socket: ServerConnection) -> None:
         """Close `socket` `token_expired` at its deadline, which a fresh token moves."""
@@ -265,6 +311,11 @@ class FakeSocket:
 
     def _new_client_id(self) -> str:
         return f"ws-{next(self._ids)}"
+
+    @staticmethod
+    async def _send_raw(socket: ServerConnection, frame: dict[str, JsonValue]) -> None:
+        with contextlib.suppress(ConnectionClosed):
+            await socket.send(json.dumps(frame))
 
     @staticmethod
     async def _send(socket: ServerConnection, event: Event) -> None:

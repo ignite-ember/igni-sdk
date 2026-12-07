@@ -17,9 +17,15 @@ What can happen to the socket, and what this does about it:
   gateway that says how long the socket has (`igni_client.reauth`) is sent
   a fresh token on the open socket a minute before (`REAUTH_BEFORE`), so
   the socket, and every run on it, goes on.
+* **No room yet** (Fleet only). When Fleet has no room for the VM, a client
+  that offered `igni.queue.v1` is held on the socket and told where it
+  stands with `queued` frames (`igni_client.queue`) until igni's `welcome`;
+  each frame gives the `welcome` another `WELCOME_TIMEOUT`. A close `1013
+  queue_timeout` — the organisation's longest wait passed — is final
+  (`QueueTimedOut`).
 * **The socket closed.** For Fleet, the gateway's `1013` ("busy, retry")
   and `1011` and a dropped line are opened again, with a fresh token,
-  backing off. `1008` — not an active producer, or the licence — is final
+  backing off (with jitter, and at least as long as a `Retry-After` asks). `1008` — not an active producer, or the licence — is final
   (`NotAllowed`; `GroupIsLocalOnly` when its reason is `group_local_only`),
   except `1008 token_expired`: the gateway closes a socket when its token
   runs out, and it is opened again with a fresh one. Calls in flight end
@@ -50,6 +56,7 @@ from igni_client.errors import (
     GroupIsLocalOnly,
     IgniClientError,
     NotAllowed,
+    QueueTimedOut,
     RpcError,
     RunInterrupted,
     Unavailable,
@@ -64,6 +71,7 @@ from igni_client.models import (
     VmCredentialState,
     Welcome,
 )
+from igni_client.queue import QUEUE_TIMEOUT, QUEUED, QueueState
 from igni_client.reauth import GatewayReauth, Reauthenticated, expires_in
 from igni_client.routing import Router
 from igni_client.targets import Fleet, Target
@@ -87,6 +95,8 @@ UNBOUND = "igni is not bound to a producer yet; retry shortly"
 BUSY, NOT_A_PRODUCER, FAILED = 1013, 1008, 1011
 
 Resync = Callable[[], Awaitable[None]]
+#: Told each new `QueueState` while Fleet holds the connection for room.
+OnQueued = Callable[[QueueState], None]
 
 
 class Connection:
@@ -104,11 +114,18 @@ class Connection:
     #: A re-authentication that did not move the close is tried again this much later, while there is time.
     REAUTH_RETRY = 10.0
 
-    def __init__(self, target: Target, backoff: Backoff, router: Router) -> None:
+    def __init__(
+        self, target: Target, backoff: Backoff, router: Router, *, queue: bool = True
+    ) -> None:
         self.target = target
         self.client_id = ""
         self.backoff = backoff
         self.router = router
+        #: Whether a Fleet connection offers `igni.queue.v1`, to be told while it waits for room.
+        self.queue = queue
+        #: Where the wake stands in Fleet's queue, or `None` when it is not waiting.
+        self.queue_state: QueueState | None = None
+        self._on_queued: list[OnQueued] = []
         self._lifecycle = Lifecycle()
         self._resync: list[Resync] = []
         self._tasks: set[asyncio.Task[Any]] = set()
@@ -124,18 +141,18 @@ class Connection:
         is tried again, backing off. A refused credential or a producer that
         is not active is not.
         """
-        delays = self.backoff.delays()
+        attempt = 0
         while True:
             try:
                 await self._open_once()
                 return
-            except (AuthError, NotAllowed):
+            except (AuthError, NotAllowed, QueueTimedOut):
                 raise
-            except Unavailable:
-                delay = next(delays, None)
-                if not self.target.reconnects or delay is None:
+            except Unavailable as exc:
+                if not self.target.reconnects or attempt >= self.backoff.attempts:
                     raise
-                await asyncio.sleep(delay)
+                await asyncio.sleep(self.backoff.delay(attempt, exc.retry_after))
+                attempt += 1
 
     async def close(self) -> None:
         link = self._lifecycle.close()
@@ -154,12 +171,21 @@ class Connection:
         """Run `callback` after igni moved or the socket was opened again."""
         self._resync.append(callback)
 
+    def on_queued(self, callback: OnQueued) -> None:
+        """Call `callback` with each new `QueueState` while Fleet holds the connection for room."""
+        self._on_queued.append(callback)
+
+    async def _open_target(self) -> ClientConnection:
+        if isinstance(self.target, Fleet):
+            return await self.target.open(queue=self.queue)
+        return await self.target.open()
+
     async def _open_once(self) -> None:
-        link = Link(await self.target.open())
+        link = Link(await self._open_target())
         self._lifecycle.opening(link)
         link.reader = asyncio.create_task(self._read(link))
         try:
-            welcome = await asyncio.wait_for(asyncio.shield(link.welcomed), self.WELCOME_TIMEOUT)
+            welcome = await self._welcome(link)
         except TimeoutError as exc:
             await self._hang_up(link.socket)
             raise Unavailable(f"{self.target.describe()} did not say welcome") from exc
@@ -171,6 +197,18 @@ class Connection:
         seconds = expires_in(link.socket)
         if seconds is not None and isinstance(self.target, Fleet):
             self._spawn(self._keep_authenticated(link, self.target, seconds))
+
+    async def _welcome(self, link: Link) -> Welcome:
+        """igni's `welcome` on `link`; `TimeoutError` after `WELCOME_TIMEOUT` with no word from the gateway."""
+        loop = asyncio.get_running_loop()
+        while True:
+            remaining = link.heard_at + self.WELCOME_TIMEOUT - loop.time()
+            if remaining <= 0:
+                raise TimeoutError
+            try:
+                return await asyncio.wait_for(asyncio.shield(link.welcomed), remaining)
+            except TimeoutError:
+                continue  # a `queued` frame may have moved `heard_at`; the loop decides
 
     async def _hang_up(self, socket: ClientConnection) -> None:
         try:
@@ -319,18 +357,49 @@ class Connection:
                 if not isinstance(decoded, dict):
                     logger.warning("igni-client: %s sent a message that is not an object", where)
                     continue
+                if decoded.get("type") == QUEUED:
+                    self._queued(link, decoded)
+                    continue
                 self._route(parse_event(decoded))
         except WebSocketException as exc:
             logger.info("igni-client: reading from %s stopped: %s", where, exc)
         finally:
             if self._lifecycle.lost(link):
+                self._set_queue_state(None)
                 if not link.welcomed.done():
                     # Closed before igni said welcome: whoever is opening it decides.
-                    link.welcomed.set_exception(self._close_error(link.socket))
+                    link.welcomed.set_exception(self._close_error(link))
                 else:
-                    self._spawn(self._closed(link.socket))
+                    self._spawn(self._closed(link))
 
-    def _close_error(self, socket: ClientConnection) -> IgniClientError:
+    def _queued(self, link: Link, frame: dict[str, Any]) -> None:
+        """The gateway holds `link` for room: note where it stands, and give `welcome` more time."""
+        link.heard_at = asyncio.get_running_loop().time()
+        state = QueueState.of_frame(frame)
+        if state is None:
+            logger.warning(
+                "igni-client: %s sent a queued frame it could not read", self.target.describe()
+            )
+            return
+        link.queue = state
+        if self._lifecycle.link is link:
+            self._set_queue_state(state)
+
+    def _set_queue_state(self, state: QueueState | None) -> None:
+        """Keep `state`, telling each `on_queued` callback when it is a new one."""
+        changed = state is not None and state != self.queue_state
+        self.queue_state = state
+        if not changed:
+            return
+        assert state is not None
+        for callback in list(self._on_queued):
+            try:
+                callback(state)
+            except Exception:  # a caller's callback failing must not stop the socket
+                logger.exception("igni-client: an on_queued callback failed")
+
+    def _close_error(self, link: Link) -> IgniClientError:
+        socket = link.socket
         code, reason = socket.close_code, socket.close_reason or ""
         where = self.target.describe()
         if self._token_expired(socket):
@@ -342,6 +411,10 @@ class Connection:
             )
         if code == NOT_A_PRODUCER:
             return NotAllowed(f"{where} closed the connection: {reason or 'not allowed'}")
+        if code == BUSY and reason_token(reason) == QUEUE_TIMEOUT:
+            return QueueTimedOut(
+                f"{where} found no room for the VM in time ({reason})", state=link.queue
+            )
         if code == BUSY:
             return Unavailable(f"{where} is busy; retry ({reason or 'busy'})")
         return Unavailable(f"{where} closed the connection ({code}): {reason}")
@@ -352,6 +425,7 @@ class Connection:
         if not isinstance(event, Welcome):
             self.router.deliver(event)
             return
+        self._set_queue_state(None)
         welcomed = self._lifecycle.pending_welcome()
         if welcomed is not None:
             welcomed.set_result(event)
@@ -363,26 +437,30 @@ class Connection:
         )
         self._spawn(self._run_resync())
 
-    async def _closed(self, socket: ClientConnection) -> None:
+    async def _closed(self, link: Link) -> None:
+        socket = link.socket
         code = socket.close_code
         where = self.target.describe()
+        error = self._close_error(link)
         final = code == NOT_A_PRODUCER and not self._token_expired(socket)
-        if final or not self.target.reconnects:
-            self._fail(self._close_error(socket))
+        if final or isinstance(error, QueueTimedOut) or not self.target.reconnects:
+            self._fail(error)
             return
         # Calls in flight end; runs go on in igni, and are followed on once it is open again.
         self.router.suspend(
             RunInterrupted(f"the connection to {where} dropped ({code}); it may have finished")
         )
-        for attempt, delay in enumerate(self.backoff.delays(), start=1):
-            await asyncio.sleep(delay)
+        waits: float | None = None
+        for attempt in range(self.backoff.attempts):
+            await asyncio.sleep(self.backoff.delay(attempt, waits))
             try:
                 await self._open_once()
-            except (AuthError, NotAllowed) as exc:
+            except (AuthError, NotAllowed, QueueTimedOut) as exc:
                 self._fail(exc)
                 return
             except IgniClientError as exc:
-                logger.info("igni-client: reconnecting to %s (%d): %s", where, attempt, exc)
+                logger.info("igni-client: reconnecting to %s (%d): %s", where, attempt + 1, exc)
+                waits = exc.retry_after if isinstance(exc, Unavailable) else None
                 continue
             await self._run_resync()
             self.router.resume()
