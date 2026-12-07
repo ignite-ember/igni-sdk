@@ -5,6 +5,25 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+The capacity wave (SDK 0.4.0 with Fleet 0.1.17 and igni server 0.15.0). When Fleet has no room for a VM — an organisation, app or VM profile at its running limit, or no server with the memory — the gateway now queues the wake and says where it waits, and the client shows it instead of retrying blind. Against a gateway from before the queue nothing changes except that the client's retries are spread by jitter and wait at least any `Retry-After`. The contract's fixtures are igni-sdk's own: `contracts/fleet-queue/`, with `SHA256SUMS`, which Fleet, igni server and the igni app copy byte for byte.
+
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- The client offers the gateway's `igni.queue.v1` subprotocol beside `igni.v1`, and reads its `queued` frames: `QueueState` (`reason` — `org_limit`, `profile_limit`, `app_limit` or `memory`, and a newer word kept as sent — `blocked_by`, `position`, `limit`, `running`, `priority`, `since`, `eta_s`, `max_wait_s`, `detail`; `QUEUE_REASONS` the known reasons). `IgniClient(target, on_queued=...)` is called with each new state (`onQueued` option, or `igni.onQueued(cb)`, in TypeScript) and `igni.queue_state` (`queueState`) is the latest, `None` once igni says welcome. The frames never reach `events()` or a session. Each frame gives igni's `welcome` another `WELCOME_TIMEOUT`, so a client waits as long as the organisation allows. `queue=False` (`queue: false`) stops offering the subprotocol.
+- `QueueTimedOut`, an `Unavailable`, when the gateway closes the socket `1013 queue_timeout` (the organisation's `max_wait_s` passed); `state` is where the wake last stood. It is not retried by itself, also not while reconnecting.
+- `Backoff` gains `jitter` (0.2): each wait is `min(most, first × 2^i)` times a random factor between `1 − jitter` and `1 + jitter`, and after a `503 busy` with `Retry-After: R` at least `R`, spread by up to `jitter` more. `Backoff.delay(attempt, retry_after, uniform=)` computes one wait. A `first` above `most` is now capped at `most` from the first wait.
+- A `503 busy` from the gateway (a refused handshake, `sign_in()`, a command) raises `Unavailable` with `retry_after` (`retryAfter`) and `queue`, where the wake stood when it had queued.
+- `igni.me()`: `VmState.queue` while `vm.state` is the new `queued` (`VM_STATES` adds it); a queue that does not parse is none.
+- A command's output carries a `CommandQueued` (its `queue`; `stream` `queued`, empty `data` and `text`) for each `{"queued": …}` line while its VM waits, and `run.queue_state` (`queueState`) is the latest.
+- `igni_client.testing`: `FakeGateway.hold_next(frames, ends=, gap=, count=)` holds connections that offer the queue with those frames before `welcome` or a `1013 queue_timeout`, and closes one that does not offer it `1013 busy, retry`; `answer_busy(path, body, retry_after=)` answers `503`; `queued_lines` for `/v1/commands`; `offered`; `fake.socket.move(queued=)`. The TypeScript test fake: `holdNext`, `answerBusy`, `requeue`, `offered`.
+- README: *When the servers are busy*. `docs/CLIENT_COVERAGE.md` lists the gateway's queue surface.
+
+### `igni-service` (PyPI)
+
+- `VmKilledEvent.reason`, `oom` and `next_start` are strings kept as igni server sends them (customer issue I6): a word a newer Fleet adds no longer fails the whole of `app.vm_events.recent()`. `KILL_REASONS`, `OOM_VICTIMS` and `NEXT_STARTS` are the words known today; `KillReason` and `NextStart` are now `str`.
+
 ## 0.3.1 — 2026-12-07
 
 0.3.1 pairs with igni-core 1.0.21, igni server 0.14.2 and Fleet 0.1.16. Everything in it is an addition, so a `^0.3.0` pin picks it up: an app reads when its cloud VM was stopped without being saved, a run through Fleet outlives its socket's token and a dropped socket, a guardrail's refusal names its check, a withdrawn approval is an event instead of `NotAllowed`, and a call igni is not ready for is asked again. The gateway's re-authentication needs Fleet 0.1.16; against an older gateway the client still keeps a run going across the drop. Nothing is removed.

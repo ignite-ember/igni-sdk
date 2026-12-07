@@ -55,6 +55,7 @@ def test_the_commands_package_names_its_models_and_its_wire() -> None:
     assert sorted(commands.__all__) == [
         "CommandFinished",
         "CommandOutput",
+        "CommandQueued",
         "CommandRecord",
         "CommandRun",
         "Commands",
@@ -65,6 +66,7 @@ def test_the_commands_package_names_its_models_and_its_wire() -> None:
     assert sorted(models.__all__) == [
         "CommandFinished",
         "CommandOutput",
+        "CommandQueued",
         "CommandRecord",
         "Me",
         "VM_STATES",
@@ -79,6 +81,7 @@ def test_the_commands_package_names_its_models_and_its_wire() -> None:
         "GatewayRefusal",
         "OutputLine",
         "ProducerRef",
+        "QueuedLine",
         "STREAM_LINE",
         "StreamLine",
         "UnknownLine",

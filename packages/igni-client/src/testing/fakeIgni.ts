@@ -5,6 +5,14 @@
 // http.Server with a real `ws` upgrade — so the client is exercised against the
 // protocol on a real socket, not a mock. This module is test-only: it is not
 // built into `dist` and not published.
+//
+// It speaks Fleet's queue too (queue.ts): `holdNext(frames)` holds the next
+// connection that offers `igni.queue.v1` with those `queued` frames before igni's
+// `welcome` (or a `1013 queue_timeout`, `ends: "timeout"`), and closes one that
+// does not offer it `1013 busy, retry`, as the gateway does an old client.
+// `answerBusy(path, body)` answers the next handshake or call on `path` `503`
+// with `Retry-After`; `requeue(frames)` sends frames then a new `welcome` on
+// every open socket; `offered` is every handshake's subprotocols.
 
 import { createHash, createVerify } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -102,6 +110,15 @@ export interface FakeOptions {
 
 /** How the gateway closes a connection whose token ran out. */
 export const TOKEN_EXPIRED_REASON = "token_expired: your token expired; connect again with a current one";
+/** How the gateway closes a queue-capable connection that waited the organisation's longest wait. */
+export const QUEUE_TIMEOUT_REASON = "queue_timeout: waited 5 minutes for room; try again later";
+
+/** How the gateway holds one connection for room: its `queued` frames, then how it ends. */
+interface QueueHold {
+  frames: Ev[];
+  ends: "welcome" | "timeout" | "busy";
+  gapMs: number;
+}
 
 const DEFAULT_ANSWERS: Record<string, Answer> = {
   get_session_id: "s-default",
@@ -134,6 +151,10 @@ export class FakeIgni {
   readonly reauthenticated: string[] = [];
   /** Every fresh token refused on an open connection, in order. */
   readonly reauthRefused: string[] = [];
+  /** The subprotocols each handshake offered, in order. */
+  readonly offered: string[][] = [];
+  private readonly holds: QueueHold[] = [];
+  private readonly busy = new Map<string, Array<{ body: Ev; retryAfter: number | null }>>();
   private readonly expiries = new Map<WebSocket, ReturnType<typeof setTimeout>>();
   private paused: { session: string; requirements: Ev[] } | null = null;
   private port = 0;
@@ -155,6 +176,22 @@ export class FakeIgni {
     this.wss = new WebSocketServer({ noServer: true });
     this.server.on("upgrade", (req, socket, head) => {
       const path = (req.url ?? "/").split("?")[0];
+      const offered = String(req.headers["sec-websocket-protocol"] ?? "")
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
+      this.offered.push(offered);
+      const busy = this.takeBusy(path);
+      if (busy) {
+        const body = JSON.stringify(busy.body);
+        const wait = busy.retryAfter === null ? "" : `Retry-After: ${busy.retryAfter}\r\n`;
+        socket.write(
+          `HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\n${wait}` +
+            `Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,
+        );
+        socket.destroy();
+        return;
+      }
       if (opts.handshakeStatus) {
         const body = opts.handshakeBody ?? "";
         socket.write(
@@ -178,7 +215,7 @@ export class FakeIgni {
           return;
         }
       }
-      this.wss.handleUpgrade(req, socket, head, (ws) => this.connected(ws));
+      this.wss.handleUpgrade(req, socket, head, (ws) => void this.held(ws, offered));
     });
     this.wss.on("headers", (headers) => {
       if (this.saysExpiry) {
@@ -243,6 +280,61 @@ export class FakeIgni {
     for (const ws of this.sockets) {
       ws.send(JSON.stringify(ev));
     }
+  }
+
+  /** Hold the next `count` connections for room: `frames` before they end as `ends` says. */
+  holdNext(
+    frames: Ev[],
+    opts: { ends?: "welcome" | "timeout"; gapMs?: number; count?: number } = {},
+  ): void {
+    for (let i = 0; i < (opts.count ?? 1); i++) {
+      this.holds.push({ frames, ends: opts.ends ?? "welcome", gapMs: opts.gapMs ?? 0 });
+    }
+  }
+
+  /** Answer the next `count` handshakes or calls on `path` `503` with `body` and `Retry-After`. */
+  answerBusy(path: string, body: Ev, opts: { retryAfter?: number | null; count?: number } = {}): void {
+    const waiting = this.busy.get(path) ?? [];
+    for (let i = 0; i < (opts.count ?? 1); i++) {
+      waiting.push({ body, retryAfter: opts.retryAfter === undefined ? 5 : opts.retryAfter });
+    }
+    this.busy.set(path, waiting);
+  }
+
+  /** Send `frames` then a new `welcome` on every open socket: igni moved, after waiting for room. */
+  requeue(frames: Ev[], clientId = "c-requeued"): void {
+    for (const frame of frames) {
+      this.broadcast(frame);
+    }
+    this.move(clientId);
+  }
+
+  private takeBusy(path: string): { body: Ev; retryAfter: number | null } | undefined {
+    return this.busy.get(path)?.shift();
+  }
+
+  /** Hold `ws` for room as the next hold says, then say welcome — or close it. */
+  private async held(ws: WebSocket, offered: string[]): Promise<void> {
+    const hold = this.holds.shift();
+    if (hold) {
+      if (!offered.includes("igni.queue.v1")) {
+        this.connections += 1;
+        ws.close(1013, "busy, retry");
+        return;
+      }
+      for (const [index, frame] of hold.frames.entries()) {
+        if (index && hold.gapMs) {
+          await new Promise((resolve) => setTimeout(resolve, hold.gapMs));
+        }
+        ws.send(JSON.stringify(frame));
+      }
+      if (hold.ends === "timeout") {
+        this.connections += 1;
+        ws.close(1013, QUEUE_TIMEOUT_REASON);
+        return;
+      }
+    }
+    this.connected(ws);
   }
 
   /** Send a second `welcome` on every open socket: igni moved behind the gateway. */
@@ -462,6 +554,16 @@ export class FakeIgni {
 
   private http(req: IncomingMessage, res: ServerResponse): void {
     const path = (req.url ?? "/").split("?")[0];
+    const busy = this.takeBusy(path);
+    if (busy) {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (busy.retryAfter !== null) {
+        headers["Retry-After"] = String(busy.retryAfter);
+      }
+      res.writeHead(503, headers);
+      res.end(JSON.stringify(busy.body));
+      return;
+    }
     if (path === "/v1/me") {
       if (this.opts.meStatus && this.opts.meStatus !== 200) {
         res.writeHead(this.opts.meStatus, { "Content-Type": "application/json" });

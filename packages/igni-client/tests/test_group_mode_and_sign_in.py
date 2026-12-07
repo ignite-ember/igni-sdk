@@ -393,7 +393,7 @@ async def test_me_says_the_vm_s_state_and_never_opens_the_socket(state: str) -> 
 
 
 def test_the_states_are_the_gateway_s() -> None:
-    assert VM_STATES == ("none", "asleep", "waking", "running")
+    assert VM_STATES == ("none", "asleep", "waking", "queued", "running")
 
 
 def test_an_older_gateway_s_me_has_no_vm() -> None:

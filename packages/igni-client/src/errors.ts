@@ -7,6 +7,7 @@
 // look at what the agent did (`RunFailed`, `RunInterrupted`, `ApprovalRequired`).
 
 import type { PIIFinding, Requirement } from "./models.generated.js";
+import type { QueueState } from "./queue.js";
 
 /** Anything this SDK raises on purpose. */
 export class IgniClientError extends Error {
@@ -16,8 +17,37 @@ export class IgniClientError extends Error {
   }
 }
 
-/** igni could not be reached, went away, or is busy — trying again later may work. */
-export class Unavailable extends IgniClientError {}
+/**
+ * igni could not be reached, went away, or is busy — trying again later may work.
+ *
+ * When the gateway answered `503 busy`, `retryAfter` is the seconds its
+ * `Retry-After` asked for and `queue` where the wake stood in Fleet's queue,
+ * when it had queued; otherwise both are `null`.
+ */
+export class Unavailable extends IgniClientError {
+  readonly retryAfter: number | null;
+  readonly queue: QueueState | null;
+  constructor(message: string, options: { retryAfter?: number | null; queue?: QueueState | null } = {}) {
+    super(message);
+    this.retryAfter = options.retryAfter ?? null;
+    this.queue = options.queue ?? null;
+  }
+}
+
+/**
+ * Fleet had no room for the VM for as long as the organisation lets a wake wait.
+ *
+ * The gateway closes the socket `1013 queue_timeout` once the wait passes the
+ * organisation's `max_wait_s`. It is not retried by itself. `state` is where the
+ * wake last stood, or `null` when the gateway said nothing before closing.
+ */
+export class QueueTimedOut extends Unavailable {
+  readonly state: QueueState | null;
+  constructor(message: string, state: QueueState | null = null) {
+    super(message, { queue: state });
+    this.state = state;
+  }
+}
 
 /**
  * The run ended with an error, or `ask()`'s prompt got an `error` and no run.

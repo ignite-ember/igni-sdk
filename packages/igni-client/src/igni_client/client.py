@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 
 from igni_client.api import IgniApi
 from igni_client.backoff import Backoff
@@ -10,6 +10,7 @@ from igni_client.calls import Caller
 from igni_client.commands import Commands, Me
 from igni_client.connection import Connection
 from igni_client.models import VmCredentialState
+from igni_client.queue import QueueState
 from igni_client.routing import Router
 from igni_client.sessions import Sessions
 from igni_client.sign_in import SignedIn, sign_in
@@ -36,10 +37,26 @@ class IgniClient(IgniApi):
     sessions: Sessions
     """igni's sessions: create, open, list — and `attach`, igni's own call."""
 
-    def __init__(self, target: Target, *, backoff: Backoff | None = None) -> None:
-        """`backoff` paces opening the socket again after Fleet said busy or it dropped."""
+    def __init__(
+        self,
+        target: Target,
+        *,
+        backoff: Backoff | None = None,
+        on_queued: Callable[[QueueState], None] | None = None,
+        queue: bool = True,
+    ) -> None:
+        """`backoff` paces opening the socket again after Fleet said busy or it dropped.
+
+        While Fleet has no room for the VM it holds the connection and says
+        where it stands (`igni_client.queue`): `on_queued` is called with each
+        new `QueueState`, and `queue_state` is the latest. `queue=False` does
+        not offer `igni.queue.v1`, and the gateway then turns the client away
+        busy after its usual wait, as before.
+        """
         self.target = target
-        self._conn = Connection(target, backoff or Backoff(), Router())
+        self._conn = Connection(target, backoff or Backoff(), Router(), queue=queue)
+        if on_queued is not None:
+            self._conn.on_queued(on_queued)
         super().__init__(Caller(self._conn))
         self.sessions = Sessions(self._conn)
         self._commands: Commands | None = None
@@ -63,6 +80,11 @@ class IgniClient(IgniApi):
     def client_id(self) -> str:
         """igni's name for this connection; its own messages carry it."""
         return self._conn.client_id
+
+    @property
+    def queue_state(self) -> QueueState | None:
+        """Where the VM's wake stands in Fleet's queue while it waits for room; `None` once igni said welcome."""
+        return self._conn.queue_state
 
     @property
     def commands(self) -> Commands:

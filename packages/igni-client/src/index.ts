@@ -17,6 +17,11 @@ export { IgniClient } from "./client.js";
 export { Local, Fleet, requireFleet } from "./targets.js";
 export type { Target, LocalOptions, FleetOptions } from "./targets.js";
 export { Backoff } from "./backoff.js";
+export type { Uniform } from "./backoff.js";
+
+// Waiting for room in Fleet
+export { QUEUE_REASONS, QUEUE_SUBPROTOCOL, knownReason, parseQueueState } from "./queue.js";
+export type { QueueState } from "./queue.js";
 
 // Finding the cloud igni, and signing in to it
 export {
@@ -54,8 +59,8 @@ export { Run } from "./runs.js";
 export type { RunItem } from "./runs.js";
 
 // Commands (Fleet only)
-export { Commands, CommandRun } from "./commands.js";
-export type { CommandOutput, CommandFinished, Me, VmState } from "./commands.js";
+export { Commands, CommandRun, VM_STATES } from "./commands.js";
+export type { CommandOutput, CommandQueued, CommandFinished, Me, VmState } from "./commands.js";
 
 // Events, parsing and the wire
 export { parseEvent, isKnownEvent, isTypedPush } from "./events.js";
@@ -75,6 +80,7 @@ export * from "./models.generated.js";
 export {
   IgniClientError,
   Unavailable,
+  QueueTimedOut,
   AuthError,
   CredentialRefused,
   SignInRequired,

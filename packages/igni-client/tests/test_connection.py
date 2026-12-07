@@ -207,8 +207,8 @@ async def test_events_yields_every_broadcast() -> None:
 
 
 def test_backoff_doubles_up_to_its_ceiling() -> None:
-    assert list(Backoff().delays()) == [0.5, 1.0, 2.0, 4.0, 8.0], "0.1.0's five attempts"
-    assert list(Backoff(attempts=6, first=0.5, most=3.0).delays()) == [
+    assert list(Backoff(jitter=0).delays()) == [0.5, 1.0, 2.0, 4.0, 8.0], "0.1.0's five attempts"
+    assert list(Backoff(attempts=6, first=0.5, most=3.0, jitter=0).delays()) == [
         0.5,
         1.0,
         2.0,
@@ -349,7 +349,12 @@ def test_reply_is_a_public_name_of_the_package() -> None:
 def test_a_client_is_paced_by_a_backoff_not_a_count_of_attempts() -> None:
     with pytest.raises(TypeError):
         IgniClient(Local(url="ws://127.0.0.1:1"), reconnect_attempts=5)  # type: ignore[call-arg]
-    assert list(inspect.signature(IgniClient).parameters) == ["target", "backoff"]
+    assert list(inspect.signature(IgniClient).parameters) == [
+        "target",
+        "backoff",
+        "on_queued",
+        "queue",
+    ]
 
 
 async def test_events_stop_listening_when_left_and_never_yield_a_welcome() -> None:
@@ -374,7 +379,12 @@ async def test_the_connection_module_keeps_only_the_socket() -> None:
     assert not hasattr(connection_module, "Interruption"), "now igni_client.routing.Interruption"
     for moved in ("new_id", "open_stream", "close_stream", "listen", "unlisten"):
         assert not hasattr(Connection, moved) and hasattr(Router, moved), moved
-    assert list(inspect.signature(Connection).parameters) == ["target", "backoff", "router"]
+    assert list(inspect.signature(Connection).parameters) == [
+        "target",
+        "backoff",
+        "router",
+        "queue",
+    ]
 
     async with FakeIgni() as fake, IgniClient(fake.local()) as igni:
         with pytest.raises(AttributeError):
@@ -665,7 +675,7 @@ async def test_a_vm_unbound_and_then_failing_raises_the_failure_not_the_wait() -
 
 
 def test_a_backoff_that_starts_above_its_ceiling_or_at_nothing() -> None:
-    assert list(Backoff(attempts=3, first=10.0, most=4.0).delays()) == [10.0, 4.0, 4.0]
+    assert list(Backoff(attempts=3, first=10.0, most=4.0, jitter=0).delays()) == [4.0, 4.0, 4.0]
     assert list(Backoff(attempts=3, first=0.0).delays()) == [0.0, 0.0, 0.0]
     with pytest.raises(ValidationError):
         Backoff(attempts=2.5)  # type: ignore[arg-type]

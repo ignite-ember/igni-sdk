@@ -13,15 +13,23 @@ import {
   Unavailable,
   reasonToken,
 } from "./errors.js";
+import { busyQueue, parseQueueState, retryAfter, type QueueState } from "./queue.js";
 import type { Fleet } from "./targets.js";
 
 const PRODUCER_KINDS = ["person", "app", "space"];
 const MAX_COMMAND_BYTES = 16 * 1024;
 
+/** The VM's state as the gateway's /v1/me reports it; a newer gateway's word is kept as sent. */
+export const VM_STATES = ["none", "asleep", "waking", "queued", "running"] as const;
+
 /** The producer's VM as the gateway sees it right now. Reading it never wakes the VM. */
 export interface VmState {
+  /** `none`, `asleep`, `waking`, `queued` (waiting for room in Fleet) or `running`. */
   state: string;
   signed_in: boolean;
+  /** Where its wake stands in Fleet's queue while `state` is `queued`. */
+  queue?: QueueState;
+  [field: string]: unknown;
 }
 
 /** Who the gateway says this client is, and the state of its VM. */
@@ -38,6 +46,19 @@ export interface CommandOutput {
   stream: "stdout" | "stderr";
   data: Buffer;
   text: string;
+}
+
+/**
+ * The command's VM waits for room in Fleet: one of the gateway's `{"queued": …}`
+ * lines. It comes in a `CommandRun`'s output beside `CommandOutput`, before the
+ * VM wakes; it carries no output (`text` is empty).
+ */
+export interface CommandQueued {
+  queue: QueueState;
+  /** `queued`, never a stream of output: code that reads every item as output keeps working. */
+  stream: "queued";
+  data: Buffer;
+  text: "";
 }
 
 /** How a command ended. */
@@ -113,12 +134,17 @@ export async function gatewayError(response: Response): Promise<IgniClientError>
   if ([400, 403, 404, 422].includes(response.status)) {
     return new NotAllowed(`the gateway refused: ${detail}`);
   }
-  return new Unavailable(`the gateway answered ${response.status}: ${detail}`);
+  return new Unavailable(`the gateway answered ${response.status}: ${detail}`, {
+    retryAfter: retryAfter(response.headers.get("retry-after")),
+    queue: response.status === 503 ? busyQueue(text) : null,
+  });
 }
 
 /** A command being run. Iterate it for its output; `finished` says how it ended. */
-export class CommandRun implements AsyncIterable<CommandOutput> {
+export class CommandRun implements AsyncIterable<CommandOutput | CommandQueued> {
   finished: CommandFinished | null = null;
+  /** Where the VM's wake last stood in Fleet's queue, once the gateway said it waits. */
+  queueState: QueueState | null = null;
   stdout = "";
   stderr = "";
   private started = false;
@@ -129,7 +155,7 @@ export class CommandRun implements AsyncIterable<CommandOutput> {
     private readonly token: string,
   ) {}
 
-  [Symbol.asyncIterator](): AsyncIterator<CommandOutput> {
+  [Symbol.asyncIterator](): AsyncIterator<CommandOutput | CommandQueued> {
     return this.lines();
   }
 
@@ -141,7 +167,7 @@ export class CommandRun implements AsyncIterable<CommandOutput> {
     return this.finished!;
   }
 
-  private async *lines(): AsyncGenerator<CommandOutput> {
+  private async *lines(): AsyncGenerator<CommandOutput | CommandQueued> {
     if (this.started) {
       throw new Error("a command's output can be read once");
     }
@@ -166,7 +192,15 @@ export class CommandRun implements AsyncIterable<CommandOutput> {
     }
   }
 
-  private take(value: Record<string, unknown>): CommandOutput | null {
+  private take(value: Record<string, unknown>): CommandOutput | CommandQueued | null {
+    if (value.queued && typeof value.queued === "object" && !Array.isArray(value.queued)) {
+      const state = parseQueueState(value.queued);
+      if (state === null) {
+        return null;
+      }
+      this.queueState = state;
+      return { queue: state, stream: "queued", data: Buffer.alloc(0), text: "" };
+    }
     if (value.done) {
       const { done: _done, ...rest } = value;
       void _done;
@@ -245,7 +279,7 @@ export class Commands {
       org: typeof raw.org === "string" ? raw.org : "",
       group: typeof raw.group === "string" ? raw.group : null,
       expires_at: typeof raw.expires_at === "number" ? raw.expires_at : 0,
-      vm: isVm(raw.vm) ? (raw.vm as unknown as VmState) : null,
+      vm: isVm(raw.vm) ? vmState(raw.vm as Record<string, unknown>) : null,
     };
     return this.cachedMe;
   }
@@ -258,6 +292,16 @@ export class Commands {
     const request: CommandRequest = { producer: parseProducer(producer), command, timeout_s: timeoutS };
     return new CommandRun(this.fleet, request, await this.fleet.auth.token());
   }
+}
+
+function vmState(raw: Record<string, unknown>): VmState {
+  const { queue, ...rest } = raw;
+  const state = { ...rest, signed_in: rest.signed_in === true } as VmState;
+  const parsed = parseQueueState(queue);
+  if (parsed !== null) {
+    state.queue = parsed;
+  }
+  return state;
 }
 
 function isVm(value: unknown): boolean {

@@ -63,6 +63,13 @@ their bearer token), then ask again; the client never does it on its own. A plai
 model provider's refusal ("Invalid or expired token") can mean the same
 before igni has noticed: signing in again is safe to try.
 
+**`QueueTimedOut` in Fleet.** The organisation's cloud had no room for the
+VM for as long as it lets a wake wait (`max_wait_s`, 15 minutes unless an
+admin changed it): its running limit, an app's or a VM profile's, or the
+servers' memory. `error.state` says which (`reason`) and where it last
+stood. The client does not try again by itself; try later, or ask an
+organisation admin about the limits.
+
 **`GroupIsLocalOnly`.** The person's organisation runs igni for their
 group only on their own computer, so Fleet refuses them. Connect to the
 local igni (`Local(project_dir=...)`). It can arrive mid-session: when an

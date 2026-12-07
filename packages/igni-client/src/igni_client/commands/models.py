@@ -12,8 +12,10 @@ from pydantic import (
     field_validator,
 )
 
+from igni_client.queue import QueueState
+
 #: The VM's state as the gateway's `/v1/me` reports it.
-VM_STATES = ("none", "asleep", "waking", "running")
+VM_STATES = ("none", "asleep", "waking", "queued", "running")
 
 
 class VmState(BaseModel):
@@ -21,12 +23,25 @@ class VmState(BaseModel):
 
     model_config = ConfigDict(extra="allow")
 
-    #: `none` (never provisioned), `asleep`, `waking` or `running`; kept as
-    #: sent, so a newer gateway's word arrives as it is (`VM_STATES` are the known ones).
+    #: `none` (never provisioned), `asleep`, `waking`, `queued` (waiting for
+    #: room in Fleet) or `running`; kept as sent, so a newer gateway's word
+    #: arrives as it is (`VM_STATES` are the known ones).
     state: str = "none"
     #: Whether the person has signed in to igni in the VM: the gateway's flag.
     #: The VM credential's own state is igni's `vm_credential` push (`IgniClient.vm_credential`).
     signed_in: bool = False
+    #: Where its wake stands in Fleet's queue while `state` is `queued`
+    #: (`reason`, `position`, `eta_s`, `since`); otherwise `None`.
+    queue: QueueState | None = None
+
+    @field_validator("queue", mode="wrap")
+    @classmethod
+    def _queue(cls, value: Any, handler: ValidatorFunctionWrapHandler) -> Any:
+        """A `queue` that is not the gateway's shape is no queue known, not a failed state."""
+        try:
+            return handler(value)
+        except ValidationError:
+            return None
 
 
 class Me(BaseModel):
@@ -92,6 +107,23 @@ class CommandOutput(BaseModel):
         return self.data.decode(errors="replace")
 
 
+class CommandQueued(BaseModel):
+    """The command's VM waits for room in Fleet: one of the gateway's `{"queued": …}` lines.
+
+    It comes in a `CommandRun`'s output beside `CommandOutput`, before the
+    VM wakes. It carries no output: its `stream` is `queued`, its `data`
+    and `text` empty, so code that reads every item as output keeps working.
+    """
+
+    queue: QueueState
+    stream: Literal["queued"] = "queued"
+    data: bytes = b""
+
+    @property
+    def text(self) -> str:
+        return ""
+
+
 class CommandFinished(BaseModel):
     """How a command ended."""
 
@@ -117,6 +149,7 @@ __all__ = [
     "VM_STATES",
     "CommandFinished",
     "CommandOutput",
+    "CommandQueued",
     "CommandRecord",
     "Me",
     "VmState",

@@ -4,6 +4,7 @@ import { Deferred, sleep } from "./asyncQueue.js";
 import { Unavailable } from "./errors.js";
 import type { IgniClientError } from "./errors.js";
 import type { Welcome } from "./models.generated.js";
+import type { QueueState } from "./queue.js";
 import type { Socket } from "./socket.js";
 
 export enum Phase {
@@ -17,6 +18,10 @@ export enum Phase {
 /** One socket opened to igni, and the `welcome` it waits for. */
 export class Link {
   readonly welcomed = new Deferred<Welcome>();
+  /** When the gateway last said anything before `welcome` (a `queued` frame), in ms. */
+  heardAt = performance.now();
+  /** Where the wake last stood in Fleet's queue on this socket, or `null` before any `queued` frame. */
+  queue: QueueState | null = null;
   constructor(readonly socket: Socket) {}
 }
 

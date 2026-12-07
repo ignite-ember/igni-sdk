@@ -1,0 +1,115 @@
+{
+  "queued-frame.app_limit.example.json": {
+    "reason": "app_limit",
+    "blocked_by": [
+      "app_limit"
+    ],
+    "position": 2,
+    "limit": 2,
+    "running": 2,
+    "priority": 5,
+    "since": "2026-12-07T10:00:00Z",
+    "eta_s": 120,
+    "max_wait_s": 300,
+    "detail": null
+  },
+  "queued-frame.memory.example.json": {
+    "reason": "memory",
+    "blocked_by": [],
+    "position": 1,
+    "limit": null,
+    "running": null,
+    "priority": 7,
+    "since": "2026-12-07T10:01:30Z",
+    "eta_s": 30,
+    "max_wait_s": 900,
+    "detail": "The servers have no room for a workspace of this size right now."
+  },
+  "queued-frame.org_limit.example.json": {
+    "reason": "org_limit",
+    "blocked_by": [
+      "org_limit"
+    ],
+    "position": 4,
+    "limit": 10,
+    "running": 10,
+    "priority": 5,
+    "since": "2026-12-07T09:58:00Z",
+    "eta_s": null,
+    "max_wait_s": 300,
+    "detail": null
+  },
+  "queued-frame.profile_limit.example.json": {
+    "reason": "profile_limit",
+    "blocked_by": [
+      "profile_limit",
+      "app_limit"
+    ],
+    "position": 2,
+    "limit": 1,
+    "running": 1,
+    "priority": 5,
+    "since": "2026-12-07T09:59:10Z",
+    "eta_s": null,
+    "max_wait_s": 300,
+    "detail": null
+  },
+  "command-queued-line.example.json": {
+    "reason": "org_limit",
+    "blocked_by": [
+      "org_limit"
+    ],
+    "position": 3,
+    "limit": 10,
+    "running": 10,
+    "priority": 5,
+    "since": "2026-12-07T10:02:00Z",
+    "eta_s": null,
+    "max_wait_s": 300,
+    "detail": null
+  },
+  "me-queued.example.json": {
+    "state": "queued",
+    "signed_in": false,
+    "queue": {
+      "reason": "org_limit",
+      "blocked_by": [],
+      "position": 4,
+      "limit": null,
+      "running": null,
+      "priority": null,
+      "since": "2026-12-07T09:58:00Z",
+      "eta_s": null,
+      "max_wait_s": null,
+      "detail": null
+    }
+  },
+  "me-queued.running.example.json": {
+    "state": "running",
+    "signed_in": true,
+    "queue": null
+  },
+  "busy-503.example.json": {
+    "reason": "org_limit",
+    "blocked_by": [],
+    "position": 4,
+    "limit": null,
+    "running": null,
+    "priority": null,
+    "since": null,
+    "eta_s": 120,
+    "max_wait_s": null,
+    "detail": null
+  },
+  "busy-503.unqueued.example.json": null,
+  "backoff": [
+    0.4,
+    0.5,
+    2.3992,
+    7.2,
+    5.0,
+    5.75,
+    11.520000000000001,
+    87.0
+  ]
+}

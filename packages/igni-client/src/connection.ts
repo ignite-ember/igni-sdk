@@ -11,8 +11,12 @@
 //    with runs out (an app's lasts ten minutes). A gateway that says how long the
 //    socket has (reauth.ts) is sent a fresh token on the open socket a minute
 //    before (REAUTH_BEFORE), so the socket, and every run on it, goes on.
+//  * no room yet — when Fleet has no room for the VM, a client that offered
+//    `igni.queue.v1` is held on the socket and told where it stands with `queued`
+//    frames (queue.ts) until igni's `welcome`; each frame gives the `welcome`
+//    another WELCOME_TIMEOUT. A close `1013 queue_timeout` is final (QueueTimedOut).
 //  * the socket closed — 1013 (busy) / 1011 / a dropped line are opened again
-//    with a fresh token, backing off; 1008 is final (NotAllowed / GroupIsLocalOnly),
+//    with a fresh token, backing off (with jitter, at least a Retry-After); 1008 is final (NotAllowed / GroupIsLocalOnly),
 //    except `1008 token_expired`, which is opened again. Calls in flight end with
 //    RunInterrupted; runs do not: once the socket is open again and the sessions
 //    attached, each run is followed on if igni says it is still going (runs.ts).
@@ -26,6 +30,7 @@ import {
   GroupIsLocalOnly,
   IgniClientError,
   NotAllowed,
+  QueueTimedOut,
   RpcError,
   RunInterrupted,
   TOKEN_EXPIRED,
@@ -36,6 +41,7 @@ import { parseEvent } from "./events.js";
 import { Lifecycle, Link, Phase } from "./lifecycle.js";
 import { NOT_FOR_CLIENTS } from "./api.generated.js";
 import type { VmCredentialState, Welcome } from "./models.generated.js";
+import { QUEUED, QUEUE_TIMEOUT, parseQueueState, type QueueState } from "./queue.js";
 import { expiresIn } from "./reauth.js";
 import { Router } from "./routing.js";
 import type { Socket } from "./socket.js";
@@ -49,10 +55,17 @@ const BUSY = 1013;
 const NOT_A_PRODUCER = 1008;
 
 export type Resync = () => Promise<void>;
+/** Told each new `QueueState` while Fleet holds the connection for room. */
+export type OnQueued = (state: QueueState) => void;
+
+function sameState(a: QueueState | null, b: QueueState | null): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
 
 /** igni's socket, kept open. `router` hands out what comes back. */
 export class Connection {
-  static readonly WELCOME_TIMEOUT = 45.0;
+  /** How long the first `welcome` may take, in seconds; each `queued` frame gives it this much again. */
+  static WELCOME_TIMEOUT = 45.0;
   static readonly RPC_TIMEOUT = 60.0;
   static readonly UNBOUND_RETRY_SECONDS = 1.0;
   static readonly UNBOUND_RETRIES = 30;
@@ -63,14 +76,19 @@ export class Connection {
 
   clientId = "";
   vmCredential: VmCredentialState | null = null;
+  /** Where the wake stands in Fleet's queue, or `null` when it is not waiting. */
+  queueState: QueueState | null = null;
   readonly router: Router;
   private readonly lifecycle = new Lifecycle();
   private readonly resyncs: Resync[] = [];
+  private readonly queuedCallbacks: OnQueued[] = [];
 
   constructor(
     readonly target: Target,
     private readonly backoff: Backoff,
     router: Router,
+    /** Whether a Fleet connection offers `igni.queue.v1`, to be told while it waits for room. */
+    readonly queue = true,
   ) {
     this.router = router;
   }
@@ -78,23 +96,21 @@ export class Connection {
   // ── Lifecycle ──
 
   async open(): Promise<void> {
-    const delays = this.backoff.delays();
-    for (;;) {
+    for (let attempt = 0; ; attempt++) {
       try {
         await this.openOnce();
         return;
       } catch (error) {
-        if (error instanceof AuthError || error instanceof NotAllowed) {
+        if (error instanceof AuthError || error instanceof NotAllowed || error instanceof QueueTimedOut) {
           throw error;
         }
         if (!(error instanceof Unavailable)) {
           throw error;
         }
-        const next = delays.next();
-        if (!this.target.reconnects || next.done) {
+        if (!this.target.reconnects || attempt >= this.backoff.attempts) {
           throw error;
         }
-        await sleep(next.value);
+        await sleep(this.backoff.delay(attempt, error.retryAfter));
       }
     }
   }
@@ -112,22 +128,46 @@ export class Connection {
     this.resyncs.push(callback);
   }
 
+  /** Call `callback` with each new `QueueState` while Fleet holds the connection for room. */
+  onQueued(callback: OnQueued): void {
+    this.queuedCallbacks.push(callback);
+  }
+
+  private openTarget(): Promise<Socket> {
+    if (this.target instanceof Fleet) {
+      return this.target.open({ queue: this.queue });
+    }
+    return this.target.open();
+  }
+
+  /** igni's `welcome` on `link`, or `null` after WELCOME_TIMEOUT with no word from the gateway. */
+  private async welcome(link: Link): Promise<Welcome | null> {
+    const timedOut = Symbol("timeout");
+    for (;;) {
+      const remaining = link.heardAt / 1000 + Connection.WELCOME_TIMEOUT - performance.now() / 1000;
+      if (remaining <= 0) {
+        return null;
+      }
+      const race = await Promise.race([link.welcomed.promise, sleep(remaining).then(() => timedOut)]);
+      if (race !== timedOut) {
+        return race as Welcome;
+      }
+      // a `queued` frame may have moved `heardAt`; the loop decides
+    }
+  }
+
   private async openOnce(): Promise<void> {
-    const link = new Link(await this.target.open());
+    const link = new Link(await this.openTarget());
     this.lifecycle.opening(link);
     this.read(link);
     let welcome: Welcome;
-    const timedOut = Symbol("timeout");
     try {
-      const race = await Promise.race([
-        link.welcomed.promise,
-        sleep(Connection.WELCOME_TIMEOUT).then(() => timedOut),
-      ]);
-      if (race === timedOut) {
+      const welcomed = await this.welcome(link);
+      if (welcomed === null) {
         await this.hangUp(link.socket);
         throw new Unavailable(`${this.target.describe()} did not say welcome`);
       }
-      welcome = race as Welcome;
+      welcome = welcomed;
     } catch (error) {
       if (error instanceof IgniClientError) {
         await this.hangUp(link.socket);
@@ -310,21 +350,56 @@ export class Connection {
       if (typeof decoded !== "object" || decoded === null || Array.isArray(decoded)) {
         return;
       }
+      if ((decoded as WireMessage).type === QUEUED) {
+        this.queued(link, decoded as Record<string, unknown>);
+        return;
+      }
       this.route(parseEvent(decoded as WireMessage));
     });
     link.socket.onClose(() => {
       if (!this.lifecycle.lost(link)) {
         return;
       }
+      this.setQueueState(null);
       if (!link.welcomed.done) {
-        link.welcomed.reject(this.closeError(link.socket));
+        link.welcomed.reject(this.closeError(link));
       } else {
-        void this.closed(link.socket);
+        void this.closed(link);
       }
     });
   }
 
-  private closeError(socket: Socket): IgniClientError {
+  /** The gateway holds `link` for room: note where it stands, and give `welcome` more time. */
+  private queued(link: Link, frame: Record<string, unknown>): void {
+    link.heardAt = performance.now();
+    const state = parseQueueState(frame);
+    if (state === null) {
+      return;
+    }
+    link.queue = state;
+    if (this.lifecycle.link === link) {
+      this.setQueueState(state);
+    }
+  }
+
+  /** Keep `state`, telling each `onQueued` callback when it is a new one. */
+  private setQueueState(state: QueueState | null): void {
+    const changed = state !== null && !sameState(state, this.queueState);
+    this.queueState = state;
+    if (!changed) {
+      return;
+    }
+    for (const callback of [...this.queuedCallbacks]) {
+      try {
+        callback(state);
+      } catch {
+        // a caller's callback failing must not stop the socket
+      }
+    }
+  }
+
+  private closeError(link: Link): IgniClientError {
+    const socket = link.socket;
     const code = socket.closeCode;
     const reason = socket.closeReason || "";
     const where = this.target.describe();
@@ -340,6 +415,9 @@ export class Connection {
     if (code === NOT_A_PRODUCER) {
       return new NotAllowed(`${where} closed the connection: ${reason || "not allowed"}`);
     }
+    if (code === BUSY && reasonToken(reason) === QUEUE_TIMEOUT) {
+      return new QueueTimedOut(`${where} found no room for the VM in time (${reason})`, link.queue);
+    }
     if (code === BUSY) {
       return new Unavailable(`${where} is busy; retry (${reason || "busy"})`);
     }
@@ -354,6 +432,7 @@ export class Connection {
       this.router.deliver(event);
       return;
     }
+    this.setQueueState(null);
     const welcomed = this.lifecycle.pendingWelcome();
     if (welcomed !== null) {
       welcomed.resolve(event as unknown as Welcome);
@@ -367,29 +446,31 @@ export class Connection {
     void this.runResync();
   }
 
-  private async closed(socket: Socket): Promise<void> {
+  private async closed(link: Link): Promise<void> {
+    const socket = link.socket;
     const code = socket.closeCode;
     const where = this.target.describe();
+    const error = this.closeError(link);
     const final = code === NOT_A_PRODUCER && !this.tokenExpired(socket);
-    if (final || !this.target.reconnects) {
-      this.fail(this.closeError(socket));
+    if (final || error instanceof QueueTimedOut || !this.target.reconnects) {
+      this.fail(error);
       return;
     }
     // Calls in flight end; runs go on in igni, and are followed on once it is open again.
     this.router.suspend(
       new RunInterrupted(`the connection to ${where} dropped (${code}); it may have finished`),
     );
-    let attempt = 0;
-    for (const delay of this.backoff.delays()) {
-      attempt += 1;
-      await sleep(delay);
+    let waits: number | null = null;
+    for (let attempt = 0; attempt < this.backoff.attempts; attempt++) {
+      await sleep(this.backoff.delay(attempt, waits));
       try {
         await this.openOnce();
       } catch (error) {
-        if (error instanceof AuthError || error instanceof NotAllowed) {
+        if (error instanceof AuthError || error instanceof NotAllowed || error instanceof QueueTimedOut) {
           this.fail(error);
           return;
         }
+        waits = error instanceof Unavailable ? error.retryAfter : null;
         continue;
       }
       await this.runResync();

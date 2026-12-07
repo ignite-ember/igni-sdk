@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from igni_client.events import Requirement
     from igni_client.models import PIIFinding
+    from igni_client.queue import QueueState
 
 
 class IgniClientError(Exception):
@@ -28,7 +29,38 @@ class Unavailable(IgniClientError):
     Raised when the socket cannot open, when the gateway closes it as busy
     (`1013`) more often than the client retries, and when a call gets no
     answer in time.
+
+    When the gateway answered `503 busy`, `retry_after` is the seconds its
+    `Retry-After` asked for and `queue` where the wake stood in Fleet's
+    queue (`reason`, `position`, `eta_s`), when it had queued; otherwise
+    both are `None`.
     """
+
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        retry_after: float | None = None,
+        queue: QueueState | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+        self.queue = queue
+
+
+class QueueTimedOut(Unavailable):
+    """Fleet had no room for the VM for as long as the organisation lets a wake wait.
+
+    The gateway closes the socket `1013 queue_timeout` once the wait passes
+    the organisation's `max_wait_s`. It is not retried by itself: try again
+    later, or tell the person their organisation's cloud is full. `state` is
+    where the wake last stood (`igni_client.queue.QueueState`), or `None`
+    when the gateway said nothing before closing.
+    """
+
+    def __init__(self, message: str, *, state: QueueState | None = None) -> None:
+        super().__init__(message, queue=state)
+        self.state = state
 
 
 class RunFailed(IgniClientError):

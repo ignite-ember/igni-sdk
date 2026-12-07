@@ -194,6 +194,11 @@
         },
         {
           "level": 2,
+          "id": "when-the-servers-are-busy",
+          "title": "When the servers are busy"
+        },
+        {
+          "level": 2,
           "id": "your-program-s-trace-continued-by-igni",
           "title": "Your program's trace, continued by igni"
         },
@@ -244,7 +249,7 @@
       "package": "igni-client",
       "slug": "api-reference",
       "title": "API reference",
-      "description": "IgniClient(target, *, backoff=None) — a connection to one igni. Open it with async with (or await igni.connect() and await igni.close()).",
+      "description": "IgniClient(target, *, backoff=None, on_queued=None, queue=True) — a connection to one igni. Open it with async with (or await igni.connect() and await igni.close()).",
       "category": "guide",
       "order": 6,
       "file": "igni-client/api-reference.md",
@@ -2698,6 +2703,11 @@
         },
         {
           "level": 2,
+          "id": "queuetimedout",
+          "title": "QueueTimedOut"
+        },
+        {
+          "level": 2,
           "id": "runfailed",
           "title": "RunFailed"
         },
@@ -5108,6 +5118,21 @@
           "level": 2,
           "id": "vmkilledevent",
           "title": "VmKilledEvent"
+        },
+        {
+          "level": 2,
+          "id": "kill-reasons",
+          "title": "KILL_REASONS"
+        },
+        {
+          "level": 2,
+          "id": "next-starts",
+          "title": "NEXT_STARTS"
+        },
+        {
+          "level": 2,
+          "id": "oom-victims",
+          "title": "OOM_VICTIMS"
         }
       ]
     },
