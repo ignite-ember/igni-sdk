@@ -35,6 +35,7 @@ from igni_service.clock import Clock
 from igni_service.crypto import JwkSet
 from igni_service.errors import ConfigurationError, IgniUnavailable
 from igni_service.grants import ClientCredentialsGrant
+from igni_service.keep_awake import AppKeepAwake
 from igni_service.keystore import KeyStore
 from igni_service.server import IgniServer
 from igni_service.service_tokens import HeldToken
@@ -104,6 +105,8 @@ class IgniApp:
         """Its VM profile: `.request(wanted)`, `.status()`, `.effective()`."""
         self.vm_events = AppVmEvents(self)
         """Its VM's losses without a save, last 30 days: `.recent()`."""
+        self.keep_awake = AppKeepAwake(app_id, self)
+        """Its keep-awake windows: `.hold(seconds)`, `.status()`, `.release()`."""
         self.server = IgniServer(base_url=igni_server_url, timeout=timeout, http=http)
         """igni server as the app reaches it."""
         self.key = SigningKey(key_store, clock=self.clock)

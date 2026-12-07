@@ -24,7 +24,8 @@ assets, `hold`), `fake.notifications` (each call as sent, each person
 told), `fake.revocations` (`publish`), `fake.traffic` (every request,
 `fail` and `heal`), `fake.agents` and `fake.vm_profiles` (an org
 admin's decisions as `fake.vm_profiles.approve(org_id,
-VmProfileSubject.app(app_id))`). `fake.router` answers every request the
+VmProfileSubject.app(app_id))`), `fake.keep_awake` (the windows an app
+holds, and until when). `fake.router` answers every request the
 service sends, as igni's router does.
 """
 
@@ -55,11 +56,19 @@ from igni_service.testing_clients import FakeClientRegistry
 from igni_service.testing_directory import FakeDirectory, OrganisationDeletion
 from igni_service.testing_extensions import FakeExtensionStore
 from igni_service.testing_items import FakeAgents, SentEvent
+from igni_service.testing_keep_awake import FakeKeepAwake
 from igni_service.testing_notifications import Delivery, FakeNotifications, NotifyCall
 from igni_service.testing_oauth import FakeTokenEndpoint
 from igni_service.testing_revocations import FakeRevocations
 from igni_service.testing_router import FakeRouter, RouteGuard, RouteTable
-from igni_service.testing_routes import AgentRoutes, Route, RouteAuth, VmProfileRoutes
+from igni_service.testing_routes import (
+    AgentRoutes,
+    AppRoutes,
+    KeepAwakeRoutes,
+    Route,
+    RouteAuth,
+    VmProfileRoutes,
+)
 from igni_service.testing_seams import HeldKeyStore, ManualClock, no_sleep
 from igni_service.testing_sessions import PortalRefused, SignIns
 from igni_service.testing_settings import SettingsOverrides
@@ -153,6 +162,8 @@ class FakeIgni:
         """The agent channel: items, uploaded files, their states."""
         self.vm_profiles = FakeVmProfiles(clock=self.clock.wall)
         """VM profiles: requests, an org admin's decisions, what a VM gets."""
+        self.keep_awake = FakeKeepAwake(clock=self.clock.wall)
+        """The keep-awake windows apps hold, and until when."""
         self._routes = self._route_table()
 
     @property
@@ -188,6 +199,7 @@ class FakeIgni:
         self.revocations.reset()
         self.extensions.reset()
         self.agents.reset()
+        self.keep_awake.reset()
 
     # ── Setting the scene ───────────────────────────────────────────
 
@@ -300,6 +312,7 @@ class FakeIgni:
         """Every path igni serves a service, in the order they are matched."""
         agents = AgentRoutes(self.agents)
         vm = VmProfileRoutes(self.vm_profiles, self.clients, self.extensions)
+        apps = AppRoutes(vm, KeepAwakeRoutes(self.keep_awake))
         service, any_org = RouteAuth.SERVICE, RouteAuth.SERVICE_ANY_ORG
         routes = (
             Route(path=IgniPaths.DISCOVERY, handler=self.signer.discovery),
@@ -308,7 +321,7 @@ class FakeIgni:
             Route(path=f"{IgniPaths.CLIENTS}/", prefix=True, handler=self.extensions.route),
             Route(path=IgniPaths.TOKEN, handler=self.oauth.issue),
             Route(path=IgniPaths.REVOKE, handler=self.oauth.revoke),
-            Route(path=f"{IgniPaths.APPS}/", prefix=True, auth=RouteAuth.APP, handler=vm.app),
+            Route(path=f"{IgniPaths.APPS}/", prefix=True, auth=RouteAuth.APP, handler=apps.app),
             Route(path=IgniPaths.REVOCATIONS, auth=any_org, handler=self.revocations.page),
             Route(path=IgniPaths.SERVED, auth=any_org, handler=self.directory.served),
             Route(path=IgniPaths.NOTIFICATIONS, auth=service, handler=self.notifications.notify),

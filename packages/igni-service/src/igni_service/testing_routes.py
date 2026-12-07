@@ -3,7 +3,9 @@
 A `Route` names a path (exact, or a prefix), the method it takes (any,
 when `None`), the token it needs (`RouteAuth`) and the bound method that
 answers it. `AgentRoutes` and `VmProfileRoutes` adapt `FakeAgents` and
-`FakeVmProfiles`, which answer from plain arguments, to a `RoutedCall`.
+`FakeVmProfiles`, which answer from plain arguments, to a `RoutedCall`;
+`KeepAwakeRoutes` answers the keep-awake windows, and `AppRoutes` is the
+one that says which of an app's own paths a request names.
 """
 
 from __future__ import annotations
@@ -14,9 +16,11 @@ from enum import StrEnum
 import httpx
 from pydantic import BaseModel, ConfigDict
 
+from igni_service.keep_awake import KeepAwakeRequest
 from igni_service.testing_clients import FakeClientRegistry
 from igni_service.testing_extensions import FakeExtensionStore
 from igni_service.testing_items import FakeAgents
+from igni_service.testing_keep_awake import FakeKeepAwake, FakeWindow
 from igni_service.testing_vm_profiles import FakeVmProfiles
 from igni_service.testing_wire import DetailError, RoutedCall, SeenRequest
 from igni_service.urls import IgniPaths
@@ -76,6 +80,31 @@ class AppPath(BaseModel):
         return cls(app_id=parts[0], what=parts[1])
 
 
+class KeepAwakePath(BaseModel):
+    """`/v1/apps/{app_id}/keep-awake`, and the same for one of the app's spaces."""
+
+    model_config = ConfigDict(use_attribute_docstrings=True)
+
+    app_id: str
+    """The app whose window this is."""
+    external_id: str | None = None
+    """The end user's id, when the path names one of the app's spaces."""
+
+    @classmethod
+    def parse(cls, path: str) -> KeepAwakePath | None:
+        """The keep-awake path `path` names, or `None` when it names another.
+
+        Args:
+            path: The path a request was made to.
+        """
+        parts = path.removeprefix(f"{IgniPaths.APPS}/").split("/")
+        if len(parts) == 2 and parts[1] == "keep-awake":
+            return cls(app_id=parts[0])
+        if len(parts) == 4 and parts[1] == "spaces" and parts[3] == "keep-awake":
+            return cls(app_id=parts[0], external_id=parts[2])
+        return None
+
+
 class AgentRoutes:
     """The agent channel's routes (service-identity §15), for `FakeAgents`."""
 
@@ -98,6 +127,70 @@ class AgentRoutes:
 
     def status(self, call: RoutedCall) -> httpx.Response:
         return self.agents.status(call.seen.path.rsplit("/", 1)[1], call.holder.client_id)
+
+
+class KeepAwakeRoutes:
+    """The keep-awake windows: an app's own VM, and one of its spaces'."""
+
+    def __init__(self, keep_awake: FakeKeepAwake) -> None:
+        self._keep_awake = keep_awake
+
+    def window(self, call: RoutedCall, path: KeepAwakePath) -> httpx.Response:
+        """The window `path` names, as the app that asked for it."""
+        if path.app_id != call.holder.client_id:
+            return DetailError(
+                detail="Only the app itself holds its VM awake", status=403
+            ).to_response()
+        kind = "app" if path.external_id is None else "space"
+        producer_id = (
+            path.app_id if path.external_id is None else self._keep_awake.space_id(path.external_id)
+        )
+        if call.seen.method == "PUT":
+            return self._hold(call, kind, producer_id)
+        if call.seen.method == "GET":
+            return self._read(kind, producer_id)
+        if call.seen.method == "DELETE":
+            return self._release(kind, producer_id)
+        return DetailError.not_found().to_response()
+
+    def _hold(self, call: RoutedCall, kind: str, producer_id: str) -> httpx.Response:
+        wanted = call.seen.json_model(KeepAwakeRequest)
+        if isinstance(wanted, DetailError):
+            return wanted.to_response()
+        window = self._keep_awake.hold(kind, producer_id, wanted.seconds)
+        return httpx.Response(200, json=self._body(kind, producer_id, window))
+
+    def _read(self, kind: str, producer_id: str) -> httpx.Response:
+        window = self._keep_awake.until(kind, producer_id)
+        if window is None:
+            return DetailError.not_found().to_response()
+        return httpx.Response(200, json=self._body(kind, producer_id, window))
+
+    def _release(self, kind: str, producer_id: str) -> httpx.Response:
+        self._keep_awake.release(kind, producer_id)
+        return httpx.Response(204)
+
+    def _body(self, kind: str, producer_id: str, window: FakeWindow) -> dict[str, object]:
+        return {
+            "producer": {"kind": kind, "id": producer_id},
+            "keep_awake_until": window.until.isoformat().replace("+00:00", "Z"),
+            "seconds": window.seconds,
+        }
+
+
+class AppRoutes:
+    """`/v1/apps/{app_id}/...`: an app's own VM profile, and its keep-awake windows."""
+
+    def __init__(self, vm: VmProfileRoutes, keep_awake: KeepAwakeRoutes) -> None:
+        self._vm = vm
+        self._keep_awake = keep_awake
+
+    def app(self, call: RoutedCall) -> httpx.Response:
+        """The app's own paths, as the app itself."""
+        path = KeepAwakePath.parse(call.seen.path)
+        if path is not None:
+            return self._keep_awake.window(call, path)
+        return self._vm.app(call)
 
 
 class VmProfileRoutes:
@@ -152,4 +245,13 @@ class VmProfileRoutes:
         return self.vm_profiles.app_profile(call.holder.org_id, call.holder.client_id)
 
 
-__all__ = ["AgentRoutes", "AppPath", "Route", "RouteAuth", "VmProfileRoutes"]
+__all__ = [
+    "AgentRoutes",
+    "AppPath",
+    "AppRoutes",
+    "KeepAwakePath",
+    "KeepAwakeRoutes",
+    "Route",
+    "RouteAuth",
+    "VmProfileRoutes",
+]
