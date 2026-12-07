@@ -57,7 +57,14 @@ PYTHON_AREAS: Mapping[str, list[Area]] = {
         Area(
             "vm-profiles",
             "VM profiles and IgniApp",
-            ("igni_service.vm_profiles", "igni_service.vm_events", "igni_service.app"),
+            (
+                "igni_service.vm_profiles",
+                "igni_service.vm_events",
+                "igni_service.app",
+                "igni_service:KILL_REASONS",
+                "igni_service:OOM_VICTIMS",
+                "igni_service:NEXT_STARTS",
+            ),
         ),
         Area("key-storage", "Key storage", ("igni_service.keystore", "igni_service.sql_keystore")),
         Area("errors", "Errors", ("igni_service.errors",)),

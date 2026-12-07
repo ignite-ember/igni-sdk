@@ -89,3 +89,38 @@ async def test_an_answer_that_is_not_a_list_of_events_is_unavailable(
 
     with pytest.raises(IgniUnavailable, match="something else"):
         await app.vm_events.recent()
+
+
+@pytest.mark.parametrize(
+    ("field", "word"),
+    [("reason", "cgroup_kill"), ("oom", "host_balloon"), ("next_start", "rebuilt_image")],
+)
+async def test_a_word_a_newer_fleet_adds_is_kept_and_the_list_survives(
+    app: IgniApp, monkeypatch: pytest.MonkeyPatch, field: str, word: str
+) -> None:
+    newer = {**EVENT, "event_id": "vmk-2", field: word}
+    answer(
+        monkeypatch,
+        IgniPaths.VM_EVENTS,
+        lambda: httpx.Response(200, json={"events": [newer, EVENT]}),
+    )
+
+    events = await app.vm_events.recent()
+
+    assert [e.event_id for e in events] == ["vmk-2", "vmk-1"]
+    assert getattr(events[0], field) == word
+    assert getattr(events[1], field) == EVENT[field]
+
+
+def test_the_known_words_are_today_s() -> None:
+    from igni_service import KILL_REASONS, NEXT_STARTS, OOM_VICTIMS
+
+    assert KILL_REASONS == (
+        "oom",
+        "agent_restart",
+        "agent_stop",
+        "node_restart",
+        "firecracker_exit",
+    )
+    assert OOM_VICTIMS == ("node_agent", "vm", "vm_limit")
+    assert NEXT_STARTS == ("snapshot", "clean_boot")

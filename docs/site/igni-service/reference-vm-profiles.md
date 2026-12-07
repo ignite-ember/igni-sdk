@@ -2,7 +2,7 @@
 
 # VM profiles and IgniApp
 
-Read from the code: every public name below, its signature and its docstring. Import `igni_service` — defined in `igni_service.app`, `igni_service.vm_events`, `igni_service.vm_profiles`.
+Read from the code: every public name below, its signature and its docstring. Import `igni_service` — defined in `igni_service`, `igni_service.app`, `igni_service.vm_events`, `igni_service.vm_profiles`.
 
 | Name | What it is |
 |---|---|
@@ -14,6 +14,9 @@ Read from the code: every public name below, its signature and its docstring. Im
 | [`VmProfileRequest`](#vmprofilerequest) | What an app asks its VM to have. Every field is optional. |
 | [`VmProfileRequestRecord`](#vmprofilerequestrecord) | One request, and what became of it. |
 | [`VmKilledEvent`](#vmkilledevent) | One time the VM was stopped without being saved. |
+| [`KILL_REASONS`](#kill-reasons) | Why Fleet lost a VM, as known today: out of memory; its node agent stopped without saving it; the agent was stopped before it could save it; the server restarted; the VM's own process exited. |
+| [`NEXT_STARTS`](#next-starts) | How a VM starts next, as known today: where it left off (nothing lost), or a clean boot (the workspace's files kept, running processes lost). |
+| [`OOM_VICTIMS`](#oom-victims) | Out of memory only, as known today: the server ran out (`node_agent`, `vm`), or the VM hit its own limit (`vm_limit`). |
 
 ## AppVmProfile
 
@@ -333,11 +336,11 @@ VmKilledEvent(
     producer: VmProducer,
     incarnation: str | None = None,
     at: datetime,
-    reason: Literal['oom', 'agent_restart', 'agent_stop', 'node_restart', 'firecracker_exit'],
-    oom: Optional[Literal['node_agent', 'vm', 'vm_limit']] = None,
+    reason: str,
+    oom: str | None = None,
     exit_code: int | None = None,
     signal: int | None = None,
-    next_start: Literal['snapshot', 'clean_boot'],
+    next_start: str,
     processes_lost: bool,
     summary: str,
     recorded_at: datetime,
@@ -353,11 +356,35 @@ One time the VM was stopped without being saved.
 | `producer` | `VmProducer` | required | Whose VM it was. |
 | `incarnation` | `str \| None` | `None` | The producer's life the VM belonged to. |
 | `at` | `datetime` | required | When it was stopped. |
-| `reason` | `KillReason` | required | Why it was stopped. |
-| `oom` | `Literal['node_agent', 'vm', 'vm_limit'] \| None` | `None` | Out of memory only: `node_agent` or `vm` (the server ran out), or `vm_limit` (the VM's own limit). |
+| `reason` | `KillReason` | required | Why it was stopped: one of `KILL_REASONS`, or a newer word kept as sent. |
+| `oom` | `str \| None` | `None` | Out of memory only: `node_agent` or `vm` (the server ran out), `vm_limit` (the VM's own limit), or a newer word. |
 | `exit_code` | `int \| None` | `None` | The VM process's exit code, when it exited by itself. |
 | `signal` | `int \| None` | `None` | The signal that ended the VM process, when one did. |
-| `next_start` | `NextStart` | required | How it starts again. |
+| `next_start` | `NextStart` | required | How it starts again: one of `NEXT_STARTS`, or a newer word kept as sent. |
 | `processes_lost` | `bool` | required | Whether its running processes and memory were lost. |
 | `summary` | `str` | required | When and why it stopped, and what its next start keeps, in plain words. |
 | `recorded_at` | `datetime` | required | When igni server recorded it. |
+
+## KILL_REASONS
+
+```python
+KILL_REASONS: tuple = ('oom', 'agent_restart', 'agent_stop', 'node_restart', 'firecracker_exit')
+```
+
+Why Fleet lost a VM, as known today: out of memory; its node agent stopped without saving it; the agent was stopped before it could save it; the server restarted; the VM's own process exited.
+
+## NEXT_STARTS
+
+```python
+NEXT_STARTS: tuple = ('snapshot', 'clean_boot')
+```
+
+How a VM starts next, as known today: where it left off (nothing lost), or a clean boot (the workspace's files kept, running processes lost).
+
+## OOM_VICTIMS
+
+```python
+OOM_VICTIMS: tuple = ('node_agent', 'vm', 'vm_limit')
+```
+
+Out of memory only, as known today: the server ran out (`node_agent`, `vm`), or the VM hit its own limit (`vm_limit`).
