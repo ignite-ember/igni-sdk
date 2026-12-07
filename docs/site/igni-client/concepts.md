@@ -175,6 +175,32 @@ refuses, as `NotAllowed`, a name the VM keeps for itself (`PATH`, `HOME`,
 an `IGNI_` prefix and the like) and a value over 32 KiB. Deleting a space
 deletes its secrets.
 
+How the app's agents' **tool calls are approved**, in its VM and its
+spaces', is a policy an org admin sets on the app in igni server's portal:
+`ask` (a connected client approves each call that needs it), `rules` (the
+group's rules decide; nothing waits) or `sandbox` (every call runs — the VM
+is the app's own sandbox — while igni's safety check still stops a dangerous
+one and declines it when no client approves it within five minutes). The app
+reads it, and cannot change it:
+
+```python
+policy = await app.approvals.get()   # AppApprovals(approvals="sandbox")
+```
+
+```typescript
+import { App } from "@ignite-ember/igni-client";
+
+const app = new App("app-review-bot", { server: "https://igni.acme.internal", keyFile: "app-key.pem" });
+const policy = await app.approvals.get();   // { approvals: "sandbox" }
+```
+
+One workflow run may take a policy of its own, never looser than its VM's
+(igni refuses a looser one): `session.workflows.run("qa", approvals="sandbox")`
+(`session.workflows.run("qa", {}, "sandbox")` in TypeScript). Without it the
+run's agents decide in the session's mode. The policy needs igni-core with
+sandbox approvals and igni server 0.15 or later; an older igni ignores it and
+asks.
+
 ## Sessions, and igni as a whole
 
 A **session** is one of igni's conversations: its own history, model,

@@ -2502,6 +2502,14 @@ One of `'idle'`, `'waiting'`, `'running'`.
 
 **Part of** [`SessionState`](/docs/sdk/igni-client/models-reference#sessionstate).
 
+### ApprovalsMode
+
+How tool calls are approved without a client: ask, by the rules, or in the sandbox.
+
+One of `'ask'`, `'rules'`, `'sandbox'`.
+
+**Part of** [`WorkflowRunRequest`](/docs/sdk/igni-client/workflows#session-workflows-run).
+
 ### CommandAction
 
 What a command result asks the client to do.

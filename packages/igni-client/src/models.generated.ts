@@ -16,6 +16,9 @@ export type JsonValue =
 /** What igni, or one of its chats, is doing: running, waiting on a person, or nothing. */
 export type ActivityState = "idle" | "waiting" | "running";
 
+/** How tool calls are approved without a client: ask, by the rules, or in the sandbox. */
+export type ApprovalsMode = "ask" | "rules" | "sandbox";
+
 /**
  * What a command result asks the client to do.
  *
@@ -3930,6 +3933,8 @@ export interface WorkflowPhase {
 
 /** Arguments for starting a workflow. */
 export interface WorkflowRunRequest {
+  /** The run's own approvals policy for its agents' tool calls: `ask` (a client approves), `rules` (the rules decide, nothing waits) or `sandbox` (every call runs; the Bypass guard still stops a dangerous one). At most as permissive as the VM's approvals policy (`ask` without one); a looser one is refused. Omit to run in the session's mode. */
+  approvals?: ApprovalsMode | null;
   /** The workflow's own input, passed to it unchanged. Each workflow defines the keys it reads; omit for none. */
   args?: Record<string, JsonValue>;
   /** Name of the workflow to run. */

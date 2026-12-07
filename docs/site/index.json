@@ -2206,6 +2206,11 @@
         },
         {
           "level": 3,
+          "id": "approvalsmode",
+          "title": "ApprovalsMode"
+        },
+        {
+          "level": 3,
           "id": "commandaction",
           "title": "CommandAction"
         },

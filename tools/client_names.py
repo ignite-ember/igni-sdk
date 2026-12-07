@@ -421,6 +421,14 @@ SELF_MADE: dict[str, dict[str, str]] = {
     "window_model": {"token": "self._caller.new_id('change')"},
 }
 
+#: Arguments a method gained after it was released, in the order they came.
+#: TypeScript takes optional arguments by position and the contract lists a
+#: method's arguments by name, so one added later would take the place of an
+#: argument callers already pass: these go after the method's other ones.
+ADDED_LATER: dict[str, tuple[str, ...]] = {
+    "run_workflow": ("approvals",),
+}
+
 #: Messages a client sends that igni-client exposes as methods: the message
 #: igni answers with (or ``""`` for none), and the method.
 MESSAGE_METHODS: dict[str, tuple[str, str]] = {
@@ -593,6 +601,7 @@ __all__ = [
     "NOT_FOR_CLIENTS",
     "OWNER_DOCS",
     "OWN_SESSION_ARG",
+    "ADDED_LATER",
     "REFERENCE_PAGES",
     "SCOPE_EXCEPTIONS",
     "UNFOLLOWED",

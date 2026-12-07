@@ -20,6 +20,7 @@ from igni_client.models import (
     AgentInfo,
     AgentNameArgs,
     AgentRunArgs,
+    ApprovalsMode,
     ApproverTokenMinted,
     ApproverTokensRevoked,
     AttachSessionParams,
@@ -3377,7 +3378,11 @@ class SessionWorkflows:
         return await self._caller.rpc("list_workflows", WorkflowListRequest, {}, _LIST_WORKFLOWS)
 
     def run(
-        self, name: str, *, args: dict[str, JsonValue] | None = None
+        self,
+        name: str,
+        *,
+        approvals: ApprovalsMode | None = None,
+        args: dict[str, JsonValue] | None = None,
     ) -> Call[WorkflowRunResponse, RunWorkflowEvent]:
         """Start a workflow in this session and return its run id at once.
 
@@ -3394,7 +3399,7 @@ class SessionWorkflows:
         return self._caller.follow(
             "run_workflow",
             WorkflowRunRequest,
-            {"args": ({} if args is None else args), "name": name},
+            {"approvals": approvals, "args": ({} if args is None else args), "name": name},
             _RUN_WORKFLOW,
         )
 

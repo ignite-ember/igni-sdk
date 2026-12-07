@@ -102,6 +102,7 @@ says whether it has an approver token; `IGNI_APPROVER_TOKEN` gives it one.
 | `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()` (a `JwkSet` of `Jwk` or `EcJwk`), `app.algorithm`, `await app.aclose()` |
 | `await app.spaces.declare(external_id)` | a `Space`, one end user of the app; also `get`, `list`, `delete` |
 | `app.spaces.secrets(external_id)` | the space's `SpaceSecrets`: `set(name, value)`, `list()` (each a `SecretName`: `name`, `updated_at`; never a value), `delete(name)` |
+| `app.approvals` | `ApprovalPolicies`: `get()`, an `AppApprovals` (`approvals`: `ask`, `rules` or `sandbox`) |
 
 Each is a `TokenSource`: `await source.token()` is a fresh bearer token.
 
