@@ -94,6 +94,7 @@ from igni_client.replies import Reply
 from igni_client.sessions import Session, Sessions
 from igni_client.sign_in import SignedIn
 from igni_client.targets import Fleet, Local, Target
+from igni_client.workflows import Workflows
 
 __all__ = [
     # Connecting
@@ -127,6 +128,7 @@ __all__ = [
     # Sessions and runs
     "Session",
     "Sessions",
+    "Workflows",
     "SessionListEntry",
     "ChatTurn",
     "Call",

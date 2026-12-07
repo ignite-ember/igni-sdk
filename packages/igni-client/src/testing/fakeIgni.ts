@@ -19,6 +19,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, type WebSocket } from "ws";
 import { METHODS } from "../api.generated.js";
+import { FakeWorkflows } from "./fakeWorkflows.js";
 
 /** An app's registered public key: RSA (`n`, `e`; `kty` may be left out) or EC P-256. */
 interface Jwk {
@@ -147,6 +148,8 @@ export class FakeIgni {
   /** The app's approvals policy, as its org admin set it. */
   appApprovals: { approvals: "ask" | "rules" | "sandbox" } = { approvals: "sandbox" };
   readonly sockets = new Set<WebSocket>();
+  /** Workflow runs, as igni keeps and pushes them. */
+  readonly workflows = new FakeWorkflows((ev) => this.broadcast(ev));
   /** How many connections were accepted. */
   connections = 0;
   /** Every fresh token taken on an open connection, in order. */
@@ -428,6 +431,8 @@ export class FakeIgni {
     let result: unknown = canned;
     if (typeof canned === "function") {
       result = await (canned as (a: Record<string, unknown>) => unknown | Promise<unknown>)(args);
+    } else if (this.workflows.plays(method) && !(method in this.answers)) {
+      result = this.workflows.answer(method, args, String(msg.session_id ?? ""));
     }
     const asMessage = METHODS[method]?.reply === "message";
     if (isErrorAnswer(result)) {
@@ -766,6 +771,12 @@ export class FakeIgni {
 }
 
 /** An answer shaped `{ error, code? }` makes the fake reply with an rpc error. */
+/** An answer that is igni's refusal: `{ error, code? }` and nothing else (a result may carry an `error` field). */
 function isErrorAnswer(value: unknown): value is { error: string; code?: string } {
-  return Boolean(value) && typeof value === "object" && typeof (value as { error?: unknown }).error === "string";
+  return (
+    Boolean(value) &&
+    typeof value === "object" &&
+    typeof (value as { error?: unknown }).error === "string" &&
+    Object.keys(value as object).every((key) => key === "error" || key === "code")
+  );
 }

@@ -53,6 +53,7 @@ export type { EcJwk, Jwk, JwkSet, RsaJwk } from "./auth/keys.js";
 
 // Sessions and runs
 export { Session, Sessions } from "./sessions.js";
+export { ENDED_STATES, LAST_EVENTS, Workflows } from "./workflows.js";
 export { Call, Caller } from "./calls.js";
 export { ApprovalRequested, ApprovalWithdrawn, Approver, Decision } from "./approvals.js";
 export type { Policy, Answer, Choice, Scope } from "./approvals.js";

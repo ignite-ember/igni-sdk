@@ -174,6 +174,11 @@
         },
         {
           "level": 2,
+          "id": "a-workflow-run-from-any-point",
+          "title": "A workflow run, from any point"
+        },
+        {
+          "level": 2,
           "id": "watching-an-igni",
           "title": "Watching an igni"
         },
@@ -887,6 +892,16 @@
         },
         {
           "level": 2,
+          "id": "session-workflows-events",
+          "title": "session.workflows.events()"
+        },
+        {
+          "level": 2,
+          "id": "session-workflows-get",
+          "title": "session.workflows.get()"
+        },
+        {
+          "level": 2,
           "id": "session-workflows-list",
           "title": "session.workflows.list()"
         },
@@ -894,6 +909,11 @@
           "level": 2,
           "id": "session-workflows-run",
           "title": "session.workflows.run()"
+        },
+        {
+          "level": 2,
+          "id": "session-workflows-runs",
+          "title": "session.workflows.runs()"
         }
       ]
     },
@@ -1596,8 +1616,23 @@
         },
         {
           "level": 3,
+          "id": "workflowagentcall",
+          "title": "WorkflowAgentCall"
+        },
+        {
+          "level": 3,
           "id": "workflowcancelresponse",
           "title": "WorkflowCancelResponse"
+        },
+        {
+          "level": 3,
+          "id": "workfloweventrecord",
+          "title": "WorkflowEventRecord"
+        },
+        {
+          "level": 3,
+          "id": "workfloweventspage",
+          "title": "WorkflowEventsPage"
         },
         {
           "level": 3,
@@ -1606,13 +1641,33 @@
         },
         {
           "level": 3,
+          "id": "workflowlogline",
+          "title": "WorkflowLogLine"
+        },
+        {
+          "level": 3,
           "id": "workflowphase",
           "title": "WorkflowPhase"
         },
         {
           "level": 3,
+          "id": "workflowphaseprogress",
+          "title": "WorkflowPhaseProgress"
+        },
+        {
+          "level": 3,
+          "id": "workflowrundetail",
+          "title": "WorkflowRunDetail"
+        },
+        {
+          "level": 3,
           "id": "workflowrunresponse",
           "title": "WorkflowRunResponse"
+        },
+        {
+          "level": 3,
+          "id": "workflowrunsummary",
+          "title": "WorkflowRunSummary"
         },
         {
           "level": 2,
@@ -2148,11 +2203,6 @@
           "level": 3,
           "id": "windowchange",
           "title": "WindowChange"
-        },
-        {
-          "level": 3,
-          "id": "workfloweventrecord",
-          "title": "WorkflowEventRecord"
         },
         {
           "level": 2,

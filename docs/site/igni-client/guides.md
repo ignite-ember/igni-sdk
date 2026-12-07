@@ -396,6 +396,79 @@ These calls are followed, each by what igni's events carry:
 | `session.workspace.set_trust(...)` | `workspace_trust_required` of that path | the answer |
 | `igni.window.model(...)` | `window_model_changed` carrying this call's token | the answer |
 
+## A workflow run, from any point
+
+A workflow's events are pushed to every client attached as they happen, so a
+client that opens the session while a run is going hears only what comes
+after. `session.workflows.get(id)` reads the run as far as it has gone —
+its `state`, `current_phase`, every phase, every `agent()` call (label, agent,
+state, timings), the `log()` lines, its `result` or `error` — and
+`session.workflows.runs()` lists the session's runs, newest first (igni keeps
+a session's last 50, and a run's first 2000 log lines). Every event
+carries `run_seq`, its place in the run from 1 with no gaps;
+`session.workflows.events(id, since=n)` reads what igni kept after `n`.
+
+`session.workflows.follow(id, since=0)` puts these together: what igni kept
+after `since`, then the run's pushes as they arrive, each event once and in
+order, until the run's `workflow_completed` or `workflow_failed` (or, for a
+run igni stopped before it ended, until what was kept is read). When the
+socket drops and opens again, or a push skips a number, it reads back what was
+missed. Pass a report's `last_seq` as `since` to go on from where `get()`
+stopped. It needs an igni-core that numbers the events (1.0.22 or later).
+
+```python
+import asyncio
+
+from igni_client import IgniClient
+from igni_client.testing import FakeIgni
+
+async with FakeIgni() as fake, IgniClient(fake.local()) as igni:
+    run_id = fake.workflows.start("nightly", session_id="s-7")
+    await fake.workflows.emit(run_id, "phase_started", {"phase_id": "p1", "title": "Prepare"})
+    await fake.workflows.emit(run_id, "agent_started", {"id": "a1", "label": "triage"})
+
+    session = await igni.sessions.open("s-7")            # attached half an hour in
+    run = await session.workflows.get(run_id)
+    print(run.state, run.current_phase, [c.label for c in run.agent_calls])
+
+    async def later():
+        await asyncio.sleep(0.05)
+        await fake.workflows.finish(run_id, {"flaky": 3})
+
+    asyncio.ensure_future(later())
+    async for record in session.workflows.follow(run_id, since=run.last_seq):
+        print(record.run_seq, record.type)                # 3 workflow_completed
+```
+
+```typescript
+import { IgniClient, Local } from "@ignite-ember/igni-client";
+import { FakeIgni } from "@ignite-ember/igni-client/testing";
+
+const fake = new FakeIgni();
+await fake.start();
+const igni = await new IgniClient(new Local({ url: fake.wsUrl })).connect();
+const runId = fake.workflows.start("nightly", { sessionId: "s-7" });
+fake.workflows.emit(runId, "phase_started", { phase_id: "p1", title: "Prepare" });
+fake.workflows.emit(runId, "agent_started", { id: "a1", label: "triage" });
+
+const session = await igni.sessions.open("s-7"); // attached half an hour in
+const run = await session.workflows.get(runId);
+console.log(run.state, run.current_phase, run.agent_calls.map((c) => c.label));
+
+setTimeout(() => fake.workflows.finish(runId, { flaky: 3 }), 50);
+for await (const record of session.workflows.follow(runId, { since: run.last_seq })) {
+  console.log(record.run_seq, record.type); // 3 workflow_completed
+}
+await igni.close();
+await fake.close();
+```
+
+`FakeIgni.workflows` plays the runs as igni keeps them: `start()`, `emit()`,
+`finish()`, `fail()` and `interrupt()`, each event numbered, kept and pushed
+(`emit(..., push=False)` keeps one whose push never arrives), and it answers
+`get_workflow_run`, `list_workflow_runs` and `list_workflow_events` unless a
+test sets its own answer.
+
 ## Watching an igni
 
 `igni.events()` yields every message igni sends from now on, from every

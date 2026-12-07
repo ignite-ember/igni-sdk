@@ -172,6 +172,11 @@ class FakeMethods:
         return self.reply(call, list(self.history.get(session_id, [])))
 
     @staticmethod
+    def not_found(call: RpcRequest, error: str) -> RpcResponse:
+        """igni's answer to `call` when what it names is not there: the error, code `not_found`."""
+        return RpcResponse(id=call.id, session_id=call.session_id, error=error, code="not_found")
+
+    @staticmethod
     def _reply(call: RpcRequest, result: Any = None, error: str | None = None) -> RpcResponse:
         return RpcResponse(id=call.id, session_id=call.session_id, result=result, error=error)
 

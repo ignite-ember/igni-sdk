@@ -188,10 +188,16 @@ from igni_client.models import (
     WorkflowCancelRequest,
     WorkflowCancelResponse,
     WorkflowEventPush,
+    WorkflowEventsPage,
+    WorkflowEventsRequest,
     WorkflowListItem,
     WorkflowListRequest,
+    WorkflowRunDetail,
+    WorkflowRunGetRequest,
+    WorkflowRunListRequest,
     WorkflowRunRequest,
     WorkflowRunResponse,
+    WorkflowRunSummary,
     WorkspaceTrustRequiredPush,
     WorkspaceTrustStatus,
 )
@@ -259,6 +265,7 @@ _GET_SKILL_NAMES: TypeAdapter[list[str]] = TypeAdapter(list[str])
 _GET_SLASH_COMMANDS: TypeAdapter[list[SlashCommand]] = TypeAdapter(list[SlashCommand])
 _GET_STATUS: TypeAdapter[StatusUpdate] = TypeAdapter(StatusUpdate)
 _GET_TODOS: TypeAdapter[list[TodoItem]] = TypeAdapter(list[TodoItem])
+_GET_WORKFLOW_RUN: TypeAdapter[WorkflowRunDetail] = TypeAdapter(WorkflowRunDetail)
 _GET_WORKSPACE_TRUST: TypeAdapter[WorkspaceTrustStatus] = TypeAdapter(WorkspaceTrustStatus)
 _INSTALL_PLUGIN: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
 _LIST_BACKGROUND_PROCESSES: TypeAdapter[list[ProcessRow]] = TypeAdapter(list[ProcessRow])
@@ -267,6 +274,8 @@ _LIST_EXTENSIONS: TypeAdapter[ExtensionListResult] = TypeAdapter(ExtensionListRe
 _LIST_MCP_APPROVALS: TypeAdapter[list[McpApproval]] = TypeAdapter(list[McpApproval])
 _LIST_SESSION_STATES: TypeAdapter[SessionStates] = TypeAdapter(SessionStates)
 _LIST_SESSIONS: TypeAdapter[SessionListResult] = TypeAdapter(SessionListResult)
+_LIST_WORKFLOW_EVENTS: TypeAdapter[WorkflowEventsPage] = TypeAdapter(WorkflowEventsPage)
+_LIST_WORKFLOW_RUNS: TypeAdapter[list[WorkflowRunSummary]] = TypeAdapter(list[WorkflowRunSummary])
 _LIST_WORKFLOWS: TypeAdapter[list[WorkflowListItem]] = TypeAdapter(list[WorkflowListItem])
 _LOGIN: TypeAdapter[LoginStarted] = TypeAdapter(LoginStarted)
 _LOOP_PAUSE: TypeAdapter[bool] = TypeAdapter(bool)
@@ -1157,6 +1166,19 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "get_workflow_run": MethodSpec(
+        wire="get_workflow_run",
+        python="session.workflows.get",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
     "get_workspace_trust": MethodSpec(
         wire="get_workspace_trust",
         python="session.workspace.trust",
@@ -1258,6 +1280,32 @@ METHODS: dict[str, MethodSpec] = {
         may_stream=(),
         duration="io",
         timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
+    "list_workflow_events": MethodSpec(
+        wire="list_workflow_events",
+        python="session.workflows.events",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
+    "list_workflow_runs": MethodSpec(
+        wire="list_workflow_runs",
+        python="session.workflows.runs",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
         correlate=None,
         followed=False,
     ),
@@ -3366,6 +3414,48 @@ class SessionWorkflows:
             _CANCEL_WORKFLOW,
         )
 
+    async def events(self, workflow_run_id: str, *, since: int = 0) -> WorkflowEventsPage:
+        """Read a workflow run's events after a point, oldest first.
+
+        `workflow_run_id` is the run; `since` the `run_seq` of the
+        last event already seen (0, the default, for all of them). At
+        most 1000 events come back at once. Each event is the
+        `workflow_event` push's payload as it was sent. Returns the `events`, the run's `state` and
+        `last_seq`, and `more` when events past the last one returned
+        are left. To follow a run without a gap or a repeat, listen to the
+        pushes first, read from `since`, then take only the pushes with a
+        `run_seq` past the last one read; after a reconnect, read again
+        from the last one seen. Fails when the session has no run by that
+        id.
+        """
+        return await self._caller.rpc(
+            "list_workflow_events",
+            WorkflowEventsRequest,
+            {"since": since, "workflow_run_id": workflow_run_id},
+            _LIST_WORKFLOW_EVENTS,
+        )
+
+    async def get(self, workflow_run_id: str) -> WorkflowRunDetail:
+        """Read one workflow run of this session, as far as it has gone.
+
+        `workflow_run_id` is the run (from `run_workflow` or
+        `list_workflow_runs`). Returns its `name`, the `args` it was
+        started with, its `state`, the phase it is in, every phase it
+        entered, every `agent()` call with its label, agent, state and
+        timings, the lines it logged, and its `result` or `error` once
+        it ended. `last_seq` is the `run_seq` of the latest event the
+        report includes: the `workflow_event` pushes after it carry a
+        higher one, so a client that attaches late reads this, then folds
+        in only the pushes past `last_seq`. Fails when the session has no
+        run by that id.
+        """
+        return await self._caller.rpc(
+            "get_workflow_run",
+            WorkflowRunGetRequest,
+            {"workflow_run_id": workflow_run_id},
+            _GET_WORKFLOW_RUN,
+        )
+
     async def list(self) -> builtins.list[WorkflowListItem]:
         """List the workflows this session's project can run.
 
@@ -3401,6 +3491,20 @@ class SessionWorkflows:
             WorkflowRunRequest,
             {"approvals": approvals, "args": ({} if args is None else args), "name": name},
             _RUN_WORKFLOW,
+        )
+
+    async def runs(self) -> builtins.list[WorkflowRunSummary]:
+        """List this session's workflow runs, newest first.
+
+        Takes no arguments. Each run has its `workflow_run_id`, `name`,
+        `state`, when it started and ended, the phase it is in and the
+        `run_seq` of its latest event. A session keeps its last 50 runs:
+        starting another drops the oldest's events. A run keeps every event
+        but its `log` lines past the first 2000, which are pushed live and
+        not kept.
+        """
+        return await self._caller.rpc(
+            "list_workflow_runs", WorkflowRunListRequest, {}, _LIST_WORKFLOW_RUNS
         )
 
 

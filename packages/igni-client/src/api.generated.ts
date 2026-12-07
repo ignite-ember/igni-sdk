@@ -142,8 +142,11 @@ import type {
   WindowModelResult,
   WorkflowCancelResponse,
   WorkflowEventPush,
+  WorkflowEventsPage,
   WorkflowListItem,
+  WorkflowRunDetail,
   WorkflowRunResponse,
+  WorkflowRunSummary,
   WorkflowTurn,
   WorkspaceTrustRequiredPush,
   WorkspaceTrustStatus,
@@ -230,6 +233,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "get_slash_commands": { wire: "get_slash_commands", python: "session.slash_commands", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_status": { wire: "get_status", python: "session.status", scope: "session", access: "client", reply: "message", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_todos": { wire: "get_todos", python: "session.todos", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "get_workflow_run": { wire: "get_workflow_run", python: "session.workflows.get", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_workspace_trust": { wire: "get_workspace_trust", python: "session.workspace.trust", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "install_plugin": { wire: "install_plugin", python: "session.plugins.install", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: null, followed: false },
   "list_background_processes": { wire: "list_background_processes", python: "igni.processes.list", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -238,6 +242,8 @@ export const METHODS: Record<string, MethodSpec> = {
   "list_mcp_approvals": { wire: "list_mcp_approvals", python: "session.mcp.list_approvals", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "list_session_states": { wire: "list_session_states", python: "igni.sessions.states", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "list_sessions": { wire: "list_sessions", python: "session.list_sessions", scope: "session", access: "client", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "list_workflow_events": { wire: "list_workflow_events", python: "session.workflows.events", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "list_workflow_runs": { wire: "list_workflow_runs", python: "session.workflows.runs", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "list_workflows": { wire: "list_workflows", python: "session.workflows.list", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "login": { wire: "login", python: "igni.auth.login", scope: "igni", access: "window", reply: "rpc_response", streams: ["push_notification:login_result", "push_notification:login_status", "push_notification:notifications_changed"], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: { by: "payload.flow_id", source: "result.flow_id" }, followed: true },
   "loop_pause": { wire: "loop_pause", python: "session.loop.pause", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -1624,6 +1630,42 @@ export class SessionWorkflows {
   }
 
   /**
+   * Read a workflow run's events after a point, oldest first.
+   *
+   * `workflow_run_id` is the run; `since` the `run_seq` of the
+   * last event already seen (0, the default, for all of them). At
+   * most 1000 events come back at once. Each event is the
+   * `workflow_event` push's payload as it was sent. Returns the `events`, the run's `state` and
+   * `last_seq`, and `more` when events past the last one returned
+   * are left. To follow a run without a gap or a repeat, listen to the
+   * pushes first, read from `since`, then take only the pushes with a
+   * `run_seq` past the last one read; after a reconnect, read again
+   * from the last one seen. Fails when the session has no run by that
+   * id.
+   */
+  events(workflow_run_id: string, since?: number): Promise<WorkflowEventsPage> {
+    return this.caller.rpc<WorkflowEventsPage>("list_workflow_events", { since: since, workflow_run_id: workflow_run_id });
+  }
+
+  /**
+   * Read one workflow run of this session, as far as it has gone.
+   *
+   * `workflow_run_id` is the run (from `run_workflow` or
+   * `list_workflow_runs`). Returns its `name`, the `args` it was
+   * started with, its `state`, the phase it is in, every phase it
+   * entered, every `agent()` call with its label, agent, state and
+   * timings, the lines it logged, and its `result` or `error` once
+   * it ended. `last_seq` is the `run_seq` of the latest event the
+   * report includes: the `workflow_event` pushes after it carry a
+   * higher one, so a client that attaches late reads this, then folds
+   * in only the pushes past `last_seq`. Fails when the session has no
+   * run by that id.
+   */
+  get(workflow_run_id: string): Promise<WorkflowRunDetail> {
+    return this.caller.rpc<WorkflowRunDetail>("get_workflow_run", { workflow_run_id: workflow_run_id });
+  }
+
+  /**
    * List the workflows this session's project can run.
    *
    * Takes no arguments (any it is sent are ignored). Returns each workflow in
@@ -1651,6 +1693,20 @@ export class SessionWorkflows {
    */
   run(name: string, args?: Record<string, JsonValue>, approvals?: ApprovalsMode | null): Call<WorkflowRunResponse, RunWorkflowEvent> {
     return this.caller.follow<WorkflowRunResponse, RunWorkflowEvent>("run_workflow", { approvals: approvals, args: args, name: name });
+  }
+
+  /**
+   * List this session's workflow runs, newest first.
+   *
+   * Takes no arguments. Each run has its `workflow_run_id`, `name`,
+   * `state`, when it started and ended, the phase it is in and the
+   * `run_seq` of its latest event. A session keeps its last 50 runs:
+   * starting another drops the oldest's events. A run keeps every event
+   * but its `log` lines past the first 2000, which are pushed live and
+   * not kept.
+   */
+  runs(): Promise<WorkflowRunSummary[]> {
+    return this.caller.rpc<WorkflowRunSummary[]>("list_workflow_runs", {});
   }
 }
 

@@ -22,10 +22,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # igni-core's main, or, for a pull request whose branch also exists in
+      # igni-core, that branch: a contract change spans both repositories, and
+      # neither side need merge red (igni-core's CI does the same the other way).
+      - name: Matching igni-core branch
+        id: core
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          ref=main
+          if [ -n "$HEAD_REF" ] && git ls-remote --exit-code --heads \
+              "https://github.com/ignite-ember/igni-core" "$HEAD_REF" >/dev/null; then
+            ref="$HEAD_REF"
+          fi
+          echo "igni-core: $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
       - name: igni-core
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ignite-ember/igni-core
+          ref: ${{ steps.core.outputs.ref }}
           path: .siblings/igni-core
           persist-credentials: false
 

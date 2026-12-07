@@ -3869,6 +3869,34 @@ export interface WindowModelState {
   workspace?: Workspace;
 }
 
+/** One `agent()` call a run made. */
+export interface WorkflowAgentCall {
+  /** The agent the call ran as; null for igni's main team. */
+  agent?: string | null;
+  /** How long it took, in milliseconds; null while running. */
+  duration_ms?: number | null;
+  /** When it ended, in Unix epoch milliseconds; null while running. */
+  ended_at?: number | null;
+  /** Why a failed or timed-out call failed. */
+  error?: string;
+  /** The call's id within the run. */
+  id: string;
+  /** The workflow's own name for the call (`agent` when unnamed). */
+  label: string;
+  /** The phase the call was made in; null outside any phase. */
+  phase_id?: string | null;
+  /** The call's prompt cut at 240 characters; empty when not text. */
+  prompt_preview?: string;
+  /** A completed call's answer as text (JSON for a non-string answer), cut at 240 characters; empty otherwise. */
+  result?: string;
+  /** Whether `result` was cut short. */
+  result_truncated?: boolean;
+  /** When it started, in Unix epoch milliseconds. */
+  started_at: number;
+  /** Where the call stands. */
+  state: "running" | "completed" | "failed" | "timeout";
+}
+
 /** Arguments for cancelling a running workflow. */
 export interface WorkflowCancelRequest {
   /** Id of the workflow run to cancel. */
@@ -3892,6 +3920,8 @@ export interface WorkflowEventRecord {
   name: string;
   /** Event details; keys depend on `type`. `agent_started` carries `prompt_preview`, the call's prompt cut at 240 characters. `agent_completed` carries `status` (`completed`, `failed` or `timeout`) and `duration_ms`; a completed call adds `result` (its answer as text, JSON for a non-string answer, cut at 240 characters), `result_length` (the whole text's length) and `result_truncated`; a failed or timed-out call adds `error`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`. */
   payload: Record<string, JsonValue>;
+  /** Position of the event in its run as igni recorded it: `1` for the first, one more for each event after, with no gaps and no repeats, the final event igni adds itself included. Pass the last one seen as `since` to `list_workflow_events` to read what came after it. `0` only in a record kept by an igni from before it numbered them; a read numbers those in order. */
+  run_seq?: number;
   /** Order of the event within its run, from `0`. `-1` for the final event igni adds itself when the workflow process exits without reporting an end. */
   seq: number;
   /** When the event happened, in Unix epoch milliseconds. */
@@ -3899,6 +3929,28 @@ export interface WorkflowEventRecord {
   /** Event kind, e.g. `workflow_meta`, `phase_*`, `agent_*`, `parallel_*`, `pipeline_*`, `log`, and the final `workflow_completed` or `workflow_failed`. */
   type: string;
   /** Id of the workflow run the event belongs to. */
+  workflow_run_id: string;
+}
+
+/** A run's events after a point, oldest first. */
+export interface WorkflowEventsPage {
+  /** The events after `since`, oldest first, as the `workflow_event` push carried them. */
+  events: WorkflowEventRecord[];
+  /** `run_seq` of the run's latest event. */
+  last_seq: number;
+  /** Whether events after the last one returned are left: read again from it. */
+  more: boolean;
+  /** Where the run stands now. */
+  state: "running" | "cancelling" | "completed" | "failed" | "cancelled" | "interrupted";
+  /** Id of the run. */
+  workflow_run_id: string;
+}
+
+/** Arguments for reading a workflow run's events after a point. */
+export interface WorkflowEventsRequest {
+  /** The `run_seq` of the last event already seen: only later events are returned. `0` (the default) reads from the first. */
+  since?: number;
+  /** Id of the workflow run. */
   workflow_run_id: string;
 }
 
@@ -3923,12 +3975,80 @@ export interface WorkflowListItem {
 export interface WorkflowListRequest {
 }
 
+/** One line a run wrote with `log()` (or `console.log`). */
+export interface WorkflowLogLine {
+  /** The phase it was written in; null outside any phase. */
+  phase_id?: string | null;
+  /** The line. */
+  text: string;
+  /** When it was written, in Unix epoch milliseconds. */
+  ts: number;
+}
+
 /** One step of a workflow, as the workflow describes itself. */
 export interface WorkflowPhase {
   /** Longer explanation of what the phase does; may be empty. */
   detail?: string;
   /** Short name of the phase. */
   title: string;
+}
+
+/** One phase a run has entered. */
+export interface WorkflowPhaseProgress {
+  /** How long it took, in milliseconds; null while running. */
+  duration_ms?: number | null;
+  /** When it ended, in Unix epoch milliseconds; null while running. */
+  ended_at?: number | null;
+  /** The phase's id within the run. */
+  phase_id: string;
+  /** When it started, in Unix epoch milliseconds. */
+  started_at: number;
+  /** Where the phase stands. */
+  state: "running" | "completed" | "failed" | "cancelled";
+  /** The phase's title, as the workflow named it. */
+  title: string;
+}
+
+/** One workflow run of the session, as far as it has gone. */
+export interface WorkflowRunDetail {
+  /** Its `agent()` calls, in the order they started. */
+  agent_calls: WorkflowAgentCall[];
+  /** The input the run was started with. */
+  args: Record<string, JsonValue>;
+  /** Title of the phase it is in; null outside any phase or once ended. */
+  current_phase?: string | null;
+  /** How long it ran, in milliseconds; null until it ended. */
+  duration_ms?: number | null;
+  /** When it ended, in Unix epoch milliseconds; null while it runs or when it was interrupted. */
+  ended_at?: number | null;
+  /** Why a failed run failed; empty otherwise. */
+  error?: string;
+  /** `run_seq` of the run's latest event: follow from here for what comes next. */
+  last_seq: number;
+  /** The lines it logged, in order. */
+  logs: WorkflowLogLine[];
+  /** Name of the workflow. */
+  name: string;
+  /** The phases it entered, in order. */
+  phases: WorkflowPhaseProgress[];
+  /** What a completed run returned; null otherwise. */
+  result?: JsonValue;
+  /** When it started, in Unix epoch milliseconds. */
+  started_at: number;
+  /** Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. */
+  state: "running" | "cancelling" | "completed" | "failed" | "cancelled" | "interrupted";
+  /** Id of the run. */
+  workflow_run_id: string;
+}
+
+/** Arguments for reading one workflow run. */
+export interface WorkflowRunGetRequest {
+  /** Id of the workflow run to read. */
+  workflow_run_id: string;
+}
+
+/** `LIST_WORKFLOW_RUNS` params: none (`session_id` and the like are ignored). */
+export interface WorkflowRunListRequest {
 }
 
 /** Arguments for starting a workflow. */
@@ -3951,6 +4071,24 @@ export interface WorkflowRunResponse {
   /** Name of the workflow that was started. */
   name: string;
   /** Id of the new run; use it to match events and to cancel the run. */
+  workflow_run_id: string;
+}
+
+/** One workflow run of the session, in brief. */
+export interface WorkflowRunSummary {
+  /** Title of the phase it is in; null outside any phase or once ended. */
+  current_phase?: string | null;
+  /** When it ended, in Unix epoch milliseconds; null while it runs or when it was interrupted. */
+  ended_at?: number | null;
+  /** `run_seq` of the run's latest event: follow from here for what comes next. */
+  last_seq: number;
+  /** Name of the workflow. */
+  name: string;
+  /** When it started, in Unix epoch milliseconds. */
+  started_at: number;
+  /** Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. */
+  state: "running" | "cancelling" | "completed" | "failed" | "cancelled" | "interrupted";
+  /** Id of the run. */
   workflow_run_id: string;
 }
 

@@ -15,6 +15,7 @@
 
 export { FakeIgni } from "./fakeIgni.js";
 export type { FakeOptions, RunScript } from "./fakeIgni.js";
+export { FakeWorkflowRun, FakeWorkflows } from "./fakeWorkflows.js";
 
 /** A sample message of a given wire `type`, with its envelope filled in. */
 export function sample(type: string, fields: Record<string, unknown> = {}): Record<string, unknown> {

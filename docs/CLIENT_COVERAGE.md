@@ -56,7 +56,7 @@ clients (the reason is in the row)
 
 | | Total | Done |
 |---|---|---|
-| RPC methods | 105 (4 not for clients) | 101 of 101 |
+| RPC methods | 108 (4 not for clients) | 104 of 104 |
 | Messages | 45 | 45 |
 | Push channels | 26 | 26 |
 | PyPI documentation | 3 packages | 3 |
@@ -205,6 +205,9 @@ clients (the reason is in the row)
 | 66 | `list_workflows` | `await session.workflows.list(…)` | client | ✅ WorkflowListRequest | ✅ `list[WorkflowListItem]` |  | ✅ done |  |
 | 67 | `run_workflow` | `session.workflows.run(…)` → `Call` | client | ✅ WorkflowRunRequest | ✅ `WorkflowRunResponse` | yes | ✅ done | followed: `workflow_event` by the answer's `workflow_run_id` |
 | 68 | `cancel_workflow` | `session.workflows.cancel(…)` → `Call` | client | ✅ WorkflowCancelRequest | ✅ `WorkflowCancelResponse` | yes | ✅ done | followed: `workflow_event` by `workflow_run_id` |
+| 68a | `get_workflow_run` | `await session.workflows.get(…)` | client | ✅ WorkflowRunGetRequest | ✅ `WorkflowRunDetail` |  | ✅ done |  |
+| 68b | `list_workflow_runs` | `await session.workflows.runs(…)` | client | ✅ WorkflowRunListRequest | ✅ `list[WorkflowRunSummary]` |  | ✅ done |  |
+| 68c | `list_workflow_events` | `await session.workflows.events(…)` | client | ✅ WorkflowEventsRequest | ✅ `WorkflowEventsPage` |  | ✅ done | `session.workflows.follow(id, since=)` reads it, then the run's `workflow_event` pushes by `run_seq` |
 
 ### MCP
 
