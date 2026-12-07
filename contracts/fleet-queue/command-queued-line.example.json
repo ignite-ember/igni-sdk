@@ -1,0 +1,16 @@
+{
+  "queued": {
+    "reason": "org_limit",
+    "blocked_by": [
+      "org_limit"
+    ],
+    "position": 3,
+    "limit": 10,
+    "running": 10,
+    "priority": 5,
+    "since": "2026-12-07T10:02:00Z",
+    "eta_s": null,
+    "max_wait_s": 300,
+    "detail": null
+  }
+}
