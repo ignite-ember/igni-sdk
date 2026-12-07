@@ -89,3 +89,19 @@ describe("SpaceSecrets", () => {
     expect(() => appSpaces().secrets("a/b")).toThrow(/external id/);
   });
 });
+
+describe("ApprovalPolicies", () => {
+  beforeEach(async () => {
+    fake = new FakeIgni();
+    await fake.start();
+  });
+  afterEach(() => fake.close());
+
+  it("reads the policy the org admin set on the app", async () => {
+    const pem = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    const app = new App("app-1", { server: fake.httpUrl, keyPem: pem });
+    fake.setApp(app.publicJwks().keys[0]);
+    fake.appApprovals = { approvals: "rules" };
+    expect(await app.approvals.get()).toEqual({ approvals: "rules" });
+  });
+});

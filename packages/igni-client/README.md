@@ -364,6 +364,33 @@ refuses, as `NotAllowed`, a name the VM keeps for itself (`PATH`, `HOME`,
 an `IGNI_` prefix and the like) and a value over 32 KiB. Deleting a space
 deletes its secrets.
 
+How the app's agents' **tool calls are approved**, in its VM and its
+spaces', is a policy an org admin sets on the app in igni server's portal:
+`ask` (a connected client approves each call that needs it), `rules` (the
+group's rules decide; nothing waits) or `sandbox` (every call runs — the VM
+is the app's own sandbox — while igni's safety check still stops a dangerous
+one and declines it when no client approves it within five minutes). The app
+reads it, and cannot change it:
+
+<!-- illustrative -->
+```python
+policy = await app.approvals.get()   # AppApprovals(approvals="sandbox")
+```
+
+```typescript
+import { App } from "@ignite-ember/igni-client";
+
+const app = new App("app-review-bot", { server: "https://igni.acme.internal", keyFile: "app-key.pem" });
+const policy = await app.approvals.get();   // { approvals: "sandbox" }
+```
+
+One workflow run may take a policy of its own, never looser than its VM's
+(igni refuses a looser one): `session.workflows.run("qa", approvals="sandbox")`
+(`session.workflows.run("qa", {}, "sandbox")` in TypeScript). Without it the
+run's agents decide in the session's mode. The policy needs igni-core with
+sandbox approvals and igni server 0.15 or later; an older igni ignores it and
+asks.
+
 ### Sessions, and igni as a whole
 
 A **session** is one of igni's conversations: its own history, model,
@@ -1775,6 +1802,7 @@ says whether it has an approver token; `IGNI_APPROVER_TOKEN` gives it one.
 | `App(app_id, *, server, key_file=None, key_pem=None, key_jwk=None)` | an app signing in as itself, by its RSA or EC P-256 private key; `App.generate_key(path)`, `app.public_jwks()` (a `JwkSet` of `Jwk` or `EcJwk`), `app.algorithm`, `await app.aclose()` |
 | `await app.spaces.declare(external_id)` | a `Space`, one end user of the app; also `get`, `list`, `delete` |
 | `app.spaces.secrets(external_id)` | the space's `SpaceSecrets`: `set(name, value)`, `list()` (each a `SecretName`: `name`, `updated_at`; never a value), `delete(name)` |
+| `app.approvals` | `ApprovalPolicies`: `get()`, an `AppApprovals` (`approvals`: `ask`, `rules` or `sandbox`) |
 
 Each is a `TokenSource`: `await source.token()` is a fresh bearer token.
 
@@ -3800,7 +3828,7 @@ be read is left out.
 </details>
 
 <details>
-<summary><code>session.workflows.run(name: str, *, args: dict[str, JsonValue] | None = None)</code> → <code>Call[WorkflowRunResponse, RunWorkflowEvent]</code></summary>
+<summary><code>session.workflows.run(name: str, *, approvals: ApprovalsMode | None = None, args: dict[str, JsonValue] | None = None)</code> → <code>Call[WorkflowRunResponse, RunWorkflowEvent]</code></summary>
 
 Wire method `run_workflow` · access `client` · streams `workflow_event`
 

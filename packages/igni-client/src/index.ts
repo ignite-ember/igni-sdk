@@ -44,6 +44,8 @@ export { App } from "./auth/app.js";
 export { Space, Spaces } from "./auth/spaces.js";
 export type { SpaceRecord } from "./auth/spaces.js";
 export { SpaceSecrets } from "./auth/space-secrets.js";
+export { ApprovalPolicies } from "./auth/approvals.js";
+export type { AppApprovals, ApprovalsPolicy } from "./auth/approvals.js";
 export type { SecretName } from "./auth/space-secrets.js";
 export type { TokenSource } from "./auth/tokens.js";
 export { AppKey, ALGORITHM, EC_ALGORITHM } from "./auth/keys.js";

@@ -2,6 +2,7 @@
 
 import { randomUUID, type JsonWebKey } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { ApprovalPolicies } from "./approvals.js";
 import { clientCredentialsGrant, spaceExchangeGrant } from "./grants.js";
 import { AppKey, type JwkSet } from "./keys.js";
 import { IgniServer } from "./server.js";
@@ -109,6 +110,11 @@ export class App implements TokenSource {
       params: opts.params,
       json: opts.json,
     });
+  }
+
+  /** How the tool calls in this app's VMs are approved: the policy its org admin sets. */
+  get approvals(): ApprovalPolicies {
+    return new ApprovalPolicies(this);
   }
 
   /** This app's spaces: its end users, each a producer with an igni of its own. */

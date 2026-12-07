@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel
 
+from igni_client.auth.approvals import ApprovalPolicies
 from igni_client.auth.grants import ClientCredentialsGrant, SpaceExchangeGrant
 from igni_client.auth.keys import AppKey, ClientAssertion, JwkSet
 from igni_client.auth.server import IgniServer
@@ -117,6 +118,11 @@ class App:
         return await self._server.call(
             method, path, what=what, bearer=await self.token(), params=params, json=json
         )
+
+    @property
+    def approvals(self) -> ApprovalPolicies:
+        """How the tool calls in this app's VMs are approved: the policy its org admin sets."""
+        return ApprovalPolicies(self)
 
     @property
     def spaces(self) -> Spaces:

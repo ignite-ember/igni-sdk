@@ -30,6 +30,7 @@ from typing import Any
 from tools.client_contract import Correlation, RpcContract
 from tools.client_names import (
     ACCESS_NOTES,
+    ADDED_LATER,
     CLASS_NAMES,
     FOLLOWED,
     MESSAGE_DOCS,
@@ -579,8 +580,10 @@ class TsApiGenerator:
         schema = self.contract.defs[args_def]
         required = set(schema.get("required", []))
         made = SELF_MADE.get(placement.wire, {})
+        later = ADDED_LATER.get(placement.wire, ())
         required_params: list[str] = []
         optional_params: list[str] = []
+        added_params: dict[str, str] = {}
         values: list[str] = []
         for prop, prop_schema in schema.get("properties", {}).items():
             if (
@@ -600,9 +603,12 @@ class TsApiGenerator:
             values.append(f"{_member(prop)}: {name}")
             if is_required:
                 required_params.append(f"{name}: {annotation}")
+            elif prop in later:
+                added_params[prop] = f"{name}?: {annotation}"
             else:
                 optional_params.append(f"{name}?: {annotation}")
-        return [*required_params, *optional_params], values, set()
+        appended = [added_params[prop] for prop in later if prop in added_params]
+        return [*required_params, *optional_params, *appended], values, set()
 
     def _message_method(self, placement: Placement) -> list[str]:
         wire_type = placement.wire

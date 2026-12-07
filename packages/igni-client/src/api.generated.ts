@@ -9,6 +9,7 @@ import { Call } from "./calls.js";
 import type { Correlation, MethodSpec } from "./methodSpec.js";
 import type {
   AgentInfo,
+  ApprovalsMode,
   ApproverTokenMinted,
   ApproverTokensRevoked,
   AssistantTurn,
@@ -1648,8 +1649,8 @@ export class SessionWorkflows {
    *
    * ``async with`` the call to follow it: it yields every ``workflow_event`` push carrying the ``workflow_run_id`` igni answered with — those that came before the answer too — and ends with the run's ``workflow_completed`` or ``workflow_failed``.
    */
-  run(name: string, args?: Record<string, JsonValue>): Call<WorkflowRunResponse, RunWorkflowEvent> {
-    return this.caller.follow<WorkflowRunResponse, RunWorkflowEvent>("run_workflow", { args: args, name: name });
+  run(name: string, args?: Record<string, JsonValue>, approvals?: ApprovalsMode | null): Call<WorkflowRunResponse, RunWorkflowEvent> {
+    return this.caller.follow<WorkflowRunResponse, RunWorkflowEvent>("run_workflow", { approvals: approvals, args: args, name: name });
   }
 }
 

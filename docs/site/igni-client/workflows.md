@@ -122,6 +122,7 @@ def run(
     self,
     name: str,
     *,
+    approvals: ApprovalsMode | None = None,
     args: dict[str, JsonValue] | None = None,
 ) -> Call[WorkflowRunResponse, RunWorkflowEvent]
 ```
@@ -130,6 +131,7 @@ def run(
 run(
   name: string,
   args?: Record<string, JsonValue>,
+  approvals?: ApprovalsMode | null,
 ): Call<WorkflowRunResponse, RunWorkflowEvent>
 ```
 
@@ -143,6 +145,7 @@ workflow runtime is missing.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
+| `approvals` | [`ApprovalsMode`](/docs/sdk/igni-client/models-reference#approvalsmode)` \| None` | `None` | The run's own approvals policy for its agents' tool calls: `ask` (a client approves), `rules` (the rules decide, nothing waits) or `sandbox` (every call runs; the Bypass guard still stops a dangerous one). At most as permissive as the VM's approvals policy (`ask` without one); a looser one is refused. Omit to run in the session's mode. |
 | `args` | `dict[str, JsonValue] \| None` | `None` | The workflow's own input, passed to it unchanged. Each workflow defines the keys it reads; omit for none. |
 | `name` | `str` | required | Name of the workflow to run. |
 

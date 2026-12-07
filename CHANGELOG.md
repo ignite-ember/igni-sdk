@@ -19,6 +19,7 @@ The capacity wave (SDK 0.4.0 with Fleet 0.1.17 and igni server 0.15.0). When Fle
 - A command's output carries a `CommandQueued` (its `queue`; `stream` `queued`, empty `data` and `text`) for each `{"queued": …}` line while its VM waits, and `run.queue_state` (`queueState`) is the latest.
 - `igni_client.testing`: `FakeGateway.hold_next(frames, ends=, gap=, count=)` holds connections that offer the queue with those frames before `welcome` or a `1013 queue_timeout`, and closes one that does not offer it `1013 busy, retry`; `answer_busy(path, body, retry_after=)` answers `503`; `queued_lines` for `/v1/commands`; `offered`; `fake.socket.move(queued=)`. The TypeScript test fake: `holdNext`, `answerBusy`, `requeue`, `offered`.
 - README: *When the servers are busy*. `docs/CLIENT_COVERAGE.md` lists the gateway's queue surface.
+- **Sandbox approvals** (customer request D-FR2). `app.approvals.get()` (`ApprovalPolicies`) reads the approvals policy an org admin set on the app, for its VM and its spaces' (`AppApprovals.approvals`: `ask`, `rules` or `sandbox`). `session.workflows.run(name, approvals="sandbox")` runs one workflow in a policy of its own, never looser than its VM's (the contract's `run_workflow` gains `approvals`; in TypeScript it comes after `args`, so `run(name, args)` keeps its meaning). The TypeScript test fake answers the app's policy (`appApprovals`).
 
 ### `igni-service` (PyPI)
 

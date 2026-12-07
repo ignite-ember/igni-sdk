@@ -144,6 +144,8 @@ export class FakeIgni {
   readonly tokenForms: Array<Record<string, string>> = [];
   /** Each space's secrets as an app set them: external id, then name to value. */
   readonly spaceSecrets = new Map<string, Map<string, string>>();
+  /** The app's approvals policy, as its org admin set it. */
+  appApprovals: { approvals: "ask" | "rules" | "sandbox" } = { approvals: "sandbox" };
   readonly sockets = new Set<WebSocket>();
   /** How many connections were accepted. */
   connections = 0;
@@ -598,6 +600,9 @@ export class FakeIgni {
     }
     if (path === "/v1/oauth/token") {
       return this.token(req, res);
+    }
+    if (/^\/v1\/apps\/[^/]+\/approvals$/.test(path)) {
+      return this.json(res, this.appApprovals);
     }
     const secrets = /^\/v1\/apps\/[^/]+\/spaces\/([^/]+)\/secrets(?:\/([^/]+))?$/.exec(path);
     if (secrets) {
