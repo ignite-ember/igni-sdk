@@ -5,7 +5,9 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.3.1 — 2026-12-07
+
+0.3.1 pairs with igni-core 1.0.21, igni server 0.14.2 and Fleet 0.1.16. Everything in it is an addition, so a `^0.3.0` pin picks it up: an app reads when its cloud VM was stopped without being saved, a run through Fleet outlives its socket's token and a dropped socket, a guardrail's refusal names its check, a withdrawn approval is an event instead of `NotAllowed`, and a call igni is not ready for is asked again. The gateway's re-authentication needs Fleet 0.1.16; against an older gateway the client still keeps a run going across the drop. Nothing is removed.
 
 ### `igni-service` (PyPI)
 
@@ -21,6 +23,10 @@ run summary. Releases before 0.2.2 predate this file.
 - A call igni answers with the new `not_ready` code is asked again by itself, pausing 1, 2, 4, 8 … s, for up to a minute (`Caller.NOT_READY_PATIENCE`; `Caller.notReadyPatience` in TypeScript), and only then raises `NotReady` (an `RpcError`, and in Python an `Unavailable`). igni-core answers `session.models.switch()` so on a Fleet VM whose model list has not come from igni server yet, which after a restart can take a minute; it used to refuse the model as unknown against an empty list (customer report B5).
 - From igni-core's contract: `error.code` and the RPC error code `not_ready`; `requirement_resolved` is also sent for the approvals a cancel withdraws.
 - `igni_client.testing`: `FakeRuns` tells every client when a cancel withdraws an approval and refuses an answer to one no longer waiting as igni does; `FakeMethods.not_ready_for(count)` answers calls `not_ready`. In TypeScript, `FakeIgni({ forgetApprovals: true })`.
+
+### Unchanged
+
+- `igni-extension`, `@ignite-ember/extension-bridge`, `@ignite-ember/ui-react` and `@ignite-ember/ui-css`.
 
 ## 0.3.0
 
