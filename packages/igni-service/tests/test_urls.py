@@ -97,6 +97,7 @@ class TestThePathsTheWireFixes:
             ("SERVED", "/v1/organisations/served"),
             ("SERVICE_VM_PROFILE", "/v1/service-vm-profile"),
             ("APPS", "/v1/apps"),
+            ("VM_EVENTS", "/v1/vm/events"),
             ("SUBJECTS", "/v1/igni/subjects"),
             ("ORGANISATIONS", "/v1/igni/organisations"),
         ],
@@ -107,7 +108,7 @@ class TestThePathsTheWireFixes:
     def test_no_constant_is_missing_or_added_unnoticed(self) -> None:
         names = {n for n in vars(IgniPaths) if n.isupper()}
 
-        assert len(names) == 16
+        assert len(names) == 17
 
     def test_the_builders_put_the_id_where_igni_reads_it(self) -> None:
         assert IgniPaths.app_vm_profile_request("app-1") == "/v1/apps/app-1/vm-profile-request"

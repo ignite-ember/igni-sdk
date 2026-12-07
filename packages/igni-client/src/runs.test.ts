@@ -185,12 +185,18 @@ describe("runs and replies", () => {
   });
 
   it("send() raises RunInterrupted when igni moves mid-run", async () => {
-    fake = new FakeIgni(pausingScript());
+    fake = new FakeIgni({
+      runScript: () => [
+        { type: "run_started" },
+        { type: "delay", seconds: 0.5 },
+        { type: "content_delta", text: "late" },
+      ],
+    });
     await fake.start();
     const igni = await connect();
     const run = async () => {
       for await (const ev of (await igni.sessions.create()).send("deploy")) {
-        if (ev instanceof ApprovalRequested) {
+        if (!(ev instanceof ApprovalRequested) && ev.type === "run_started") {
           fake.move("c-2"); // igni moved: the run in flight is interrupted
         }
       }

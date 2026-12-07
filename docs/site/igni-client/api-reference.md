@@ -173,7 +173,7 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | `UnexpectedAnswer` (`RpcError`) | igni answered with something the method does not return | igni and igni-client disagree: align their versions |
 | `MethodFailed` (`RpcError`) | the method ran and failed; `message` is igni's reason | read it |
 | `RunFailed` | a run ended with `run_error`, or `ask()`'s prompt got an `error` and started no run; `code` says when a guardrail refused the prompt (`pii_detected`, with `findings`: each one's kind and place, never its value) and is empty otherwise | read the message; for a refusal, change the prompt |
-| `RunInterrupted` | the connection moved or dropped while a run or followed call was going | read the session's history |
+| `RunInterrupted` | igni moved while a run or followed call was going; the socket dropped under a call or a followed call; or it dropped under a run that ended (or could not be found) before it was open again | read the session's history |
 | `ApprovalRequired` | `ask()` reached an approval with no `approve=`; `requirements` say what | pass `approve=`, or use `send()` |
 
 ## igni_client.testing
@@ -181,11 +181,11 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | Name | What it is |
 |---|---|
 | `FakeIgni(*, gateway=None, local_token=None)` | igni on a loopback socket; `fake.local()` and `fake.fleet(auth)` are targets pointed at it |
-| `fake.runs` | `script` (the run for a prompt's text, a list of steps), `decisions` (every approval answer) |
+| `fake.runs` | `script` (the run for a prompt's text, a list of steps), `decisions` (every approval answer); as igni, an attach shows a session's waiting approvals again, and `list_session_states` says which sessions run or wait |
 | `fake.methods` | `answers` (by method: a value, a model, a message, or a function of the args), `calls`, `history`, `models`, `sessions`, `unbound_for(n)` |
 | `fake.socket` | `received`, `broadcast(event)`, `push(channel, payload, session_id="")`, `move()`, `drop(code)`, `busy_next(n)`, `connections`, `vm_credential` (the state last pushed on `vm_credential`, sent to each client that attaches) |
 | `fake.commands` | how a slash command is answered: a function of its text |
-| `FakeGateway(tokens)` | Fleet's gateway: `commands` (by command line, a `PlayedCommand`), `commands_run`; `local_only` (people refused with `group_local_only`), `vm_states` (what `/v1/me` says of each VM), `sign_in_state` and `signed_in` (every `/v1/sign-in`, after which igni pushes the state on `vm_credential`) |
+| `FakeGateway(tokens, *, lifetime=None, reauth=True)` | Fleet's gateway: `commands` (by command line, a `PlayedCommand`), `commands_run`; `local_only` (people refused with `group_local_only`), `vm_states` (what `/v1/me` says of each VM), `sign_in_state` and `signed_in` (every `/v1/sign-in`, after which igni pushes the state on `vm_credential`); with `lifetime`, each connection lives that many seconds on its token and is closed `1008 token_expired` unless a fresh token arrives on it — `reauthenticated` and `reauth_refused` list those taken and refused, and `reauth=False` plays a gateway from before re-authentication |
 | `fake.server` | a `FakeServer`, igni server's discovery in front of the gateway: `mode`, `fleet_configured`, `serves_cloud`, `group`, `inactive`, `not_licensed`, `events_owners`, `calls`; `fake.server_url` and `fake.server_http()` reach it (and the gateway) for `discover()` and `Fleet.from_server()` |
 | `await fake.set_mode(mode)` | an admin sets the group's mode: igni server says it, and `local` refuses every person at the gateway and closes their connections with `1008 group_local_only` |
 | `Steps` | runs to script: `answer(text)`, `approval(tool, **args)`, `echo`, `rejected()`; with `Pause` and `Delay` steps |

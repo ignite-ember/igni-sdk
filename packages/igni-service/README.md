@@ -1303,6 +1303,7 @@ class IgniApp:
 
     app_id: str
     vm_profile: AppVmProfiles
+    vm_events: AppVmEvents
 
     async def public_jwks(self) -> JwkSet: ...
     async def thumbprint(self) -> str: ...
@@ -1318,6 +1319,15 @@ class IgniApp:
 - `public_jwks()` — the public key as a JWK set. Print
   `model_dump_json()` once for the org admin to paste.
 - `thumbprint()` — the key's thumbprint, as the portal shows it.
+- `vm_events.recent()` — the times the app's own cloud VM was stopped
+  without being saved (its node agent killed, out of memory or otherwise,
+  or its VM process gone), newest first, last 30 days: a list of
+  `VmKilledEvent` (`at`, `reason`, `next_start`: `snapshot` or
+  `clean_boot`, `processes_lost`, and `summary`, the sentence the portal
+  shows). After a `clean_boot` the files on the VM's volume are there and
+  its running processes are not, so a long job the app started there has to
+  be started again. An igni server before the route answers none; anything
+  else that is not a list raises `IgniUnavailable`.
 - `token()` — the app's own token for igni (`token_use` `app`), renewed a
   minute before it expires. Raises `IgniUnavailable`, including while no
   org admin has registered this key.

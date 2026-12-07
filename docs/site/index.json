@@ -5098,6 +5098,11 @@
           "level": 3,
           "id": "vmprofilerequestrecord-is-rejected",
           "title": "VmProfileRequestRecord.is_rejected"
+        },
+        {
+          "level": 2,
+          "id": "vmkilledevent",
+          "title": "VmKilledEvent"
         }
       ]
     },

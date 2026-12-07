@@ -1,4 +1,9 @@
-"""Runs, played from a script: prompts, pauses for approval, resumes on the answer, cancels."""
+"""Runs, played from a script: prompts, pauses for approval, resumes on the answer, cancels.
+
+As igni does, an attach shows a session's waiting approvals again
+(`reshow`), and each session's state is listed (`states`): running, waiting
+on an approval, or idle.
+"""
 
 from __future__ import annotations
 
@@ -12,8 +17,11 @@ from igni_client.models import (
     HitlResponseBatch,
     InfoMessage,
     QueueMessage,
+    Requirement,
     RequirementResolved,
     RunPaused,
+    SessionState,
+    SessionStates,
     StreamEnd,
     UserMessage,
     UserMessageReceived,
@@ -27,6 +35,7 @@ class Continuation(BaseModel):
 
     session_id: str
     steps: list[Step]
+    requirement: Requirement | None = None
 
 
 class FakeRuns:
@@ -58,6 +67,43 @@ class FakeRuns:
     def running(self, session_id: str) -> bool:
         """Whether a turn is running in `session_id`."""
         return bool(self._active.get(session_id))
+
+    def waiting(self, session_id: str) -> list[Requirement]:
+        """The tool calls `session_id` waits on an approval for, in the order asked."""
+        return [
+            c.requirement
+            for c in self._paused.values()
+            if c.session_id == session_id and c.requirement is not None
+        ]
+
+    def states(self) -> SessionStates:
+        """Every session doing something, as `list_session_states` answers: waiting, or running."""
+        sessions = []
+        for session_id in dict.fromkeys(
+            [*self._active, *(c.session_id for c in self._paused.values())]
+        ):
+            waiting = self.waiting(session_id)
+            if waiting:
+                sessions.append(
+                    SessionState(
+                        session_id=session_id, state="waiting", waiting_approvals=len(waiting)
+                    )
+                )
+            elif self.running(session_id):
+                sessions.append(SessionState(session_id=session_id, state="running"))
+        return SessionStates(sessions=sessions)
+
+    async def reshow(self, session_id: str, request_id: str) -> None:
+        """What an attach of `session_id` streams after its answer: the approvals it waits on, again."""
+        waiting = self.waiting(session_id)
+        if not waiting:
+            return
+        await self._socket.broadcast(
+            RunPaused(
+                id=request_id, session_id=session_id, run_id=Steps.RUN_ID, requirements=waiting
+            )
+        )
+        await self._socket.broadcast(StreamEnd(id=request_id, session_id=session_id))
 
     async def cancel(self, cancel: Cancel) -> None:
         active = self._active.pop(cancel.session_id, "")
@@ -110,7 +156,7 @@ class FakeRuns:
     ) -> None:
         for requirement in pause.requirements:
             self._paused[requirement.requirement_id] = Continuation(
-                session_id=session_id, steps=rest
+                session_id=session_id, steps=rest, requirement=requirement
             )
         await self._socket.broadcast(
             RunPaused(

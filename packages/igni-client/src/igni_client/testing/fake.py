@@ -138,6 +138,18 @@ class FakeIgni:
                     )
                 )
                 await self.runs.cancel(Cancel(session_id=frame.session_id))
+            case RpcRequest(method="attach_session") if (
+                "attach_session" not in self.methods.answers
+            ):
+                answer = await self.methods.answer(frame)
+                await reply(answer)
+                attached = getattr(answer, "result", None)
+                if isinstance(attached, dict):
+                    await self.runs.reshow(str(attached.get("session_id", "")), frame.id)
+            case RpcRequest(method="list_session_states") if (
+                "list_session_states" not in self.methods.answers
+            ):
+                await reply(FakeMethods.reply(frame, self.runs.states()))
             case RpcRequest():
                 await reply(await self.methods.answer(frame))
             case Command():

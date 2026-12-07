@@ -18,6 +18,8 @@ export interface Socket {
   readonly closeCode: number | undefined;
   /** The close reason, once the socket has closed. */
   readonly closeReason: string;
+  /** The upgrade response's headers, lowercased, where the transport can read them. */
+  readonly responseHeaders?: Readonly<Record<string, string>>;
 }
 
 /** How a `Socket` is opened. */
@@ -46,7 +48,10 @@ class WsSocket implements Socket {
   private onMessageCb: ((data: string) => void) | null = null;
   private onCloseCb: ((code: number, reason: string) => void) | null = null;
 
-  constructor(private readonly ws: WebSocket) {
+  constructor(
+    private readonly ws: WebSocket,
+    readonly responseHeaders: Readonly<Record<string, string>> = {},
+  ) {
     ws.on("message", (data: WebSocket.RawData) => {
       const text = typeof data === "string" ? data : data.toString();
       if (this.onMessageCb) {
@@ -114,9 +119,18 @@ export const nodeSocketFactory: SocketFactory = {
         perMessageDeflate: false,
         handshakeTimeout: OPEN_TIMEOUT_MS,
       });
+      let responseHeaders: Record<string, string> = {};
+      ws.once("upgrade", (res) => {
+        responseHeaders = Object.fromEntries(
+          Object.entries(res.headers).map(([name, value]) => [
+            name.toLowerCase(),
+            Array.isArray(value) ? value.join(", ") : String(value ?? ""),
+          ]),
+        );
+      });
       ws.once("open", () => {
         ws.removeAllListeners("unexpected-response");
-        resolve(new WsSocket(ws));
+        resolve(new WsSocket(ws, responseHeaders));
       });
       ws.once("unexpected-response", (_req, res) => {
         const chunks: Buffer[] = [];

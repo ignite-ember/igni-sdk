@@ -69,6 +69,8 @@ class IgniPaths:
     """A service's extension's VM profile request in one organisation (service-identity §12)."""
     APPS = "/v1/apps"
     """An app, acting as itself (service-identity §11.1, §17)."""
+    VM_EVENTS = "/v1/vm/events"
+    """The caller's own cloud VM, stopped without being saved (service-identity §12.6)."""
 
     @staticmethod
     def _segment(value: str) -> str:

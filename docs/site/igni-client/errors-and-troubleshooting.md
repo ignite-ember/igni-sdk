@@ -63,9 +63,12 @@ person's session goes only over TLS. For a lab gateway on plain HTTP pass
 `allow_http=True` to `Fleet.from_server()`, or set
 `IGNI_DEV_GATEWAY_INSECURE=1`.
 
-**`RunInterrupted`.** Fleet moved the VM, or the line dropped, while a run
-or a followed call was going. It may or may not have finished: read
-`session.history.get()`, or the method's own state.
+**`RunInterrupted`.** Fleet moved the VM while a run or a followed call
+was going, or the line dropped under a call. A run outlives a dropped line
+and is followed on once the socket is open again; it ends with this only
+when igni said it was over by then (`the run ended while it was down`).
+It may or may not have finished: read `session.history.get()`, or the
+method's own state.
 
 **A followed call never ends.** It ends when igni has no more to send for
 it, and some never do: `session.scheduler.start()` follows the scheduler

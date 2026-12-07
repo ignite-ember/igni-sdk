@@ -7,9 +7,16 @@ run summary. Releases before 0.2.2 predate this file.
 
 ## Unreleased
 
+### `igni-service` (PyPI)
+
+- `IgniApp.vm_events.recent()` reads igni server's `GET /v1/vm/events` with the app's own token: the times the app's cloud VM was stopped without being saved, newest first, last 30 days, as `VmKilledEvent` (why, when, `next_start` `snapshot` or `clean_boot`, `processes_lost`, and `summary`, the sentence the portal shows). An igni server before the route answers an empty list. `IgniPaths.VM_EVENTS` is the path.
+
 ### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
 
 - `RunFailed` carries the `run_error`'s new `code` and `findings` (igni-core: a guardrail's refusal names its check). `code` is `pii_detected`, `prompt_injection` or `input_not_allowed` when a guardrail refused the prompt before any model call, and empty for every other failure, so a program tells a refusal from a provider's failure without reading the words. With `pii_detected`, `findings` are a `PIIFinding` per thing found, its `kind`, `where` and place (`start`, `end`, `line`, `column` in the person's text), never its value. The models `RunError` and `PIIFinding` carry both; against an older igni both stay empty.
+- **A run through Fleet outlives the token its socket was opened with** (customer bug B1: an app's run, tool calls approved every minute, ended after ten minutes with `RunInterrupted: … dropped (1008)`, and the next approval waited for a client that was gone). A gateway that says how long the socket has (the upgrade's `X-Igni-Gateway-Expires-In`, Fleet's gateway from the release after 0.1.15) is sent a fresh token from `auth` on the open socket a minute before it would close it (`gateway_reauth`; `Connection.REAUTH_BEFORE`), and the socket goes on. A token the gateway refuses is tried again ten seconds later while there is time (`REAUTH_RETRY`); an `auth` that refuses (an app whose key was revoked) is not, and the socket closes at its token's end as before — a connection never outlives the last token igni server issued.
+- **A run outlives a dropped socket.** When the socket drops (an older gateway's `1008 token_expired`, a lost line) and is opened again, a run is no longer ended with `RunInterrupted`: once the sessions are attached again the client asks igni after it (`list_session_states`). Still going, it is followed on in the same `send()` loop or `ask()`, and an approval igni asked for while the socket was down is offered then, once (the attach shows it again). Over while the socket was down, the run ends with `RunInterrupted` (`… the run ended while it was down`) instead of waiting for an end that was lost. A call in flight still ends with `RunInterrupted`, as does everything when igni moves. What igni streamed while the socket was down is not seen: igni keeps nothing for a client that was away.
+- `igni_client.testing`: `FakeGateway(lifetime=, reauth=)` closes each connection `1008 token_expired` a lifetime after it opened unless a fresh token arrives on it (`reauthenticated`, `reauth_refused`); the fake shows a session's waiting approvals again on attach and answers `list_session_states`, as igni does. The TypeScript client's own test fake does the same, and now ends a run's stream at a pause and streams the resumed run under the answer's id, as igni does.
 
 ## 0.3.0
 

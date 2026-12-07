@@ -14,7 +14,7 @@ import { DEFAULT_RULE, RULES, isOurs, newContext } from "./follow.js";
 import type { Context, Rule } from "./follow.js";
 import { METHODS } from "./api.generated.js";
 import { Interruption } from "./routing.js";
-import type { StreamItem } from "./routing.js";
+import type { FollowItem } from "./routing.js";
 
 /** A marker put on a `Call`'s queue when its result has settled. */
 const SETTLED = Symbol("settled");
@@ -102,7 +102,7 @@ export function read<R>(method: string, reply: WireMessage): R {
 export class Call<R, E> implements PromiseLike<R> {
   private readonly requestId: string;
   private readonly context: Context;
-  private queue: AsyncQueue<StreamItem | typeof SETTLED> | null = null;
+  private queue: AsyncQueue<FollowItem | typeof SETTLED> | null = null;
   private task: Promise<R> | null = null;
   private taskResult: R | undefined;
   private taskError: unknown;
@@ -159,7 +159,7 @@ export class Call<R, E> implements PromiseLike<R> {
         done = true;
       }
     };
-    const take = (item: StreamItem): void => {
+    const take = (item: FollowItem): void => {
       if (item instanceof Interruption) {
         done = true;
         throw item.error;
@@ -206,13 +206,13 @@ export class Call<R, E> implements PromiseLike<R> {
         take(item);
       }
     } finally {
-      this.caller.conn.router.unfollow(queue as unknown as AsyncQueue<StreamItem>);
+      this.caller.conn.router.unfollow(queue as unknown as AsyncQueue<FollowItem>);
     }
   }
 
   private start(): void {
     const queue = this.caller.conn.router.follow() as unknown as AsyncQueue<
-      StreamItem | typeof SETTLED
+      FollowItem | typeof SETTLED
     >;
     this.queue = queue;
     this.task = this.caller.answer<R>(this.method, this.values, this.requestId);
