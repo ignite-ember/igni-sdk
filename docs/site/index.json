@@ -3983,6 +3983,11 @@
           "level": 2,
           "id": "what-happens-on-its-own",
           "title": "What happens on its own"
+        },
+        {
+          "level": 2,
+          "id": "holding-a-vm-awake",
+          "title": "Holding a VM awake"
         }
       ]
     },
@@ -5188,6 +5193,61 @@
           "level": 2,
           "id": "oom-victims",
           "title": "OOM_VICTIMS"
+        },
+        {
+          "level": 2,
+          "id": "appkeepawake",
+          "title": "AppKeepAwake"
+        },
+        {
+          "level": 3,
+          "id": "appkeepawake-hold",
+          "title": "AppKeepAwake.hold()"
+        },
+        {
+          "level": 3,
+          "id": "appkeepawake-hold-space",
+          "title": "AppKeepAwake.hold_space()"
+        },
+        {
+          "level": 3,
+          "id": "appkeepawake-status",
+          "title": "AppKeepAwake.status()"
+        },
+        {
+          "level": 3,
+          "id": "appkeepawake-space-status",
+          "title": "AppKeepAwake.space_status()"
+        },
+        {
+          "level": 3,
+          "id": "appkeepawake-release",
+          "title": "AppKeepAwake.release()"
+        },
+        {
+          "level": 3,
+          "id": "appkeepawake-release-space",
+          "title": "AppKeepAwake.release_space()"
+        },
+        {
+          "level": 2,
+          "id": "keepawakeproducer",
+          "title": "KeepAwakeProducer"
+        },
+        {
+          "level": 2,
+          "id": "keepawakerequest",
+          "title": "KeepAwakeRequest"
+        },
+        {
+          "level": 3,
+          "id": "keepawakerequest-body",
+          "title": "KeepAwakeRequest.body()"
+        },
+        {
+          "level": 2,
+          "id": "keepawakewindow",
+          "title": "KeepAwakeWindow"
         }
       ]
     },
@@ -5281,7 +5341,7 @@
       "package": "igni-service",
       "slug": "reference-errors",
       "title": "Errors",
-      "description": "Reference: VmProfileRefused, BundleError, ConfigurationError, EventRefused, IgniError, IgniUnavailable… — signatures and docstrings, read from the code.",
+      "description": "Reference: VmProfileRefused, KeepAwakeRefused, BundleError, ConfigurationError, EventRefused, IgniError… — signatures and docstrings, read from the code.",
       "category": "reference",
       "order": 17,
       "file": "igni-service/reference-errors.md",
@@ -5290,6 +5350,11 @@
           "level": 2,
           "id": "vmprofilerefused",
           "title": "VmProfileRefused"
+        },
+        {
+          "level": 2,
+          "id": "keepawakerefused",
+          "title": "KeepAwakeRefused"
         },
         {
           "level": 2,
@@ -5561,6 +5626,16 @@
           "level": 3,
           "id": "ignipaths-app-vm-profile",
           "title": "IgniPaths.app_vm_profile()"
+        },
+        {
+          "level": 3,
+          "id": "ignipaths-app-keep-awake",
+          "title": "IgniPaths.app_keep_awake()"
+        },
+        {
+          "level": 3,
+          "id": "ignipaths-app-space-keep-awake",
+          "title": "IgniPaths.app_space_keep_awake()"
         },
         {
           "level": 3,

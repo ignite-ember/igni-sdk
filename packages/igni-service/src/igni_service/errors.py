@@ -15,6 +15,8 @@ Below it the split is about what to do next:
   the organisation, does not have the extension on, or the event is invalid.
 * `VmProfileRefused` — igni read a VM profile request and said no: over
   the platform's caps, malformed, or for an app that is not the caller.
+* `KeepAwakeRefused` — igni read a keep-awake window and said no: the
+  seconds asked for are not one it will hold a VM awake for.
 * `KeyStoreError` — this service cannot keep or read its own key. An
   operator has to fix the configuration.
 * `BundleError` — the extension bundle is unreadable, or cannot be built.
@@ -78,6 +80,17 @@ class VmProfileRefused(IgniError):
         """The HTTP status igni answered with."""
         self.detail = detail
         """igni's own words: over which cap, which field, whose app."""
+
+
+class KeepAwakeRefused(IgniError):
+    """igni read the keep-awake window and refused it. Sending it again will not help."""
+
+    def __init__(self, status: int, detail: str) -> None:
+        super().__init__(f"igni refused the keep-awake window: {status} {detail}")
+        self.status = status
+        """The HTTP status igni answered with."""
+        self.detail = detail
+        """igni's own words: why it refused it."""
 
 
 class KeyStoreError(IgniError):

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { ApprovalPolicies } from "./approvals.js";
 import { clientCredentialsGrant, spaceExchangeGrant } from "./grants.js";
 import { AppKey, type JwkSet } from "./keys.js";
+import { KeepAwake } from "./keepAwake.js";
 import { IgniServer } from "./server.js";
 import { Spaces } from "./spaces.js";
 import { TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
@@ -120,6 +121,11 @@ export class App implements TokenSource {
   /** This app's spaces: its end users, each a producer with an igni of its own. */
   get spaces(): Spaces {
     return new Spaces(this);
+  }
+
+  /** This app's keep-awake windows: its own VM's, and those of its spaces. */
+  get keepAwake(): KeepAwake {
+    return new KeepAwake(this);
   }
 
   private async signIn(): Promise<IssuedToken> {

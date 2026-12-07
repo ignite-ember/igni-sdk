@@ -7,6 +7,7 @@ Read from the code: every public name below, its signature and its docstring. Im
 | Name | What it is |
 |---|---|
 | [`VmProfileRefused`](#vmprofilerefused) | igni read the VM profile request and refused it. Sending it again will not help. |
+| [`KeepAwakeRefused`](#keepawakerefused) | igni read the keep-awake window and refused it. Sending it again will not help. |
 | [`BundleError`](#bundleerror) | The extension bundle is unreadable, or could not be built. |
 | [`ConfigurationError`](#configurationerror) | The service is missing something it needs to be part of igni. |
 | [`EventRefused`](#eventrefused) | igni read the event and refused it. Sending it again will not help. |
@@ -26,6 +27,16 @@ class VmProfileRefused(IgniError)
 Based on [`IgniError`](/docs/sdk/igni-service/reference-errors#ignierror).
 
 igni read the VM profile request and refused it. Sending it again will not help.
+
+## KeepAwakeRefused
+
+```python
+class KeepAwakeRefused(IgniError)
+```
+
+Based on [`IgniError`](/docs/sdk/igni-service/reference-errors#ignierror).
+
+igni read the keep-awake window and refused it. Sending it again will not help.
 
 ## BundleError
 

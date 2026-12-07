@@ -2,7 +2,7 @@
 
 # VM profiles and IgniApp
 
-Read from the code: every public name below, its signature and its docstring. Import `igni_service` — defined in `igni_service`, `igni_service.app`, `igni_service.vm_events`, `igni_service.vm_profiles`.
+Read from the code: every public name below, its signature and its docstring. Import `igni_service` — defined in `igni_service`, `igni_service.app`, `igni_service.keep_awake`, `igni_service.vm_events`, `igni_service.vm_profiles`.
 
 | Name | What it is |
 |---|---|
@@ -17,6 +17,10 @@ Read from the code: every public name below, its signature and its docstring. Im
 | [`KILL_REASONS`](#kill-reasons) | Why Fleet lost a VM, as known today: out of memory; its node agent stopped without saving it; the agent was stopped before it could save it; the server restarted; the VM's own process exited. |
 | [`NEXT_STARTS`](#next-starts) | How a VM starts next, as known today: where it left off (nothing lost), or a clean boot (the workspace's files kept, running processes lost). |
 | [`OOM_VICTIMS`](#oom-victims) | Out of memory only, as known today: the server ran out (`node_agent`, `vm`), or the VM hit its own limit (`vm_limit`). |
+| [`AppKeepAwake`](#appkeepawake) | The keep-awake windows an app holds: its own VM's, and those of its spaces'. |
+| [`KeepAwakeProducer`](#keepawakeproducer) | Whose VM the window is for: the app's own, or one of its spaces'. |
+| [`KeepAwakeRequest`](#keepawakerequest) | What an app asks for: how long the VM stays awake. |
+| [`KeepAwakeWindow`](#keepawakewindow) | The window igni server holds: whose VM, and until when. |
 
 ## AppVmProfile
 
@@ -388,3 +392,143 @@ OOM_VICTIMS: tuple = ('node_agent', 'vm', 'vm_limit')
 ```
 
 Out of memory only, as known today: the server ran out (`node_agent`, `vm`), or the VM hit its own limit (`vm_limit`).
+
+## AppKeepAwake
+
+```python
+class AppKeepAwake
+AppKeepAwake(app_id: str, caller: AppCaller)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `app_id` | `str` | required | The app's id, as an org admin registered it: whose windows these are. |
+| `caller` | `AppCaller` | required | What calls igni as this app: `IgniApp.request`. |
+
+The keep-awake windows an app holds: its own VM's, and those of its spaces'.
+
+### AppKeepAwake.hold()
+
+```python
+async def hold(seconds: int) -> KeepAwakeWindow
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `seconds` | `int` | required | How long the VM stays awake, in seconds. |
+
+Hold this app's own VM awake for `seconds`.
+
+Asking again extends the window: the later deadline is kept.
+
+### AppKeepAwake.hold_space()
+
+```python
+async def hold_space(external_id: str, seconds: int) -> KeepAwakeWindow
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `external_id` | `str` | required | The end user's id, as the app knows them: whose space's VM the window is for. |
+| `seconds` | `int` | required | How long the VM stays awake, in seconds. |
+
+Hold the VM of the space `external_id` awake for `seconds`.
+
+### AppKeepAwake.status()
+
+```python
+async def status() -> KeepAwakeWindow | None
+```
+
+The window this app's own VM holds now; `None` when it holds none.
+
+### AppKeepAwake.space_status()
+
+```python
+async def space_status(external_id: str) -> KeepAwakeWindow | None
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `external_id` | `str` | required | The end user's id, as the app knows them: whose space's VM the window is for. |
+
+The window the space `external_id`'s VM holds now; `None` when it holds none.
+
+### AppKeepAwake.release()
+
+```python
+async def release() -> None
+```
+
+Let this app's own VM sleep as soon as it is done.
+
+### AppKeepAwake.release_space()
+
+```python
+async def release_space(external_id: str) -> None
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `external_id` | `str` | required | The end user's id, as the app knows them: whose space's VM the window is for. |
+
+Let the space `external_id`'s VM sleep as soon as it is done.
+
+## KeepAwakeProducer
+
+```python
+class KeepAwakeProducer(BaseModel)
+KeepAwakeProducer(
+    *,
+    kind: Literal['app', 'space'],
+    id: Annotated[str, MinLen(min_length=1)],
+)
+```
+
+Whose VM the window is for: the app's own, or one of its spaces'.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `kind` | `KeepAwakeKind` | required | `app` or `space`. |
+| `id` | `str` | required | The app's id, or the space's own id — not the external id the app used. |
+
+## KeepAwakeRequest
+
+```python
+class KeepAwakeRequest(BaseModel)
+KeepAwakeRequest(*, seconds: Annotated[int, Ge(ge=1)])
+```
+
+What an app asks for: how long the VM stays awake.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `seconds` | `int` | required | How long the VM stays awake, in seconds. |
+
+### KeepAwakeRequest.body()
+
+```python
+def body() -> dict[str, object]
+```
+
+The JSON igni is sent.
+
+## KeepAwakeWindow
+
+```python
+class KeepAwakeWindow(BaseModel)
+KeepAwakeWindow(
+    *,
+    producer: KeepAwakeProducer,
+    keep_awake_until: datetime,
+    seconds: int,
+)
+```
+
+The window igni server holds: whose VM, and until when.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `producer` | `KeepAwakeProducer` | required | Whose VM the window is for. |
+| `keep_awake_until` | `datetime` | required | When the VM stays awake until. |
+| `seconds` | `int` | required | The window's length, in seconds. |
