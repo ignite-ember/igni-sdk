@@ -28,6 +28,7 @@ from igni_service.errors import (
     EventRefused,
     IgniError,
     IgniUnavailable,
+    KeepAwakeRefused,
     KeyStoreError,
     NotificationRefused,
     ServiceNotApproved,
@@ -36,6 +37,12 @@ from igni_service.errors import (
 )
 from igni_service.events import EventAccepted, Producer
 from igni_service.host import Host
+from igni_service.keep_awake import (
+    AppKeepAwake,
+    KeepAwakeProducer,
+    KeepAwakeRequest,
+    KeepAwakeWindow,
+)
 from igni_service.keystore import KeyCipher, KeyStore, MemoryKeyStore, StoredKey
 from igni_service.notifications import Delivered, Notification, Target
 from igni_service.service import IgniService
@@ -74,6 +81,11 @@ __all__ = [
     "KILL_REASONS",
     "NEXT_STARTS",
     "OOM_VICTIMS",
+    "AppKeepAwake",
+    "KeepAwakeProducer",
+    "KeepAwakeRequest",
+    "KeepAwakeWindow",
+    "KeepAwakeRefused",
     "BearerCors",
     "BearerDependencies",
     "BundleError",

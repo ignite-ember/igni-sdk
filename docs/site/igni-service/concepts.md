@@ -211,3 +211,25 @@ the service starts and serves either way.
 A bundle igni refuses, or one that cannot be read, is logged as an error
 and not retried: the same bytes would be refused again. The service keeps
 running.
+
+## Holding a VM awake
+
+A Fleet VM sleeps when nothing needs it, and waking it takes seconds. An
+app that will need its own VM, or the VM of one of its spaces, again soon
+asks igni server to hold it awake: igni server keeps the deadline and
+passes it on the producer feed, and the node agent enforces it.
+
+```python
+held = await app.keep_awake.hold(1800)      # half an hour
+print(held.producer.kind, held.producer.id, held.keep_awake_until)
+```
+
+`hold()` asks for the window, `status()` reads it (`None` when there is
+none), and `release()` gives it up. `hold_space()`, `space_status()` and
+`release_space()` do the same for one of the app's spaces, named by the id
+the app knows that end user by — the answer names the space by igni
+server's own id, which is not that one. Asking again extends the window:
+the later deadline is the one kept.
+
+A window igni server will not hold raises `KeepAwakeRefused`; anything
+else raises `IgniUnavailable`.

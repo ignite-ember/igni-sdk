@@ -147,6 +147,8 @@ export class FakeIgni {
   readonly spaceSecrets = new Map<string, Map<string, string>>();
   /** The app's approvals policy, as its org admin set it. */
   appApprovals: { approvals: "ask" | "rules" | "sandbox" } = { approvals: "sandbox" };
+  /** The keep-awake windows the fake holds, by producer. */
+  readonly keepAwakeWindows = new Map<string, { until: string; seconds: number }>();
   readonly sockets = new Set<WebSocket>();
   /** Workflow runs, as igni keeps and pushes them. */
   readonly workflows = new FakeWorkflows((ev) => this.broadcast(ev));
@@ -609,6 +611,15 @@ export class FakeIgni {
     if (/^\/v1\/apps\/[^/]+\/approvals$/.test(path)) {
       return this.json(res, this.appApprovals);
     }
+    const keepAwake = /^\/v1\/apps\/([^/]+)\/keep-awake$/.exec(path);
+    if (keepAwake) {
+      return this.keepAwake(req, res, { kind: "app", id: decodeURIComponent(keepAwake[1]) });
+    }
+    const spaceKeepAwake = /^\/v1\/apps\/[^/]+\/spaces\/([^/]+)\/keep-awake$/.exec(path);
+    if (spaceKeepAwake) {
+      const externalId = decodeURIComponent(spaceKeepAwake[1]);
+      return this.keepAwake(req, res, { kind: "space", id: `sp-${externalId}` });
+    }
     const secrets = /^\/v1\/apps\/[^/]+\/spaces\/([^/]+)\/secrets(?:\/([^/]+))?$/.exec(path);
     if (secrets) {
       return this.secrets(req, res, decodeURIComponent(secrets[1]), secrets[2] ?? "");
@@ -616,6 +627,50 @@ export class FakeIgni {
     const spaces = /^\/v1\/apps\/[^/]+\/spaces(?:\/(.+))?$/.exec(path);
     if (spaces) {
       return this.spaces(req, res, spaces[1] ? decodeURIComponent(spaces[1]) : "");
+    }
+    res.writeHead(404).end();
+  }
+
+  /** The keep-awake window of a producer: `PUT` holds it, `GET` reads it, `DELETE` gives it up. */
+  private keepAwake(req: IncomingMessage, res: ServerResponse, producer: { kind: string; id: string }): void {
+    const key = `${producer.kind}:${producer.id}`;
+    const held = this.keepAwakeWindows.get(key);
+    if (req.method === "PUT") {
+      let body = "";
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        let wanted: { seconds?: number } = {};
+        try {
+          wanted = JSON.parse(body || "{}") as { seconds?: number };
+        } catch {
+          res.writeHead(422, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ detail: "not JSON" }));
+          return;
+        }
+        const seconds = typeof wanted.seconds === "number" ? wanted.seconds : 0;
+        if (seconds < 1) {
+          res.writeHead(422, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ detail: "seconds must be 1 or more" }));
+          return;
+        }
+        const until = new Date(Date.now() + seconds * 1000).toISOString();
+        this.keepAwakeWindows.set(key, { until, seconds });
+        this.json(res, { producer, keep_awake_until: until, seconds });
+      });
+      return;
+    }
+    if (req.method === "GET") {
+      if (!held) {
+        res.writeHead(404).end();
+        return;
+      }
+      this.json(res, { producer, keep_awake_until: held.until, seconds: held.seconds });
+      return;
+    }
+    if (req.method === "DELETE") {
+      this.keepAwakeWindows.delete(key);
+      res.writeHead(204).end();
+      return;
     }
     res.writeHead(404).end();
   }

@@ -99,6 +99,27 @@ class IgniPaths:
         return f"{cls.APPS}/{cls._segment(app_id)}/vm-profile"
 
     @classmethod
+    def app_keep_awake(cls, app_id: str) -> str:
+        """An app's own keep-awake window: how long its VM stays awake.
+
+        Args:
+            app_id: The app's id, as an org admin registered it: whose VM's
+                window this is.
+        """
+        return f"{cls.APPS}/{cls._segment(app_id)}/keep-awake"
+
+    @classmethod
+    def app_space_keep_awake(cls, app_id: str, external_id: str) -> str:
+        """A space of an app: the keep-awake window of that space's VM.
+
+        Args:
+            app_id: The app's id, as an org admin registered it: whose space's
+                window this is.
+            external_id: The end user's id, as the app knows them.
+        """
+        return f"{cls.APPS}/{cls._segment(app_id)}/spaces/{cls._segment(external_id)}/keep-awake"
+
+    @classmethod
     def service_event(cls, event_id: str) -> str:
         """What became of one item this service sent.
 

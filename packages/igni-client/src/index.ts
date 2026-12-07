@@ -47,6 +47,8 @@ export { SpaceSecrets } from "./auth/space-secrets.js";
 export { ApprovalPolicies } from "./auth/approvals.js";
 export type { AppApprovals, ApprovalsPolicy } from "./auth/approvals.js";
 export type { SecretName } from "./auth/space-secrets.js";
+export { KeepAwake } from "./auth/keepAwake.js";
+export type { KeepAwakeWindow } from "./auth/keepAwake.js";
 export type { TokenSource } from "./auth/tokens.js";
 export { AppKey, ALGORITHM, EC_ALGORITHM } from "./auth/keys.js";
 export type { EcJwk, Jwk, JwkSet, RsaJwk } from "./auth/keys.js";

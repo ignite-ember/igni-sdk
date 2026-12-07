@@ -61,6 +61,7 @@ PYTHON_AREAS: Mapping[str, list[Area]] = {
                 "igni_service.vm_profiles",
                 "igni_service.vm_events",
                 "igni_service.app",
+                "igni_service.keep_awake",
                 "igni_service:KILL_REASONS",
                 "igni_service:OOM_VICTIMS",
                 "igni_service:NEXT_STARTS",

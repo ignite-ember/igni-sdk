@@ -659,6 +659,33 @@ def app_vm_profile(app_id: str) -> str
 
 The profile an app's VM gets now.
 
+### IgniPaths.app_keep_awake()
+
+```python
+@classmethod
+def app_keep_awake(app_id: str) -> str
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `app_id` | `str` | required | The app's id, as an org admin registered it: whose VM's window this is. |
+
+An app's own keep-awake window: how long its VM stays awake.
+
+### IgniPaths.app_space_keep_awake()
+
+```python
+@classmethod
+def app_space_keep_awake(app_id: str, external_id: str) -> str
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `app_id` | `str` | required | The app's id, as an org admin registered it: whose space's window this is. |
+| `external_id` | `str` | required | The end user's id, as the app knows them. |
+
+A space of an app: the keep-awake window of that space's VM.
+
 ### IgniPaths.service_event()
 
 ```python

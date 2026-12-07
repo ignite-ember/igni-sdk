@@ -831,6 +831,14 @@ class ServiceVmProfile(BaseModel):   # host.extension_vm_profile()
     request: VmProfileRequestRecord | None
     profile: EffectiveVmProfile | None   # None until approved
     assigned: Assigned               # groups: int, apps: int
+
+class KeepAwakeRequest(BaseModel):  # unknown fields refused
+    seconds: int                     # ≥ 1: how long the VM stays awake
+
+class KeepAwakeWindow(BaseModel):   # the window igni server holds
+    producer: KeepAwakeProducer      # kind "app" or "space", and its own id
+    keep_awake_until: datetime       # when the VM stays awake until
+    seconds: int                     # the window's length
 ```
 
 The same request sent again changes nothing and keeps its state. A
@@ -861,6 +869,7 @@ class IgniApp:
     app_id: str
     vm_profile: AppVmProfiles
     vm_events: AppVmEvents
+    keep_awake: AppKeepAwake
 
     async def public_jwks(self) -> JwkSet: ...
     async def thumbprint(self) -> str: ...
@@ -899,9 +908,19 @@ class IgniApp:
   and its state; `None` if the app never asked.
 - `vm_profile.effective() -> AppVmProfile` — what the app's VM gets now:
   the approved profile, or the organisation's default.
+- `keep_awake.hold(seconds) -> KeepAwakeWindow` — hold the app's own VM
+  awake for `seconds`.
+- `keep_awake.status() -> KeepAwakeWindow | None` — the window it holds
+  now; `None` when it holds none.
+- `keep_awake.release()` — give the window up.
+- `keep_awake.hold_space(external_id, seconds)`,
+  `keep_awake.space_status(external_id)` and
+  `keep_awake.release_space(external_id)` — the same, for one of the
+  app's spaces.
 
 The three `vm_profile` calls raise `VmProfileRefused` for a 4xx other than
-429 and `IgniUnavailable` otherwise.
+429 and `IgniUnavailable` otherwise; the `keep_awake` calls raise
+`KeepAwakeRefused` and `IgniUnavailable` the same way.
 
 Nothing in this SDK can approve, reject, define or assign profiles: those
 take an org admin's portal session, which no service or app token is.
@@ -997,6 +1016,7 @@ split is about what to do next.
 | `NotificationRefused` | `IgniError` | igni read the notifications and said no; `.status`, `.detail` | fix the notifications; resending will not help |
 | `EventRefused` | `IgniError` | igni read an event, message, upload or status request and said no; `.status`, `.detail` | check membership, the extension's grants, the item |
 | `VmProfileRefused` | `IgniError` | igni read a VM profile request and said no (over the caps, malformed, not the caller's app); `.status`, `.detail` | change the request |
+| `KeepAwakeRefused` | `IgniError` | igni read a keep-awake window and said no; `.status`, `.detail` | change the request |
 | `KeyStoreError` | `IgniError` | the service's key cannot be stored or read | an operator fixes the configuration |
 | `BundleError` | `IgniError` | the extension bundle is unreadable, or cannot be built | fix the extension or the build |
 | `ConfigurationError` | `IgniError` | the service was started without what it needs | set the environment |
