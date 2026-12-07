@@ -27,6 +27,7 @@ from igni_client.testing.inbound import ClientFrame
 from igni_client.testing.methods import FakeMethods
 from igni_client.testing.runs import FakeRuns
 from igni_client.testing.server import FakeSocket, LocalHandshake, Reply
+from igni_client.testing.workflows import FakeWorkflows
 
 
 class FakeIgni:
@@ -46,6 +47,8 @@ class FakeIgni:
         )
         self.methods = FakeMethods()
         self.runs = FakeRuns(self.socket)
+        #: Workflow runs, as igni keeps and pushes them.
+        self.workflows = FakeWorkflows(self.socket)
         #: How a slash command is answered: a function of its text.
         self.commands: Callable[[str], CommandResult] = lambda text: CommandResult(
             kind="info", content=f"ran {text}"
@@ -150,6 +153,11 @@ class FakeIgni:
                 "list_session_states" not in self.methods.answers
             ):
                 await reply(FakeMethods.reply(frame, self.runs.states()))
+            case RpcRequest(method=method) if (
+                self.workflows.plays(method) and method not in self.methods.answers
+            ):
+                self.methods.calls.append(frame)
+                await reply(await self.workflows.answer(frame))
             case RpcRequest():
                 await reply(await self.methods.answer(frame))
             case Command():

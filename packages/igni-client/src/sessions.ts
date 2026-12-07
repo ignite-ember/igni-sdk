@@ -9,19 +9,24 @@ import type { RunPaused, SessionListEntry } from "./models.generated.js";
 import { Reply } from "./replies.js";
 import { Approver } from "./approvals.js";
 import { Run, answerElsewhere, type RunItem } from "./runs.js";
+import { Workflows } from "./workflows.js";
 
 /** One of igni's sessions, attached to this client. */
 export class Session extends SessionApi {
   /** The folder this session works in, as igni bound it. */
   projectDir: string;
+  /** Workflows: scripted runs this session starts, reads back and follows. */
+  override readonly workflows: Workflows;
 
   constructor(
     private readonly conn: Connection,
     sessionId: string,
     projectDir = "",
   ) {
-    super(new Caller(conn, sessionId));
+    const caller = new Caller(conn, sessionId);
+    super(caller);
     this.projectDir = projectDir;
+    this.workflows = new Workflows(caller, conn);
   }
 
   get id(): string {

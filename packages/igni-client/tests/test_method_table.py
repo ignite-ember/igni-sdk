@@ -161,6 +161,10 @@ PLAYED = {
     "get_chat_history",
     "cancel_run",
     "list_session_states",
+    # `FakeIgni.workflows` reads the runs it keeps back.
+    "get_workflow_run",
+    "list_workflow_runs",
+    "list_workflow_events",
 }
 
 

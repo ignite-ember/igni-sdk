@@ -11,8 +11,11 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | Method | What it does |
 |---|---|
 | [`session.workflows.cancel()`](/docs/sdk/igni-client/workflows#session-workflows-cancel) | Stop a running workflow of this session. |
+| [`session.workflows.events()`](/docs/sdk/igni-client/workflows#session-workflows-events) | Read a workflow run's events after a point, oldest first. |
+| [`session.workflows.get()`](/docs/sdk/igni-client/workflows#session-workflows-get) | Read one workflow run of this session, as far as it has gone. |
 | [`session.workflows.list()`](/docs/sdk/igni-client/workflows#session-workflows-list) | List the workflows this session's project can run. |
 | [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run) | Start a workflow in this session and return its run id at once. |
+| [`session.workflows.runs()`](/docs/sdk/igni-client/workflows#session-workflows-runs) | List this session's workflow runs, newest first. |
 
 ## session.workflows.cancel()
 
@@ -67,6 +70,117 @@ print("cancelled" if cancelled.cancelled else "already over")
 ```typescript
 const cancelled = await session.workflows.cancel("wf_7");
 console.log(cancelled.cancelled ? "cancelled" : "already over");
+```
+
+## session.workflows.events()
+
+Read a workflow run's events after a point, oldest first.
+
+```python
+async def events(self, workflow_run_id: str, *, since: int = 0) -> WorkflowEventsPage
+```
+
+```typescript
+events(workflow_run_id: string, since?: number): Promise<WorkflowEventsPage>
+```
+
+`workflow_run_id` is the run; `since` the `run_seq` of the
+last event already seen (0, the default, for all of them). At
+most 1000 events come back at once. Each event is the
+`workflow_event` push's payload as it was sent. Returns the `events`, the run's `state` and
+`last_seq`, and `more` when events past the last one returned
+are left. To follow a run without a gap or a repeat, listen to the
+pushes first, read from `since`, then take only the pushes with a
+`run_seq` past the last one read; after a reconnect, read again
+from the last one seen. Fails when the session has no run by that
+id.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `since` | `int` | `0` | The `run_seq` of the last event already seen: only later events are returned. `0` (the default) reads from the first. |
+| `workflow_run_id` | `str` | required | Id of the workflow run. |
+
+**Returns** [`WorkflowEventsPage`](/docs/sdk/igni-client/models-reference#workfloweventspage).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `list_workflow_events`, scope `session`, area `workflows`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+page = await session.workflows.events("wf_7", since=12)
+for record in page.events:
+    print(record.run_seq, record.type)
+print(page.state, "more" if page.more else "up to date")
+```
+
+```typescript
+const page = await session.workflows.events("wf_7", 12);
+for (const record of page.events) {
+  console.log(record.run_seq, record.type);
+}
+console.log(page.state, page.more ? "more" : "up to date");
+```
+
+## session.workflows.get()
+
+Read one workflow run of this session, as far as it has gone.
+
+```python
+async def get(self, workflow_run_id: str) -> WorkflowRunDetail
+```
+
+```typescript
+get(workflow_run_id: string): Promise<WorkflowRunDetail>
+```
+
+`workflow_run_id` is the run (from `session.workflows.run()` or
+`session.workflows.runs()`). Returns its `name`, the `args` it was
+started with, its `state`, the phase it is in, every phase it
+entered, every `agent()` call with its label, agent, state and
+timings, the lines it logged, and its `result` or `error` once
+it ended. `last_seq` is the `run_seq` of the latest event the
+report includes: the `workflow_event` pushes after it carry a
+higher one, so a client that attaches late reads this, then folds
+in only the pushes past `last_seq`. Fails when the session has no
+run by that id.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `workflow_run_id` | `str` | required | Id of the workflow run to read. |
+
+**Returns** [`WorkflowRunDetail`](/docs/sdk/igni-client/models-reference#workflowrundetail).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `get_workflow_run`, scope `session`, area `workflows`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+run = await session.workflows.get("wf_7")
+print(run.state, run.current_phase, run.last_seq)
+for call in run.agent_calls:
+    print(call.label, call.state, call.started_at)
+```
+
+```typescript
+const run = await session.workflows.get("wf_7");
+console.log(run.state, run.current_phase, run.last_seq);
+for (const call of run.agent_calls) {
+  console.log(call.label, call.state, call.started_at);
+}
 ```
 
 ## session.workflows.list()
@@ -183,4 +297,49 @@ for await (const event of run) {
 }
 const started = await run.result();
 console.log(started.workflow_run_id);
+```
+
+## session.workflows.runs()
+
+List this session's workflow runs, newest first.
+
+```python
+async def runs(self) -> list[WorkflowRunSummary]
+```
+
+```typescript
+runs(): Promise<WorkflowRunSummary[]>
+```
+
+Each run has its `workflow_run_id`, `name`,
+`state`, when it started and ended, the phase it is in and the
+`run_seq` of its latest event. A session keeps its last 50 runs:
+starting another drops the oldest's events. A run keeps every event
+but its `log` lines past the first 2000, which are pushed live and
+not kept.
+
+Takes no arguments.
+
+**Returns** `list[`[`WorkflowRunSummary`](/docs/sdk/igni-client/models-reference#workflowrunsummary)`]`.
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `list_workflow_runs`, scope `session`, area `workflows`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+for workflow_run_summary in await session.workflows.runs():
+    print(workflow_run_summary.name, workflow_run_summary.current_phase)
+```
+
+```typescript
+for (const workflow_run_summary of await session.workflows.runs()) {
+  console.log(workflow_run_summary.name, workflow_run_summary.current_phase);
+}
 ```

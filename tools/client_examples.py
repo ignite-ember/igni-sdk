@@ -381,6 +381,18 @@ async with session.workflows.run("nightly", args={"branch": "main"}) as run:
 cancelled = await session.workflows.cancel("wf_7")
 print("cancelled" if cancelled.cancelled else "already over")
 """,
+    "get_workflow_run": """
+run = await session.workflows.get("wf_7")
+print(run.state, run.current_phase, run.last_seq)
+for call in run.agent_calls:
+    print(call.label, call.state, call.started_at)
+""",
+    "list_workflow_events": """
+page = await session.workflows.events("wf_7", since=12)
+for record in page.events:
+    print(record.run_seq, record.type)
+print(page.state, "more" if page.more else "up to date")
+""",
     "ensure_mcp": """
 ready = await session.mcp.ensure()
 print("connected:", ready.connected, "failed:", ready.failed)
@@ -804,6 +816,20 @@ console.log(started.workflow_run_id);
     "cancel_workflow": """
 const cancelled = await session.workflows.cancel("wf_7");
 console.log(cancelled.cancelled ? "cancelled" : "already over");
+""",
+    "get_workflow_run": """
+const run = await session.workflows.get("wf_7");
+console.log(run.state, run.current_phase, run.last_seq);
+for (const call of run.agent_calls) {
+  console.log(call.label, call.state, call.started_at);
+}
+""",
+    "list_workflow_events": """
+const page = await session.workflows.events("wf_7", 12);
+for (const record of page.events) {
+  console.log(record.run_seq, record.type);
+}
+console.log(page.state, page.more ? "more" : "up to date");
 """,
     "ensure_mcp": """
 const ready = await session.mcp.ensure();

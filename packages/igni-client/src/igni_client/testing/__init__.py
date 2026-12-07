@@ -15,7 +15,9 @@ discovery (`/v1/me/cloud`) in front.
             assert str(await session.ask("hi")) == "you said hi"
 
 Each part is a collaborator a test talks to: `fake.runs` (the script, and
-every approval answer), `fake.methods` (answers, models, history,
+every approval answer), `fake.workflows` (workflow runs: `start()`,
+`emit()`, `finish()`, `fail()`, `interrupt()`, each event pushed and kept
+for `get_workflow_run`, `list_workflow_runs` and `list_workflow_events`), `fake.methods` (answers, models, history,
 sessions; `unbound_for(n)`), `fake.socket` (everything received,
 `broadcast`, and what Fleet does under you: `move()`, `drop(code)`,
 `busy_next(n)`, and `push(channel, payload)` for what igni's tools push),
@@ -38,6 +40,7 @@ from igni_client.testing.runs import FakeRuns
 from igni_client.testing.samples import sample
 from igni_client.testing.server import FakeSocket, LocalHandshake
 from igni_client.testing.steps import Delay, Pause, Script, Step, Steps
+from igni_client.testing.workflows import FakeWorkflowRun, FakeWorkflows
 
 __all__ = [
     "ClientFrame",
@@ -47,6 +50,8 @@ __all__ = [
     "FakeMethods",
     "FakeRuns",
     "FakeServer",
+    "FakeWorkflowRun",
+    "FakeWorkflows",
     "FakeSocket",
     "LocalHandshake",
     "Pause",

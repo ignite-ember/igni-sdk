@@ -4083,6 +4083,35 @@ class WindowModelState(Model):
     """The dock's files and terminal for the session."""
 
 
+class WorkflowAgentCall(Model):
+    """One `agent()` call a run made."""
+
+    agent: str | None = None
+    """The agent the call ran as; null for igni's main team."""
+    duration_ms: int | None = None
+    """How long it took, in milliseconds; null while running."""
+    ended_at: int | None = None
+    """When it ended, in Unix epoch milliseconds; null while running."""
+    error: str = ""
+    """Why a failed or timed-out call failed."""
+    id: str
+    """The call's id within the run."""
+    label: str
+    """The workflow's own name for the call (`agent` when unnamed)."""
+    phase_id: str | None = None
+    """The phase the call was made in; null outside any phase."""
+    prompt_preview: str = ""
+    """The call's prompt cut at 240 characters; empty when not text."""
+    result: str = ""
+    """A completed call's answer as text (JSON for a non-string answer), cut at 240 characters; empty otherwise."""
+    result_truncated: bool = False
+    """Whether `result` was cut short."""
+    started_at: int
+    """When it started, in Unix epoch milliseconds."""
+    state: Literal["running", "completed", "failed", "timeout"]
+    """Where the call stands."""
+
+
 class WorkflowCancelRequest(Args):
     """Arguments for cancelling a running workflow."""
 
@@ -4108,6 +4137,8 @@ class WorkflowEventRecord(Model):
     """Name of the workflow."""
     payload: dict[str, JsonValue]
     """Event details; keys depend on `type`. `agent_started` carries `prompt_preview`, the call's prompt cut at 240 characters. `agent_completed` carries `status` (`completed`, `failed` or `timeout`) and `duration_ms`; a completed call adds `result` (its answer as text, JSON for a non-string answer, cut at 240 characters), `result_length` (the whole text's length) and `result_truncated`; a failed or timed-out call adds `error`. For the final event added by igni: `status` (`completed`, `failed` or `cancelled`), `exit_code` and `synthetic`."""
+    run_seq: int = 0
+    """Position of the event in its run as igni recorded it: `1` for the first, one more for each event after, with no gaps and no repeats, the final event igni adds itself included. Pass the last one seen as `since` to `list_workflow_events` to read what came after it. `0` only in a record kept by an igni from before it numbered them; a read numbers those in order."""
     seq: int
     """Order of the event within its run, from `0`. `-1` for the final event igni adds itself when the workflow process exits without reporting an end."""
     ts: int
@@ -4116,6 +4147,30 @@ class WorkflowEventRecord(Model):
     """Event kind, e.g. `workflow_meta`, `phase_*`, `agent_*`, `parallel_*`, `pipeline_*`, `log`, and the final `workflow_completed` or `workflow_failed`."""
     workflow_run_id: str
     """Id of the workflow run the event belongs to."""
+
+
+class WorkflowEventsPage(Model):
+    """A run's events after a point, oldest first."""
+
+    events: list[WorkflowEventRecord]
+    """The events after `since`, oldest first, as the `workflow_event` push carried them."""
+    last_seq: int
+    """`run_seq` of the run's latest event."""
+    more: bool
+    """Whether events after the last one returned are left: read again from it."""
+    state: Literal["running", "cancelling", "completed", "failed", "cancelled", "interrupted"]
+    """Where the run stands now."""
+    workflow_run_id: str
+    """Id of the run."""
+
+
+class WorkflowEventsRequest(Args):
+    """Arguments for reading a workflow run's events after a point."""
+
+    since: int = 0
+    """The `run_seq` of the last event already seen: only later events are returned. `0` (the default) reads from the first."""
+    workflow_run_id: str = Field(min_length=1)
+    """Id of the workflow run."""
 
 
 class WorkflowListItem(Model):
@@ -4141,6 +4196,17 @@ class WorkflowListRequest(Args):
     """
 
 
+class WorkflowLogLine(Model):
+    """One line a run wrote with `log()` (or `console.log`)."""
+
+    phase_id: str | None = None
+    """The phase it was written in; null outside any phase."""
+    text: str
+    """The line."""
+    ts: int
+    """When it was written, in Unix epoch milliseconds."""
+
+
 class WorkflowPhase(Model):
     """One step of a workflow, as the workflow describes itself."""
 
@@ -4148,6 +4214,67 @@ class WorkflowPhase(Model):
     """Longer explanation of what the phase does; may be empty."""
     title: str
     """Short name of the phase."""
+
+
+class WorkflowPhaseProgress(Model):
+    """One phase a run has entered."""
+
+    duration_ms: int | None = None
+    """How long it took, in milliseconds; null while running."""
+    ended_at: int | None = None
+    """When it ended, in Unix epoch milliseconds; null while running."""
+    phase_id: str
+    """The phase's id within the run."""
+    started_at: int
+    """When it started, in Unix epoch milliseconds."""
+    state: Literal["running", "completed", "failed", "cancelled"]
+    """Where the phase stands."""
+    title: str
+    """The phase's title, as the workflow named it."""
+
+
+class WorkflowRunDetail(Model):
+    """One workflow run of the session, as far as it has gone."""
+
+    agent_calls: list[WorkflowAgentCall]
+    """Its `agent()` calls, in the order they started."""
+    args: dict[str, JsonValue]
+    """The input the run was started with."""
+    current_phase: str | None = None
+    """Title of the phase it is in; null outside any phase or once ended."""
+    duration_ms: int | None = None
+    """How long it ran, in milliseconds; null until it ended."""
+    ended_at: int | None = None
+    """When it ended, in Unix epoch milliseconds; null while it runs or when it was interrupted."""
+    error: str = ""
+    """Why a failed run failed; empty otherwise."""
+    last_seq: int
+    """`run_seq` of the run's latest event: follow from here for what comes next."""
+    logs: list[WorkflowLogLine]
+    """The lines it logged, in order."""
+    name: str
+    """Name of the workflow."""
+    phases: list[WorkflowPhaseProgress]
+    """The phases it entered, in order."""
+    result: JsonValue = None
+    """What a completed run returned; null otherwise."""
+    started_at: int
+    """When it started, in Unix epoch milliseconds."""
+    state: Literal["running", "cancelling", "completed", "failed", "cancelled", "interrupted"]
+    """Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end."""
+    workflow_run_id: str
+    """Id of the run."""
+
+
+class WorkflowRunGetRequest(Args):
+    """Arguments for reading one workflow run."""
+
+    workflow_run_id: str = Field(min_length=1)
+    """Id of the workflow run to read."""
+
+
+class WorkflowRunListRequest(Args):
+    """`LIST_WORKFLOW_RUNS` params: none (`session_id` and the like are ignored)."""
 
 
 class WorkflowRunRequest(Args):
@@ -4172,6 +4299,25 @@ class WorkflowRunResponse(Model):
     """Name of the workflow that was started."""
     workflow_run_id: str
     """Id of the new run; use it to match events and to cancel the run."""
+
+
+class WorkflowRunSummary(Model):
+    """One workflow run of the session, in brief."""
+
+    current_phase: str | None = None
+    """Title of the phase it is in; null outside any phase or once ended."""
+    ended_at: int | None = None
+    """When it ended, in Unix epoch milliseconds; null while it runs or when it was interrupted."""
+    last_seq: int
+    """`run_seq` of the run's latest event: follow from here for what comes next."""
+    name: str
+    """Name of the workflow."""
+    started_at: int
+    """When it started, in Unix epoch milliseconds."""
+    state: Literal["running", "cancelling", "completed", "failed", "cancelled", "interrupted"]
+    """Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end."""
+    workflow_run_id: str
+    """Id of the run."""
 
 
 class WorkflowTurn(Model):

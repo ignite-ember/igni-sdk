@@ -12,6 +12,7 @@ from igni_client.models import QueueMessage, RunPaused, SessionListEntry, UserMe
 from igni_client.replies import Reply
 from igni_client.runs import Run, RunItem, answer_elsewhere
 from igni_client.wire import Event
+from igni_client.workflows import Workflows
 
 
 class Session(SessionApi):
@@ -22,9 +23,13 @@ class Session(SessionApi):
     `session.history`, `session.mcp` and the rest (`igni_client.api.SessionApi`).
     """
 
+    workflows: Workflows
+    """Workflows: scripted runs this session starts, reads back and follows."""
+
     def __init__(self, conn: Connection, session_id: str, project_dir: str = "") -> None:
         super().__init__(Caller(conn, session_id))
         self._conn = conn
+        self.workflows = Workflows(self._caller, conn)
         #: The folder this session works in, as igni bound it.
         self.project_dir = project_dir
 
