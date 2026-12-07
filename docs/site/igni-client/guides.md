@@ -548,9 +548,23 @@ on.
   or a command in somebody else's VM; `GroupIsLocalOnly`, a `NotAllowed`,
   when the person's group runs igni only on the desktop (see
   [Where the group runs igni](/docs/sdk/igni-client/fleet-discovery-and-signing-in#where-the-group-runs-igni)). None is retried.
-- **The token ran out.** The gateway closes a socket whose token expired
-  (`1008 token_expired`); the client opens it again with a fresh token,
-  as after a drop.
+- **The token runs out.** The gateway closes a socket when the token it
+  was opened with runs out — an app's lasts ten minutes, an API key's
+  session fifteen. A gateway that says how long the socket has (Fleet's,
+  from the release after 0.1.15) is sent a fresh token from `auth` on the
+  open socket a minute before, and the socket, with every run on it, goes
+  on. An older
+  gateway closes it (`1008 token_expired`), and the client opens it again
+  with a fresh token, as after a drop.
+- **The line dropped.** The socket is opened again with a fresh token,
+  backing off, and the sessions re-attached. A call in flight ends with
+  `RunInterrupted` (its answer may be lost); a run does not. Once the
+  socket is open again the client asks igni after it: still going, it is
+  followed on, and an approval igni asked for while the socket was down
+  is offered then (the attach shows it again); over while the socket was
+  down, the run ends with `RunInterrupted`, as its end was lost. igni keeps
+  nothing for a client that was away, so what it streamed in the gap is
+  not seen.
 - **The VM's own credential was refused.** A Fleet VM keeps a credential
   of its own, which igni exchanges for the tokens its model calls use.
   When igni server refuses it (revoked, the person signed out or was

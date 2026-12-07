@@ -24,6 +24,23 @@ class Interruption:
         self.error = error
 
 
+class Suspension:
+    """Put on a stream's queue when the socket dropped and is being opened again.
+
+    The run goes on in igni; what igni sends while the socket is down is
+    lost. `Resumption` follows once it is open again and its sessions are
+    attached, or an `Interruption` when it will not open again.
+    """
+
+
+class Resumption:
+    """Put on a stream's queue once the socket is open again and its sessions are attached."""
+
+
+#: What a stream's queue holds: igni's messages, and what happened to the socket under them.
+type StreamItem = Event | Interruption | Suspension | Resumption
+
+
 class Router:
     """The requests in flight, the streams open and the listeners, by request id."""
 
@@ -37,7 +54,12 @@ class Router:
         self._ids = itertools.count(1)
         self._waiting: dict[str, asyncio.Future[Event]] = {}
         self._replies: dict[str, str] = {}
-        self._streams: dict[str, asyncio.Queue[Event | Interruption]] = {}
+        self._streams: dict[str, asyncio.Queue[StreamItem]] = {}
+        # The session each stream is about, where its opener said: a paused
+        # run an attach shows again while resuming goes to its run's stream.
+        self._stream_sessions: dict[str, str] = {}
+        # Between a drop and the attach that follows the socket opening again.
+        self._resuming = False
         self._listeners: list[asyncio.Queue[Event]] = []
         self._followers: list[asyncio.Queue[Event | Interruption]] = []
         # The ids of the latest requests sent, answered or not: what a
@@ -86,20 +108,29 @@ class Router:
     # ── Streams and listeners ──
 
     def open_stream(
-        self, request_id: str, queue: asyncio.Queue[Event | Interruption] | None = None
-    ) -> asyncio.Queue[Event | Interruption]:
+        self,
+        request_id: str,
+        queue: asyncio.Queue[StreamItem] | None = None,
+        *,
+        session_id: str = "",
+    ) -> asyncio.Queue[StreamItem]:
         """Collect every message answering `request_id`. Open it before sending the request.
 
         Pass `queue` to collect several requests' messages in one place — a
-        run and the approvals answered in it.
+        run and the approvals answered in it. `session_id`, the session the
+        request is about, lets a paused run that an attach shows again after
+        a drop reach this stream (`suspend`).
         """
         if queue is None:
             queue = asyncio.Queue()
         self._streams[request_id] = queue
+        if session_id:
+            self._stream_sessions[request_id] = session_id
         return queue
 
     def close_stream(self, request_id: str) -> None:
         self._streams.pop(request_id, None)
+        self._stream_sessions.pop(request_id, None)
 
     def listen(self) -> asyncio.Queue[Event]:
         """A queue of every message igni sends, from now on."""
@@ -143,6 +174,19 @@ class Router:
         stream = self._streams.get(event.id)
         if stream is not None:
             stream.put_nowait(event)
+            return
+        if self._resuming and event.type == "run_paused" and self.asked(event.id):
+            self._reshown(event)
+
+    def _reshown(self, event: Event) -> None:
+        """A paused run this client's attach showed again while resuming: to the runs of its session."""
+        queues = {
+            id(queue): queue
+            for request_id, queue in self._streams.items()
+            if event.session_id and self._stream_sessions.get(request_id) == event.session_id
+        }
+        for queue in queues.values():
+            queue.put_nowait(event)
 
     def _is_answer(self, request_id: str, event: Event) -> bool:
         """Whether `event` is the answer to `request_id`, and not one of its events.
@@ -157,8 +201,40 @@ class Router:
 
     def interrupt(self, error: IgniClientError) -> None:
         """End every call and run in flight: they cannot be followed any more."""
+        self._resuming = False
         for waiter in list(self._waiting.values()):
             if not waiter.done():
                 waiter.set_exception(error)
-        for queue in [*self._streams.values(), *self._followers]:
-            queue.put_nowait(Interruption(error))
+        for stream in self._streams.values():
+            stream.put_nowait(Interruption(error))
+        for follower in self._followers:
+            follower.put_nowait(Interruption(error))
+
+    def suspend(self, error: IgniClientError) -> None:
+        """The socket dropped and is being opened again: calls in flight end with `error`, runs wait.
+
+        A call's answer may be lost with the socket, so it ends; so does a
+        followed call (`igni_client.calls.Call`). A run goes on in igni and
+        its stream stays open: it is told the socket dropped (`Suspension`)
+        and, after `resume`, that it is open again (`Resumption`). Until
+        then, a paused run this client's attach shows again goes to the runs
+        of its session.
+        """
+        self._resuming = True
+        for waiter in list(self._waiting.values()):
+            if not waiter.done():
+                waiter.set_exception(error)
+        for follower in self._followers:
+            follower.put_nowait(Interruption(error))
+        for queue in self._stream_queues():
+            queue.put_nowait(Suspension())
+
+    def resume(self) -> None:
+        """The socket is open again and its sessions are attached: the runs waiting go on."""
+        self._resuming = False
+        for queue in self._stream_queues():
+            queue.put_nowait(Resumption())
+
+    def _stream_queues(self) -> list[asyncio.Queue[StreamItem]]:
+        """Each open stream's queue once, though several requests share it (a run and its answers)."""
+        return list({id(queue): queue for queue in self._streams.values()}.values())

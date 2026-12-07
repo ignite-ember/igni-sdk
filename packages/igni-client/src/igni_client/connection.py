@@ -12,13 +12,20 @@ What can happen to the socket, and what this does about it:
   and a second `welcome` arrives. Runs and calls in flight end with
   `RunInterrupted` — they may or may not have finished — and the client
   re-attaches its sessions.
+* **The token runs out** (Fleet only). The gateway closes a socket when
+  the token it was opened with runs out — an app's lasts ten minutes. A
+  gateway that says how long the socket has (`igni_client.reauth`) is sent
+  a fresh token on the open socket a minute before (`REAUTH_BEFORE`), so
+  the socket, and every run on it, goes on.
 * **The socket closed.** For Fleet, the gateway's `1013` ("busy, retry")
   and `1011` and a dropped line are opened again, with a fresh token,
   backing off. `1008` — not an active producer, or the licence — is final
   (`NotAllowed`; `GroupIsLocalOnly` when its reason is `group_local_only`),
   except `1008 token_expired`: the gateway closes a socket when its token
-  runs out, and it is opened again with a fresh one. A local igni that
-  closed has stopped (`Unavailable`).
+  runs out, and it is opened again with a fresh one. Calls in flight end
+  with `RunInterrupted`; runs do not: once the socket is open again and the
+  sessions attached, each run is followed on if igni says it is still going
+  (`igni_client.runs`). A local igni that closed has stopped (`Unavailable`).
 """
 
 from __future__ import annotations
@@ -57,8 +64,9 @@ from igni_client.models import (
     VmCredentialState,
     Welcome,
 )
+from igni_client.reauth import GatewayReauth, Reauthenticated, expires_in
 from igni_client.routing import Router
-from igni_client.targets import Target
+from igni_client.targets import Fleet, Target
 from igni_client.wire import Event, to_wire
 
 #: Re-exported: igni-core's protocol test reads it from here.
@@ -91,6 +99,10 @@ class Connection:
     #: How often an unbound VM is asked again, and for how long.
     UNBOUND_RETRY_SECONDS = 1.0
     UNBOUND_RETRIES = 30
+    #: How long before the gateway would close the socket it is sent a fresh token.
+    REAUTH_BEFORE = 60.0
+    #: A re-authentication that did not move the close is tried again this much later, while there is time.
+    REAUTH_RETRY = 10.0
 
     def __init__(self, target: Target, backoff: Backoff, router: Router) -> None:
         self.target = target
@@ -156,6 +168,9 @@ class Connection:
             raise
         self.client_id = welcome.client_id
         self._lifecycle.opened()
+        seconds = expires_in(link.socket)
+        if seconds is not None and isinstance(self.target, Fleet):
+            self._spawn(self._keep_authenticated(link, self.target, seconds))
 
     async def _hang_up(self, socket: ClientConnection) -> None:
         try:
@@ -232,6 +247,64 @@ class Connection:
         finally:
             self.router.forget(request_id)
 
+    # ── Keeping the socket's token current ──
+
+    async def _keep_authenticated(self, link: Link, fleet: Fleet, seconds: int) -> None:
+        """Send the gateway a fresh token before it closes `link`, for as long as it is in use.
+
+        A token that does not move the close — the token source handed the
+        same one again, or the gateway refused it — is tried again
+        `REAUTH_RETRY` later while there is time; a token source that
+        refuses (`AuthError`: the app's key revoked) is not. Either way the
+        gateway then closes the socket at the token's end and it is opened
+        again as after any drop — or, refused, not.
+        """
+        loop = asyncio.get_running_loop()
+        closes_at = loop.time() + seconds
+        attempt_at = closes_at - self.REAUTH_BEFORE
+        where = self.target.describe()
+        while True:
+            await asyncio.sleep(max(0.0, attempt_at - loop.time()))
+            if not self._lifecycle.live(link):
+                return
+            try:
+                granted = await self._reauthenticate(await fleet.auth.token())
+            except AuthError as exc:
+                logger.warning(
+                    "igni-client: no fresh token for %s (%s); it closes when its token runs out",
+                    where,
+                    exc,
+                )
+                return
+            except IgniClientError as exc:
+                logger.info("igni-client: re-authenticating to %s: %s", where, exc)
+                granted = None
+            now = loop.time()
+            # The gateway counts whole seconds, so the same token again can seem a second
+            # longer; a fresh one moves the close by the time since the last.
+            if granted is not None and now + granted > closes_at + min(1.0, granted / 4):
+                closes_at = now + granted
+                attempt_at = closes_at - self.REAUTH_BEFORE
+                continue
+            attempt_at = now + self.REAUTH_RETRY
+            if attempt_at >= closes_at:
+                return
+
+    async def _reauthenticate(self, token: str) -> int | None:
+        """Hand the gateway `token` on the open socket: the seconds it now has, or `None` when refused."""
+        request_id = self.router.new_id("reauth")
+        reply = await self._exchange(
+            GatewayReauth(id=request_id, token=token),
+            request_id,
+            "re-authenticating the socket",
+            self.RPC_TIMEOUT,
+        )
+        if not isinstance(reply, RpcResponse) or reply.error:
+            error = getattr(reply, "error", "") or reply.type
+            logger.info("igni-client: %s refused a fresh token: %s", self.target.describe(), error)
+            return None
+        return Reauthenticated.model_validate(reply.result).expires_in
+
     # ── Reading ──
 
     async def _read(self, link: Link) -> None:
@@ -297,7 +370,8 @@ class Connection:
         if final or not self.target.reconnects:
             self._fail(self._close_error(socket))
             return
-        self.router.interrupt(
+        # Calls in flight end; runs go on in igni, and are followed on once it is open again.
+        self.router.suspend(
             RunInterrupted(f"the connection to {where} dropped ({code}); it may have finished")
         )
         for attempt, delay in enumerate(self.backoff.delays(), start=1):
@@ -311,6 +385,7 @@ class Connection:
                 logger.info("igni-client: reconnecting to %s (%d): %s", where, attempt, exc)
                 continue
             await self._run_resync()
+            self.router.resume()
             return
         self._fail(Unavailable(f"{where} could not be reached again after it closed ({code})"))
 

@@ -83,7 +83,19 @@ export interface FakeOptions {
   refuseApproval?: boolean;
   /** When set, a `command` message is answered with this error instead of a result. */
   commandError?: string;
+  /** More bearers /v1/connect takes, beside `requireBearer`: a token source's fresh tokens. */
+  bearers?: string[];
+  /**
+   * Seconds a connection lives on its token, as the gateway's do on a token's `exp`:
+   * closed `1008 token_expired` then, unless the client sent a fresh token on it.
+   */
+  lifetime?: number;
+  /** `false` plays a gateway from before re-authentication: it says nothing, and closes all the same. */
+  reauth?: boolean;
 }
+
+/** How the gateway closes a connection whose token ran out. */
+export const TOKEN_EXPIRED_REASON = "token_expired: your token expired; connect again with a current one";
 
 const DEFAULT_ANSWERS: Record<string, Answer> = {
   get_session_id: "s-default",
@@ -110,6 +122,14 @@ export class FakeIgni {
   /** Each space's secrets as an app set them: external id, then name to value. */
   readonly spaceSecrets = new Map<string, Map<string, string>>();
   readonly sockets = new Set<WebSocket>();
+  /** How many connections were accepted. */
+  connections = 0;
+  /** Every fresh token taken on an open connection, in order. */
+  readonly reauthenticated: string[] = [];
+  /** Every fresh token refused on an open connection, in order. */
+  readonly reauthRefused: string[] = [];
+  private readonly expiries = new Map<WebSocket, ReturnType<typeof setTimeout>>();
+  private paused: { session: string; requirements: Ev[] } | null = null;
   private port = 0;
   private pending: { events: Ev[]; next: number; id: string; session: string } | null = null;
   private projects = new Map<string, string>();
@@ -137,8 +157,8 @@ export class FakeIgni {
         socket.destroy();
         return;
       }
-      if (path === "/v1/connect" && opts.requireBearer) {
-        if (req.headers.authorization !== `Bearer ${opts.requireBearer}`) {
+      if (path === "/v1/connect" && (opts.requireBearer || opts.bearers)) {
+        if (!this.takes(String(req.headers.authorization ?? "").replace(/^Bearer /, ""))) {
           socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
           socket.destroy();
           return;
@@ -154,6 +174,44 @@ export class FakeIgni {
       }
       this.wss.handleUpgrade(req, socket, head, (ws) => this.connected(ws));
     });
+    this.wss.on("headers", (headers) => {
+      if (this.saysExpiry) {
+        headers.push(`X-Igni-Gateway-Expires-In: ${Math.floor(this.opts.lifetime ?? 0)}`);
+      }
+    });
+  }
+
+  private get saysExpiry(): boolean {
+    return this.opts.lifetime !== undefined && this.opts.reauth !== false;
+  }
+
+  private takes(token: string): boolean {
+    return token === this.opts.requireBearer || (this.opts.bearers ?? []).includes(token);
+  }
+
+  /** Close `ws` `token_expired` a lifetime from now. */
+  private expireLater(ws: WebSocket): void {
+    clearTimeout(this.expiries.get(ws));
+    if (this.opts.lifetime === undefined) {
+      return;
+    }
+    this.expiries.set(
+      ws,
+      setTimeout(() => ws.close(1008, TOKEN_EXPIRED_REASON), this.opts.lifetime * 1000),
+    );
+  }
+
+  /** The gateway's answer to a fresh token on `ws`: igni never sees it. */
+  private reauthenticate(ws: WebSocket, msg: Ev): void {
+    const token = String(msg.token ?? "");
+    if (this.takes(token)) {
+      this.reauthenticated.push(token);
+      this.expireLater(ws);
+      ws.send(JSON.stringify({ type: "rpc_response", id: msg.id, result: { expires_in: Math.floor(this.opts.lifetime ?? 0) } }));
+    } else {
+      this.reauthRefused.push(token);
+      ws.send(JSON.stringify({ type: "rpc_response", id: msg.id, error: "the token was refused", code: "refused" }));
+    }
   }
 
   async start(): Promise<void> {
@@ -187,6 +245,9 @@ export class FakeIgni {
   }
 
   async close(): Promise<void> {
+    for (const timer of this.expiries.values()) {
+      clearTimeout(timer);
+    }
     for (const ws of this.sockets) {
       ws.close();
     }
@@ -195,16 +256,25 @@ export class FakeIgni {
   }
 
   private connected(ws: WebSocket): void {
+    this.connections += 1;
     this.sockets.add(ws);
-    ws.on("close", () => this.sockets.delete(ws));
+    this.expireLater(ws);
+    ws.on("close", () => {
+      this.sockets.delete(ws);
+      clearTimeout(this.expiries.get(ws));
+    });
     ws.send(JSON.stringify({ type: "welcome", client_id: "c-1" }));
     ws.on("message", (data) => void this.onMessage(ws, String(data)));
   }
 
   private async onMessage(ws: WebSocket, raw: string): Promise<void> {
     const msg = JSON.parse(raw) as Record<string, unknown>;
-    this.frames.push(msg);
     const type = String(msg.type ?? "");
+    if (type === "gateway_reauth" && this.saysExpiry) {
+      this.reauthenticate(ws, msg);
+      return;
+    }
+    this.frames.push(msg);
     if (type === "rpc_request") {
       await this.answer(ws, msg);
     } else if (type === "user_message") {
@@ -232,6 +302,10 @@ export class FakeIgni {
     if (method === "attach_session") {
       this.attachCalls.push(args);
     }
+    if (method === "list_session_states" && !(method in this.answers)) {
+      ws.send(JSON.stringify({ type: "rpc_response", id: msg.id, result: this.states() }));
+      return;
+    }
     const canned = method in this.answers ? this.answers[method] : null;
     let result: unknown = canned;
     if (typeof canned === "function") {
@@ -255,12 +329,29 @@ export class FakeIgni {
     for (const push of this.opts.streamPushes?.[method] ?? []) {
       ws.send(JSON.stringify({ type: "push_notification", channel: push.channel, payload: push.payload }));
     }
+    const attached = (result as { session_id?: string } | null)?.session_id;
+    if (method === "attach_session" && this.paused && this.paused.session === attached) {
+      // As igni does: an attach shows the session's waiting approvals again, with its id.
+      ws.send(JSON.stringify({ type: "run_paused", id: msg.id, session_id: attached, run_id: "r-1", requirements: this.paused.requirements }));
+      ws.send(JSON.stringify({ type: "stream_end", id: msg.id, session_id: attached }));
+    }
+  }
+
+  /** Each session doing something, as `list_session_states` answers. */
+  private states(): Record<string, unknown> {
+    const sessions: Ev[] = [];
+    if (this.paused) {
+      sessions.push({ session_id: this.paused.session, state: "waiting", waiting_approvals: this.paused.requirements.length });
+    } else if (this.pending) {
+      sessions.push({ session_id: this.pending.session, state: "running" });
+    }
+    return { sessions };
   }
 
   private playRun(ws: WebSocket, id: string, session: string, text: string): void {
     if (this.opts.runScript) {
       this.pending = { events: this.opts.runScript(text), next: 0, id, session };
-      this.stream(ws);
+      void this.stream(ws);
       return;
     }
     const run = this.opts.run ?? { chunks: ["hello"] };
@@ -279,7 +370,8 @@ export class FakeIgni {
 
   private resume(ws: WebSocket, hitlId: string, session: string): void {
     if (this.opts.runScript && this.pending) {
-      this.stream(ws, hitlId);
+      this.paused = null;
+      void this.stream(ws, hitlId);
       return;
     }
     const id = this.pending?.id ?? "";
@@ -292,22 +384,39 @@ export class FakeIgni {
     ws.send(JSON.stringify({ type: "stream_end", id: hitlId, session_id: session }));
   }
 
-  /** Walk the scripted events, pausing at a run_paused until an answer resumes it. */
-  private stream(ws: WebSocket, hitlId = ""): void {
+  /**
+   * Walk the scripted events, pausing at a run_paused until an answer resumes it. A
+   * `{type: "delay", seconds}` step waits; what follows it goes to every socket open
+   * then, as igni broadcasts — none while the socket is down.
+   */
+  private async stream(ws: WebSocket, hitlId = ""): Promise<void> {
     const s = this.pending!;
-    const send = (ev: Ev) => ws.send(JSON.stringify({ session_id: s.session, id: s.id, run_id: s.id, ...ev }));
+    let to: WebSocket[] = [ws];
+    // As igni does: what a run streams after an answer carries the answer's id.
+    const id = hitlId || s.id;
+    const send = (ev: Ev) => {
+      for (const socket of to) {
+        if (socket.readyState === socket.OPEN) {
+          socket.send(JSON.stringify({ session_id: s.session, id, run_id: s.id, ...ev }));
+        }
+      }
+    };
     for (let i = s.next; i < s.events.length; i++) {
       const ev = s.events[i];
+      if (ev.type === "delay") {
+        await new Promise((r) => setTimeout(r, Number(ev.seconds) * 1000));
+        to = [...this.sockets];
+        continue;
+      }
       send(ev);
       if (ev.type === "run_paused") {
         s.next = i + 1;
-        return; // wait for the answer
+        this.paused = { session: s.session, requirements: (ev.requirements as Ev[]) ?? [] };
+        send({ type: "stream_end" }); // a pause ends its stream; the answer opens the next
+        return;
       }
     }
     send({ type: "stream_end" });
-    if (hitlId) {
-      ws.send(JSON.stringify({ type: "stream_end", id: hitlId, session_id: s.session }));
-    }
     this.pending = null;
   }
 

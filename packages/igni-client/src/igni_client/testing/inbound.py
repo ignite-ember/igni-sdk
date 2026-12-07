@@ -8,7 +8,11 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from igni_client.models import FRAME_TYPES
+from igni_client.reauth import GatewayReauth
 from igni_client.wire import Event, Frame
+
+#: The frames a client sends Fleet's gateway itself, which igni never sees.
+GATEWAY_FRAMES: dict[str, type[Frame]] = {"gateway_reauth": GatewayReauth}
 
 
 class UnknownFrame(BaseModel):
@@ -31,7 +35,8 @@ def read_frame(raw: str | bytes) -> ClientFrame:
         raise ValueError("not JSON") from exc
     if not isinstance(decoded, dict):
         raise ValueError("not a JSON object")
-    cls = FRAME_TYPES.get(str(decoded.get("type", "")))
+    kind = str(decoded.get("type", ""))
+    cls = FRAME_TYPES.get(kind) or GATEWAY_FRAMES.get(kind)
     if cls is None:
         return UnknownFrame.model_validate(decoded)
     try:

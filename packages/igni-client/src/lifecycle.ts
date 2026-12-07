@@ -48,6 +48,11 @@ export class Lifecycle {
     return true;
   }
 
+  /** Whether `link` is the socket in use: the latest one, open. */
+  live(link: Link): boolean {
+    return this.link === link && this.phase === Phase.Open;
+  }
+
   failed(error: IgniClientError): void {
     this.phase = Phase.Failed;
     this.failure = error;
