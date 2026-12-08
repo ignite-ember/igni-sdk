@@ -5,9 +5,13 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.4.0 — 2026-12-07
 
-The capacity wave (SDK 0.4.0 with Fleet 0.1.17 and igni server 0.15.0). When Fleet has no room for a VM — an organisation, app or VM profile at its running limit, or no server with the memory — the gateway now queues the wake and says where it waits, and the client shows it instead of retrying blind. Against a gateway from before the queue nothing changes except that the client's retries are spread by jitter and wait at least any `Retry-After`. The contract's fixtures are igni-sdk's own: `contracts/fleet-queue/`, with `SHA256SUMS`, which Fleet, igni server and the igni app copy byte for byte.
+<!-- RELEASE PLACEHOLDER: move the date to release day. -->
+
+0.4.0 pairs with igni-core 1.0.22, igni server 0.15.0 and Fleet 0.1.17. It is a **minor** release: it adds API — the capacity queue's state, an app's approvals policy, and reading a workflow run back, and holding an app's VM awake — so a `^0.3.x` pin does not pick it up; move the pin to `^0.4.0`. Nothing is removed and nothing an existing call does changes, except that `igni-service`'s `KillReason` and `NextStart` are now `str` (a word a newer Fleet adds no longer fails the list). A client on 0.3.x keeps working against the same igni: every change here is an addition, and the ones that need a newer igni say so and say what happens without it.
+
+The capacity wave (SDK 0.4.0 with Fleet 0.1.17 and igni server 0.15.0). When Fleet has no room for a VM — an organisation, app or VM profile at its running limit, or no server with the memory — the gateway now queues the wake and says where it waits, and the client shows it instead of retrying blind. Against a gateway from before the queue nothing changes except that the client's retries are spread by jitter and wait at least any `Retry-After`. The contract's fixtures are igni-sdk's own: `contracts/fleet-queue/`, with `SHA256SUMS`, which Fleet, igni server and the igni app copy byte for byte. Sandbox approvals (customer request D-FR2) need igni-core 1.0.22 and igni server 0.15.0.
 
 ### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
 
@@ -20,7 +24,6 @@ The capacity wave (SDK 0.4.0 with Fleet 0.1.17 and igni server 0.15.0). When Fle
 - `igni_client.testing`: `FakeGateway.hold_next(frames, ends=, gap=, count=)` holds connections that offer the queue with those frames before `welcome` or a `1013 queue_timeout`, and closes one that does not offer it `1013 busy, retry`; `answer_busy(path, body, retry_after=)` answers `503`; `queued_lines` for `/v1/commands`; `offered`; `fake.socket.move(queued=)`. The TypeScript test fake: `holdNext`, `answerBusy`, `requeue`, `offered`.
 - README: *When the servers are busy*. `docs/CLIENT_COVERAGE.md` lists the gateway's queue surface.
 - **Sandbox approvals** (customer request D-FR2). `app.approvals.get()` (`ApprovalPolicies`) reads the approvals policy an org admin set on the app, for its VM and its spaces' (`AppApprovals.approvals`: `ask`, `rules` or `sandbox`). `session.workflows.run(name, approvals="sandbox")` runs one workflow in a policy of its own, never looser than its VM's (the contract's `run_workflow` gains `approvals`; in TypeScript it comes after `args`, so `run(name, args)` keeps its meaning). The TypeScript test fake answers the app's policy (`appApprovals`).
-
 - **A workflow run is read back, and followed from any point** (customer request D-FR1: a client that opened a session while a run was going heard every `workflow_event` after it attached and nothing before, so for the 32 minutes of an `agent()` call it could not tell which phase the run was in). From igni-core's contract: `session.workflows.get(id)` (`get_workflow_run`) — the run as far as it has gone: `name`, `args`, `state` (`running`, `cancelling`, `completed`, `failed`, `cancelled`, `interrupted`), `current_phase`, `phases`, `agent_calls` (label, agent, state, timings, previews, error), `logs`, `result`, `error`, `last_seq`; `session.workflows.runs()` (`list_workflow_runs`) — the session's runs, newest first (igni keeps a session's last 50); `session.workflows.events(id, since=0)` (`list_workflow_events`) — the run's events after a point, up to 1000 at a time, with `state`, `last_seq` and `more`. Every `WorkflowEventRecord` carries `run_seq`, its place in the run from 1 with no gaps.
 - `session.workflows.follow(id, since=0)` (`follow(id, { since })` in TypeScript), written by hand on the generated namespace (`igni_client.workflows.Workflows`; `Workflows` in TypeScript): what igni kept after `since`, then the run's pushes, each event once and in order, until the run's last event, or until what was kept is read for a run igni stopped before it ended. When the socket drops and opens again (0.3.1's reconnect) or a push skips a number, it reads back what was missed. Needs igni-core 1.0.22 or later; against an older igni the three reads raise `UnknownMethod`.
 - `igni_client.testing`: `FakeIgni.workflows` (`FakeWorkflows`) plays workflow runs as igni keeps them — `start()`, `emit(..., push=)`, `finish()`, `fail()`, `interrupt()` — and answers the three reads unless a test sets its own answer (a test's own `run_workflow` answer may `start()` the run); `FakeMethods.not_found(call, error)`. The TypeScript test fake: `fake.workflows`, and an answer is read as a refusal only when it is `{ error, code? }` alone.
@@ -29,6 +32,11 @@ The capacity wave (SDK 0.4.0 with Fleet 0.1.17 and igni server 0.15.0). When Fle
 ### `igni-service` (PyPI)
 
 - `VmKilledEvent.reason`, `oom` and `next_start` are strings kept as igni server sends them (customer issue I6): a word a newer Fleet adds no longer fails the whole of `app.vm_events.recent()`. `KILL_REASONS`, `OOM_VICTIMS` and `NEXT_STARTS` are the words known today; `KillReason` and `NextStart` are now `str`.
+- **An app holds its VM awake for a window.** `app.keep_awake.hold(seconds)` asks igni server to keep the app's own Fleet VM awake until then, so a run that needs it again soon does not wait for a wake; `status()` reads the window (`KeepAwakeWindow`: `producer`, `keep_awake_until`, `seconds`; `None` when there is none) and `release()` gives it up. `hold_space(external_id, seconds)`, `space_status()` and `release_space()` do the same for one of the app's spaces, named by the id the app knows that end user by. Asking again extends the window: the later deadline is kept. A window igni server will not hold raises `KeepAwakeRefused`, with igni server's own reason in `detail`; anything else raises `IgniUnavailable`. Needs igni server 0.15.0 and Fleet 0.1.17. `igni_service.testing_keep_awake` fakes it. README: *Holding a VM awake*.
+
+### Unchanged
+
+- `igni-extension`, `@ignite-ember/extension-bridge`, `@ignite-ember/ui-react` and `@ignite-ember/ui-css` (version only).
 
 ## 0.3.1 — 2026-12-07
 
