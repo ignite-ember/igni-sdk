@@ -93,8 +93,12 @@ type NotificationOrigin = Literal["server", "local"]
 #: (never prompt, deny unmatched). `ACCEPT_EDITS` auto-approves
 #: file mutation tools. `BYPASS_PERMISSIONS` runs without
 #: prompts unless an explicit deny / ask rule matches.
-#: `PLAN` forbids source edits entirely.
-type PermissionMode = Literal["default", "dontAsk", "acceptEdits", "bypassPermissions", "plan"]
+#: `PLAN` forbids source edits entirely. `UNCHECKED` runs every
+#: call with no check at all — no rule, guard, protected path or blocked
+#: command — and only where the organisation allows it (`ModePolicy`).
+type PermissionMode = Literal[
+    "default", "dontAsk", "acceptEdits", "bypassPermissions", "plan", "unchecked"
+]
 
 
 #: User-recorded decision for a plan submitted via
@@ -3152,7 +3156,7 @@ class StatusUpdate(Event):
     output_tokens: int = 0
     """Tokens the model has produced so far in this session."""
     permission_mode: str = "default"
-    """The active permission mode: `default`, `plan`, `acceptEdits`, `bypassPermissions` or `dontAsk`. Other values may appear; treat them as unknown."""
+    """The active permission mode: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`. Other values may appear; treat them as unknown."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
     telemetry: TelemetryStatus | None = None

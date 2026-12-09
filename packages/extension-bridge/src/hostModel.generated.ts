@@ -3272,7 +3272,7 @@ export class HostHooks extends HostObject {
 /** What the agent may do without asking. */
 export class HostPermissions extends HostObject {
   static readonly PATH = "permissions";
-  /** `default`, `plan`, `acceptEdits` or `bypassPermissions`. */
+  /** `default`, `plan`, `acceptEdits`, `bypassPermissions` or `unchecked`. */
   readonly mode: Property<string>;
   /** The mode changed. */
   readonly mode_changed: Signal<PermissionModeChange>;

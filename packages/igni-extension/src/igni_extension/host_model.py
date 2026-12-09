@@ -3273,7 +3273,7 @@ class HostPermissions(HostObject):
     ) -> None:
         super().__init__(link, window, session)
         self.mode: Property[str] = Property(self, "mode", str, writable=False)
-        """`default`, `plan`, `acceptEdits` or `bypassPermissions`."""
+        """`default`, `plan`, `acceptEdits`, `bypassPermissions` or `unchecked`."""
         self.mode_changed: Signal[PermissionModeChange] = Signal("permissions.mode_changed", PermissionModeChange)
         """The mode changed."""
 

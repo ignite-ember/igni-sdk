@@ -5,6 +5,16 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- `PermissionMode` gains `unchecked` (igni-core's new mode: every tool call runs with no check at all, only where the organisation allows it). A session's `permission_mode` and the `permission_mode_changed` event can now say `unchecked`. `TaskRunMode` and the HITL `set_permission_mode` do not take it: a scheduled task or an approval answer cannot select it.
+
+### `igni-extension` (PyPI) and `@ignite-ember/extension-bridge` (npm)
+
+- The host's `permissions.mode` can read `unchecked`.
+
 ## 0.4.0 — 2026-12-08
 
 0.4.0 pairs with igni-core 1.0.22, igni server 0.15.0 and Fleet 0.1.17. It is a **minor** release: it adds API — the capacity queue's state, an app's approvals policy, and reading a workflow run back, and holding an app's VM awake — so a `^0.3.x` pin does not pick it up; move the pin to `^0.4.0`. Nothing is removed and nothing an existing call does changes, except that `igni-service`'s `KillReason` and `NextStart` are now `str` (a word a newer Fleet adds no longer fails the list). A client on 0.3.x keeps working against the same igni: every change here is an addition, and the ones that need a newer igni say so and say what happens without it.
