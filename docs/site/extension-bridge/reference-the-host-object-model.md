@@ -3429,7 +3429,7 @@ What the agent may do without asking.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `mode` | field | `Property<string>` | `default`, `plan`, `acceptEdits` or `bypassPermissions`. |
+| `mode` | field | `Property<string>` | `default`, `plan`, `acceptEdits`, `bypassPermissions` or `unchecked`. |
 | `mode_changed` | field | `Signal<PermissionModeChange>` | The mode changed. |
 | `constructor` | method | `(link: HostLink, window: string \| null = null, session: string \| null = null)` | The object igni hands a page, bound to a host and to the window or session it was reached through. |
 | `check` | method | `(tool_name: string, func_name: string, tool_args?: Record<string, JsonValue>) => Promise<string>` | Would this tool call be allowed, asked or denied? One of `allow`, `ask` or `deny`. |

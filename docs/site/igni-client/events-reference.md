@@ -462,7 +462,7 @@ Wire type `status_update`.
 | `model` | `str` | `''` | The id of the model in use. |
 | `model_configured` | `bool` | `True` | False when no model is set up, so a run could not reach one. |
 | `output_tokens` | `int` | `0` | Tokens the model has produced so far in this session. |
-| `permission_mode` | `str` | `'default'` | The active permission mode: `default`, `plan`, `acceptEdits`, `bypassPermissions` or `dontAsk`. Other values may appear; treat them as unknown. |
+| `permission_mode` | `str` | `'default'` | The active permission mode: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`. Other values may appear; treat them as unknown. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
 | `telemetry` | [`TelemetryStatus`](/docs/sdk/igni-client/models-reference#telemetrystatus)` \| None` | `None` | Whether the organisation collects telemetry. Null from an igni that does not say, which a window reads as off. |
 | `theme` | `dict[str, JsonValue] \| None` | `None` | Brand colour overrides from the signed-in account's group, keyed by theme token. Null for igni's own palette. |

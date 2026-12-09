@@ -2673,9 +2673,11 @@ Defaults to `DEFAULT`. `DONT_ASK` is the headless/CI mode
 (never prompt, deny unmatched). `ACCEPT_EDITS` auto-approves
 file mutation tools. `BYPASS_PERMISSIONS` runs without
 prompts unless an explicit deny / ask rule matches.
-`PLAN` forbids source edits entirely.
+`PLAN` forbids source edits entirely. `UNCHECKED` runs every
+call with no check at all — no rule, guard, protected path or blocked
+command — and only where the organisation allows it (`ModePolicy`).
 
-One of `'default'`, `'dontAsk'`, `'acceptEdits'`, `'bypassPermissions'`, `'plan'`.
+One of `'default'`, `'dontAsk'`, `'acceptEdits'`, `'bypassPermissions'`, `'plan'`, `'unchecked'`.
 
 **Part of** [`PermissionModeChangedEventPayload`](/docs/sdk/igni-client/models-reference#permissionmodechangedeventpayload).
 
