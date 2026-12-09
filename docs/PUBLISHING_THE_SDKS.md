@@ -59,7 +59,7 @@ read a changelog for it.
   @ignite-ember/ui-react` never picks one; uv and pip skip pre-releases unless asked.
 
 The versions live in the seven manifests (`pyproject.toml`, `package.json`) and
-nowhere else. `make sdk-version VERSION=0.4.0` sets all seven (and the Python
+nowhere else. `make sdk-version VERSION=0.5.0` sets all seven (and the Python
 packages' `uv.lock`); `make sdk-version-check` lists them and fails when they
 disagree, or disagree with `VERSION=` when it is given.
 
@@ -329,11 +329,11 @@ From any branch whose manifests carry the version to rehearse:
 
 TestPyPI, like PyPI, never takes the same file twice: a second rehearsal of
 one version uploads nothing. Rehearse changed code under a new pre-release
-(`make sdk-version VERSION=0.4.0-rc.2`).
+(`make sdk-version VERSION=0.5.0-rc.2`).
 
 ## Releasing
 
-1. On a branch: `make sdk-version VERSION=0.4.0`, commit, open a PR, merge.
+1. On a branch: `make sdk-version VERSION=0.5.0`, commit, open a PR, merge.
 2. Rehearse (above) on `main`.
 3. Tag the merge commit and push the tag:
 
