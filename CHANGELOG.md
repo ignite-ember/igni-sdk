@@ -5,7 +5,9 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.5.0 — 2026-12-09
+
+0.5.0 pairs with igni-core 1.0.26, igni server 0.16.0 and Fleet 0.1.18. It is a **minor** release: it adds API — igni's new `unchecked` permission mode, where every tool call runs with no check at all. A `^0.4.x` pin does not pick it up; move the pin to `^0.5.0`. Nothing is removed and nothing an existing call does changes. The mode is closed by default: it needs the organisation's signed pack to carry `allow_unchecked` and a managed-settings file to allow it, it is entered only by the person (`/unchecked on`), and a session that cannot use it stays where it was.
 
 ### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
 
