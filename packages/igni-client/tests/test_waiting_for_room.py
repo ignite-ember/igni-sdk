@@ -212,6 +212,47 @@ async def test_a_queue_timeout_while_reconnecting_fails_the_client() -> None:
     assert raised.value.state is not None and raised.value.state.reason == "app_limit"
 
 
+async def test_a_request_made_while_the_new_socket_waits_for_room_fails_at_once() -> None:
+    async with FakeIgni(gateway=gateway()) as fake:
+        assert fake.gateway is not None
+        async with IgniClient(fake.fleet(Person("t-ada")), backoff=FAST) as igni:
+            fake.gateway.hold_next([APP, APP], ends="timeout", gap=0.3)
+            await fake.socket.drop(1011)
+            while len(fake.gateway.offered) < 2:
+                await asyncio.sleep(0.02)
+
+            with pytest.raises(QueueTimedOut) as raised:
+                await asyncio.wait_for(igni.sessions.create(), 5)
+
+        assert fake.socket.connections == 2, "the timeout is not retried"
+    assert raised.value.state is not None and raised.value.state.reason == "app_limit"
+
+
+async def test_a_call_made_while_a_busy_handshake_is_retried_goes_out_when_it_is_let_in() -> None:
+    async with FakeIgni(gateway=gateway()) as fake:
+        assert fake.gateway is not None
+        fake.gateway.answer_busy(CONNECT_PATH, example("busy-503.example.json"), retry_after=1)
+        igni = IgniClient(fake.fleet(Person("t-ada")), backoff=FAST)
+        connecting = asyncio.ensure_future(igni.connect())
+        created = asyncio.ensure_future(igni.sessions.create())
+        await connecting
+        session = await asyncio.wait_for(created, 1)
+        await igni.close()
+    assert session.id
+
+
+async def test_a_call_made_while_a_busy_socket_is_retried_goes_out_when_it_is_let_in() -> None:
+    async with FakeIgni(gateway=gateway()) as fake:
+        fake.socket.busy_next(1)
+        igni = IgniClient(fake.fleet(Person("t-ada")), backoff=FAST)
+        connecting = asyncio.ensure_future(igni.connect())
+        created = asyncio.ensure_future(igni.sessions.create())
+        await connecting
+        session = await asyncio.wait_for(created, 1)
+        await igni.close()
+    assert session.id
+
+
 async def test_a_queue_timeout_on_an_open_socket_is_final() -> None:
     async with FakeIgni(gateway=gateway()) as fake:
         async with IgniClient(fake.fleet(Person("t-ada")), backoff=FAST) as igni:

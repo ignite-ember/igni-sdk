@@ -160,6 +160,40 @@ describe("waiting for room", () => {
     await igni.close();
   });
 
+  it("fails a request made while the new socket waits for room as soon as it times out", async () => {
+    const igni = await new IgniClient(fleet(), { backoff: FAST }).connect();
+    fake.holdNext([APP, APP], { ends: "timeout", gapMs: 300 });
+    for (const ws of fake.sockets) {
+      ws.close(1011, "igni keeps going away");
+    }
+    await until(() => fake.offered.length >= 2);
+    const error = (await igni.sessions.create().catch((e: unknown) => e)) as QueueTimedOut;
+    expect(error).toBeInstanceOf(QueueTimedOut);
+    expect(error.state?.reason).toBe("app_limit");
+    expect(fake.connections).toBe(2);
+    await igni.close();
+  });
+
+  it("sends a call made while a busy handshake is retried once the gateway lets it in", async () => {
+    fake.answerBusy("/v1/connect", example("busy-503.example.json"), { retryAfter: 1 });
+    const igni = new IgniClient(fleet(), { backoff: FAST });
+    const connecting = igni.connect();
+    const created = igni.sessions.create();
+    await connecting;
+    expect((await created).id).toMatch(/^s-/);
+    await igni.close();
+  });
+
+  it("sends a call made while a busy socket is retried once the gateway lets it in", async () => {
+    fake.holdNext([ORG]);
+    const igni = new IgniClient(fleet(), { backoff: FAST, queue: false });
+    const connecting = igni.connect();
+    const created = igni.sessions.create();
+    await connecting;
+    expect((await created).id).toMatch(/^s-/);
+    await igni.close();
+  });
+
   it("fails for good on a queue timeout on an open socket", async () => {
     const igni = await new IgniClient(fleet(), { backoff: FAST }).connect();
     fake.broadcast(MEMORY);

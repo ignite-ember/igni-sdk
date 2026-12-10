@@ -12,6 +12,7 @@ run summary. Releases before 0.2.2 predate this file.
 ### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
 
 - `PermissionMode` gains `unchecked` (igni-core's new mode: every tool call runs with no check at all, only where the organisation allows it). A session's `permission_mode` and the `permission_mode_changed` event can now say `unchecked`. `TaskRunMode` and the HITL `set_permission_mode` do not take it: a scheduled task or an approval answer cannot select it.
+- A call made while the socket is being opened again is no longer left waiting out its whole timeout: it is refused with the reason as soon as the connection fails for good or the client closes it, and it is given the next socket as soon as one opens — also when the socket it waited for was lost before igni said welcome. The TypeScript client waited for the whole timeout when a later socket opened, and both clients waited for it when the connection failed for good.
 
 ### `igni-extension` (PyPI) and `@ignite-ember/extension-bridge` (npm)
 
