@@ -30,17 +30,19 @@ export class Lifecycle {
   phase = Phase.Down;
   link: Link | null = null;
   failure: IgniClientError | null = null;
-  private open = new Deferred<void>();
+  /** Settled by every change of phase, then replaced: whoever waits looks at the phase again. */
+  private changed = new Deferred<void>();
 
   opening(link: Link): void {
     this.phase = Phase.Opening;
     this.link = link;
+    this.moved();
   }
 
   opened(): void {
     this.phase = Phase.Open;
     this.failure = null;
-    this.open.resolve();
+    this.moved();
   }
 
   /** `link` closed. True when it was the live one. */
@@ -49,7 +51,7 @@ export class Lifecycle {
       return false;
     }
     this.phase = Phase.Down;
-    this.open = new Deferred<void>();
+    this.moved();
     return true;
   }
 
@@ -61,11 +63,19 @@ export class Lifecycle {
   failed(error: IgniClientError): void {
     this.phase = Phase.Failed;
     this.failure = error;
+    this.moved();
   }
 
   close(): Link | null {
     this.phase = Phase.Closed;
+    this.moved();
     return this.link;
+  }
+
+  /** The phase changed: wake whoever waits for a socket, so that it looks again. */
+  private moved(): void {
+    this.changed.resolve();
+    this.changed = new Deferred<void>();
   }
 
   /** The latest link's `welcome`, while it has not arrived. */
@@ -76,25 +86,38 @@ export class Lifecycle {
     return this.link.welcomed;
   }
 
-  /** The open socket, waiting up to `timeout` seconds while it is being opened again. */
+  /**
+   * The open socket, waiting up to `timeout` seconds while it is being opened again. It is
+   * given as soon as one is open, and refused as soon as the connection fails for good.
+   */
   async socket(timeout: number, where: string): Promise<Socket> {
-    if (this.failure !== null && this.phase !== Phase.Open) {
-      throw this.failure;
+    const deadline = performance.now() + timeout * 1000;
+    let waited = false;
+    for (;;) {
+      if (this.failure !== null && this.phase !== Phase.Open) {
+        throw this.failure;
+      }
+      if (this.phase === Phase.Open && this.link !== null) {
+        return this.link.socket;
+      }
+      if (this.phase === Phase.Closed) {
+        // A caller that comes after the client closed it hears that; one that was waiting hears it is not connected.
+        throw new Unavailable(waited ? `${where} is not connected` : `${where} was closed by the client`);
+      }
+      waited = true;
+      const remaining = (deadline - performance.now()) / 1000;
+      if (remaining <= 0) {
+        throw this.failure ?? new Unavailable(`${where} is not connected`);
+      }
+      const timedOut = Symbol("timeout");
+      const changed = this.changed;
+      const result = await Promise.race([
+        changed.promise.then(() => undefined),
+        sleep(remaining).then(() => timedOut),
+      ]);
+      if (result === timedOut) {
+        throw this.failure ?? new Unavailable(`${where} is not connected`);
+      }
     }
-    if (this.phase === Phase.Open && this.link !== null) {
-      return this.link.socket;
-    }
-    if (this.phase === Phase.Closed) {
-      throw new Unavailable(`${where} was closed by the client`);
-    }
-    const timedOut = Symbol("timeout");
-    const result = await Promise.race([
-      this.open.promise.then(() => undefined),
-      sleep(timeout).then(() => timedOut),
-    ]);
-    if (result === timedOut || this.phase !== Phase.Open || this.link === null) {
-      throw this.failure ?? new Unavailable(`${where} is not connected`);
-    }
-    return this.link.socket;
   }
 }
