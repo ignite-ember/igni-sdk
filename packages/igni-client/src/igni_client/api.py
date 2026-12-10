@@ -3755,12 +3755,13 @@ class SessionApi:
         return await self._caller.rpc("get_processing", NoArgs, {}, _GET_PROCESSING)
 
     async def list_sessions(self) -> SessionListResult:
-        """List the sessions kept in this session's project.
+        """List the sessions of every project folder igni has kept sessions in.
 
         Takes no arguments. Returns a `session_list_result` message, sent
         in place of an `rpc_response`: each session's id, name, when it
-        was created and last updated, how many runs it has, a summary and
-        the agent it runs. A storage failure answers an empty list.
+        was created and last updated, how many runs it has, a summary, the
+        agent it runs and the project folder it is in. A folder that no
+        longer exists is left out. A storage failure answers an empty list.
         """
         return await self._caller.rpc("list_sessions", NoArgs, {}, _LIST_SESSIONS)
 

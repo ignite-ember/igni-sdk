@@ -19,7 +19,7 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | [`session.get_project_dir()`](/docs/sdk/igni-client/sessions#session-get-project-dir) | Read the folder this session is locked to. |
 | [`session.is_processing()`](/docs/sdk/igni-client/sessions#session-is-processing) | Say whether this session is running a turn right now. |
 | [`session.run_timeout()`](/docs/sdk/igni-client/sessions#session-run-timeout) | Read how long, in seconds, a client should wait for one run. |
-| [`session.list_sessions()`](/docs/sdk/igni-client/sessions#session-list-sessions) | List the sessions kept in this session's project. |
+| [`session.list_sessions()`](/docs/sdk/igni-client/sessions#session-list-sessions) | List the sessions of every project folder igni has kept sessions in. |
 | [`session.switch()`](/docs/sdk/igni-client/sessions#session-switch) | Make the session this request is routed to continue another stored session. |
 | [`session.cancel()`](/docs/sdk/igni-client/sessions#session-cancel) | Stop the turn this session is running. |
 | [`session.shutdown()`](/docs/sdk/igni-client/sessions#session-shutdown) | Wind this session down: its hooks, its agents, its MCP servers, its scheduler. |
@@ -414,7 +414,7 @@ console.log(await session.run_timeout());
 
 ## session.list_sessions()
 
-List the sessions kept in this session's project.
+List the sessions of every project folder igni has kept sessions in.
 
 ```python
 async def list_sessions(self) -> SessionListResult
@@ -426,8 +426,9 @@ list_sessions(): Promise<SessionListResult>
 
 Returns a `session_list_result` message, sent
 in place of an `rpc_response`: each session's id, name, when it
-was created and last updated, how many runs it has, a summary and
-the agent it runs. A storage failure answers an empty list.
+was created and last updated, how many runs it has, a summary, the
+agent it runs and the project folder it is in. A folder that no
+longer exists is left out. A storage failure answers an empty list.
 
 Takes no arguments.
 
