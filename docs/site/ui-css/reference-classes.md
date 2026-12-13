@@ -39,8 +39,8 @@ Generic versions of controls the app only had feature-scoped copies of — `kb-a
 
 | Class | Selector | What it sets |
 |---|---|---|
-| `.ui-select` | `.ui-select` | `background`, `border`, `border-radius`, `color`, `font-family`, `font-size`, `padding`, `width` |
-| `.ui-textarea` | `.ui-textarea` | `background`, `border`, `border-radius`, `color`, `font-family`, `font-size`, `padding`, `width` |
+| `.ui-select` | `.ui-select` | `box-sizing`, `background`, `border`, `border-radius`, `color`, `font-family`, `font-size`, `padding`, `width` |
+| `.ui-textarea` | `.ui-textarea` | `box-sizing`, `background`, `border`, `border-radius`, `color`, `font-family`, `font-size`, `padding`, `width` |
 | `.ui-textarea` | `.ui-textarea` | `resize`, `min-height`, `line-height` |
 | `.ui-select` | `.ui-select:focus` | `outline`, `border-color` |
 | `.ui-textarea` | `.ui-textarea:focus` | `outline`, `border-color` |
@@ -80,10 +80,10 @@ A label, a control, and room for the reason it is wrong. The reason is the part 
 
 | Class | Selector | What it sets |
 |---|---|---|
-| `.ui-tabs` | `.ui-tabs` | `display`, `gap`, `border-bottom` |
-| `.ui-tab` | `.ui-tab` | `appearance`, `background`, `border`, `border-bottom`, `color`, `cursor`, `font-family`, `font-size`, `font-weight`, `padding`, `margin-bottom` |
+| `.ui-tabs` | `.ui-tabs` | `display`, `gap` |
+| `.ui-tab` | `.ui-tab` | `appearance`, `display`, `align-items`, `gap`, `background`, `border`, `border-radius`, `color`, `cursor`, `font-family`, `font-size`, `font-weight`, `padding` |
 | `.ui-tab` | `.ui-tab:hover` | `color` |
-| `.ui-tab` | `.ui-tab[aria-selected="true"]` | `color`, `border-bottom-color` |
+| `.ui-tab` | `.ui-tab[aria-selected="true"]` | `color`, `background` |
 
 ## Text
 
@@ -95,27 +95,36 @@ A label, a control, and room for the reason it is wrong. The reason is the part 
 | `.ui-text` | `.ui-text[data-tone="muted"]` | `color` |
 | `.ui-text` | `.ui-text[data-tone="faint"]` | `color` |
 | `.ui-code` | `.ui-code` | `font-family`, `font-size`, `background`, `border-radius`, `padding` |
-| `.btn` | `.btn` | `appearance`, `border`, `border-radius`, `background`, `color`, `padding`, `font-family`, `font-size`, `font-weight`, `cursor` |
+
+## Buttons, as igni's own pages draw them
+
+igni's page button (the app's ``components/page/Button.tsx``): no gradient and no border. ``.btn-primary`` is a filled rounded rectangle in the page's inverse — light on the dark theme, dark on the light one — so it reads at full contrast in both; a plain ``.btn`` is a soft quiet fill; ``.btn-danger`` and ``.btn-warn`` are quiet coloured text that only fills on hover; ``.btn-quiet`` is bare until hovered. igni's orange means "on, live or waiting on you", never "click me", so no button is orange.
+
+| Class | Selector | What it sets |
+|---|---|---|
+| `.btn` | `.btn` | `appearance`, `display`, `align-items`, `justify-content`, `gap`, `height`, `padding`, `border`, `border-radius`, `background`, `color`, `font-family`, `font-size`, `font-weight`, `line-height`, `white-space`, `text-decoration`, `cursor`, `transition` |
 | `.btn` | `.btn:hover:not(:disabled)` | `background` |
-| `.btn` | `.btn:disabled` | `opacity`, `cursor`, `background`, `box-shadow` |
-| `.btn` | `.btn[aria-disabled="true"]` | `opacity`, `cursor`, `background`, `box-shadow` |
-| `.btn-primary` | `.btn-primary` | `background`, `border`, `color` |
-| `.btn-primary` | `.btn-primary:disabled` | `opacity`, `background`, `color` |
-| `.btn-primary` | `.btn-primary[aria-disabled="true"]` | `opacity`, `background`, `color` |
-| `.btn-primary` | `.btn-primary:hover:not(:disabled)` | `box-shadow`, `background` |
-| `.btn-danger` | `.btn-danger` | `border-color`, `color` |
-| `.btn-warn` | `.btn-warn` | `border-color`, `color` |
-| `.btn-sm` | `.btn-sm` | `padding`, `font-size` |
-| `.btn-xs` | `.btn-xs` | `padding`, `font-size` |
-| `.btn-quiet` | `.btn-quiet` | `background`, `border-color` |
+| `.btn` | `.btn:disabled` | `opacity`, `cursor`, `box-shadow` |
+| `.btn` | `.btn[aria-disabled="true"]` | `opacity`, `cursor`, `box-shadow` |
+| `.btn-primary` | `.btn-primary` | `background`, `color` |
+| `.btn-primary` | `.btn-primary:disabled` | `background`, `color` |
+| `.btn-primary` | `.btn-primary[aria-disabled="true"]` | `background`, `color` |
+| `.btn-primary` | `.btn-primary:hover:not(:disabled)` | `background` |
+| `.btn-danger` | `.btn-danger` | `background`, `color` |
+| `.btn-danger` | `.btn-danger:hover:not(:disabled)` | `background` |
+| `.btn-warn` | `.btn-warn` | `background`, `color` |
+| `.btn-warn` | `.btn-warn:hover:not(:disabled)` | `background` |
+| `.btn-sm` | `.btn-sm` | `height`, `padding`, `border-radius`, `font-size` |
+| `.btn-xs` | `.btn-xs` | `height`, `padding`, `border-radius`, `font-size` |
+| `.btn-quiet` | `.btn-quiet` | `background` |
 | `.btn-quiet` | `.btn-quiet:hover:not(:disabled)` | `background` |
 
 ## Chips
 
 | Class | Selector | What it sets |
 |---|---|---|
-| `.chip` | `.chip` | `display`, `align-items`, `gap`, `padding`, `border`, `border-radius`, `background`, `color`, `font-size`, `cursor` |
-| `.chip` | `.chip:hover` | `background` |
+| `.chip` | `.chip` | `display`, `align-items`, `gap`, `padding`, `border`, `border-radius`, `background`, `color`, `font-size`, `line-height`, `white-space`, `cursor` |
+| `.chip` | `.chip:hover` | `border-color`, `color` |
 | `.chip` | `.chip[data-tone="success"]` | `color` |
 | `.chip` | `.chip[data-tone="warning"]` | `color` |
 | `.chip` | `.chip[data-tone="danger"]` | `color` |
@@ -133,7 +142,7 @@ A label, a control, and room for the reason it is wrong. The reason is the part 
 | Class | Selector | What it sets |
 |---|---|---|
 | `.panel-form-row` | `.panel-form-row` | `display`, `gap`, `align-items` |
-| `.panel-input` | `.panel-input` | `flex`, `background`, `border`, `border-radius`, `color`, `font-family`, `font-size`, `padding` |
+| `.panel-input` | `.panel-input` | `flex`, `box-sizing`, `height`, `background`, `border`, `border-radius`, `color`, `font-family`, `font-size`, `padding` |
 | `.panel-input` | `.panel-input::placeholder` | `color` |
 | `.panel-input` | `.panel-input:focus` | `outline`, `border-color` |
 
@@ -142,7 +151,7 @@ A label, a control, and room for the reason it is wrong. The reason is the part 
 | Class | Selector | What it sets |
 |---|---|---|
 | `.overlay` | `.overlay` | `position`, `inset`, `background`, `display`, `align-items`, `justify-content`, `z-index` |
-| `.dialog` | `.dialog` | `background`, `border`, `border-radius`, `padding`, `max-width`, `width` |
+| `.dialog` | `.dialog` | `background`, `border`, `border-radius`, `box-shadow`, `padding`, `width`, `max-height`, `overflow-y` |
 | `.dialog-title` | `.dialog-title` | `margin`, `font-size`, `font-weight` |
 | `.dialog-sub` | `.dialog-sub` | `margin`, `font-size`, `color` |
 | `.dialog-pre` | `.dialog-pre` | `background`, `border-radius`, `padding`, `font-family`, `font-size`, `overflow-x` |

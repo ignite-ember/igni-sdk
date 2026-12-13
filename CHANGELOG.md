@@ -5,6 +5,18 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## 0.6.0 — 2026-12-13
+
+0.6.0 pairs with igni-core 1.0.28 and the igni app 1.0.28. It is a **minor** release: the extension kit (`@ignite-ember/ui-css`, drawn by `@ignite-ember/ui-react`) now looks like the igni app's own pages. No class, token, component or prop is renamed or removed, and no API changes, but every extension that uses the kit looks different after the upgrade — so a `^0.5.x` pin does not pick it up; move the pin to `^0.6.0`.
+
+### `@ignite-ember/ui-css` (npm), drawn by `@ignite-ember/ui-react`
+
+- **Buttons** are the app's: the primary button is the inverse of the page (light on dark, dark on light) instead of the orange gradient, because orange in igni means "on, live or waiting on you", never "click me". Secondary buttons are a soft fill with no border; danger and warning are coloured text that fills on hover; quiet buttons are bare until hovered. 32 px tall, 28 small, 24 extra-small, the app's 10 px corner.
+- **Fields** (`.panel-input`, `.ui-select`, `.ui-textarea`) are 32 px with a soft border that turns orange-text while typing, as the app's.
+- **Tabs** are quiet labels with a raised fill on the selected one, not an orange underline.
+- **Cards and panels** are filled surfaces with no border and the large corner; **chips** have a soft edge that brightens on hover; the **dialog** has the app's width, shadow, padding and title; the **spinner** is the app's.
+- Switches and checkboxes stay orange: in the app too, orange means "on".
+
 ## 0.5.0 — 2026-12-09
 
 0.5.0 pairs with igni-core 1.0.26, igni server 0.16.0 and Fleet 0.1.18. It is a **minor** release: it adds API — igni's new `unchecked` permission mode, where every tool call runs with no check at all. A `^0.4.x` pin does not pick it up; move the pin to `^0.5.0`. Nothing is removed and nothing an existing call does changes. The mode is closed by default: it needs the organisation's signed pack to carry `allow_unchecked` and a managed-settings file to allow it, it is entered only by the person (`/unchecked on`), and a session that cannot use it stays where it was.
