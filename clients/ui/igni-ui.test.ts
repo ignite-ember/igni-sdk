@@ -143,7 +143,8 @@ describe("a failed copy", () => {
   it("shows in the danger colour rather than looking like it worked", () => {
     const failed = declsOf('.diagram-copy[data-state="failed"]');
     expect(failed.color).toMatch(/^var\(--danger,/);
-    expect(failed["border-color"]).toMatch(/^var\(--danger,/);
+    // Tinted, as igni marks a refusal: the button has no border to colour.
+    expect(failed.background).toContain("var(--danger,");
     expect(failed.color).not.toBe(declsOf(".diagram-copy").color);
   });
 });
@@ -227,6 +228,17 @@ describe("the controls look like igni's own pages", () => {
     expect(selected.background).toBe("var(--bg-raised)");
     expect(JSON.stringify(selected)).not.toContain("igni-orange");
     expect(declsOf(".ui-tabs")["border-bottom"]).toBeUndefined();
+  });
+
+  it("draws icon buttons as igni's: round, no border, a wash on hover", () => {
+    // The "…" menu and a diagram's copy button were the kit's last
+    // bordered controls; every extension page showed them.
+    const icon = declsOf(".kb-icon-btn");
+    expect(icon.border).toBe("none");
+    expect(icon["border-radius"]).toContain("--radius-circle");
+    expect(declsOf(".diagram-copy").border).toBe("none");
+    const pressable = RULES.filter((r) => r.decls.cursor === "pointer" && /1px solid/.test(r.decls.border ?? ""));
+    expect(pressable.map((r) => r.selector)).toEqual([]);
   });
 
   it("draws cards and panels as filled surfaces with no border", () => {

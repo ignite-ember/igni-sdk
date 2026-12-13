@@ -1098,26 +1098,24 @@
 .kb-icon-btn {
   appearance: none;
   background: transparent;
-  border: 1px solid var(--border-soft, #3d3d39);
-  color: var(--fg-muted, #b8b5ad);
-  width: 23px;
-  height: 23px;
-  border-radius: var(--radius-sm, 8px);
+  border: none;
+  color: var(--fg-faint, #a5a49e);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-circle, 50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   cursor: pointer;
   transition:
-    border-color 0.12s,
     color 0.12s,
     background 0.12s;
 }
 
 .kb-icon-btn:hover:not(:disabled) {
   color: var(--fg, #f0efea);
-  border-color: var(--border, #4a4a45);
-  background: var(--bg-raised, #3a3a37);
+  background: color-mix(in srgb, var(--fg, #f0efea) 10%, transparent);
 }
 
 .kb-icon-btn:disabled {
@@ -1213,28 +1211,27 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-2, 4px) var(--space-3, 6px);
-  border: 1px solid var(--border-soft, #3d3d39);
+  border: none;
   border-radius: var(--radius-sm, 8px);
-  background: var(--bg-inset, #1f1f1d);
+  background: color-mix(in srgb, var(--fg, #f0efea) 7%, transparent);
   color: var(--fg-muted, #b8b5ad);
   cursor: pointer;
   z-index: 1;
   transition:
     background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
+    color 0.15s;
 }
 
 .diagram-copy:hover,
 .diagram-copy:focus-visible {
   color: var(--fg, #f0efea);
-  border-color: var(--border, #4a4a45);
+  background: color-mix(in srgb, var(--fg, #f0efea) 13%, transparent);
 }
 
 /* A blocked clipboard says so rather than looking like it worked. */
 .diagram-copy[data-state="failed"] {
   color: var(--danger, #ef6a5a);
-  border-color: var(--danger, #ef6a5a);
+  background: color-mix(in srgb, var(--danger, #ef6a5a) 14%, transparent);
 }
 
 /* The source, not a blank box. A diagram that does not parse is
