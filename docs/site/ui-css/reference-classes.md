@@ -238,7 +238,7 @@ A row of secondary actions behind one button. Opens downward and aligns to its r
 | `.overflow-sub-wrap` | `.overflow-sub-wrap:hover > .overflow-item-parent` | `background` |
 | `.overflow-item-parent` | `.overflow-item-parent[aria-expanded="true"]` | `background` |
 | `.kb-icon-btn` | `.kb-icon-btn` | `appearance`, `background`, `border`, `color`, `width`, `height`, `border-radius`, `display`, `align-items`, `justify-content`, `padding`, `cursor`, `transition` |
-| `.kb-icon-btn` | `.kb-icon-btn:hover:not(:disabled)` | `color`, `border-color`, `background` |
+| `.kb-icon-btn` | `.kb-icon-btn:hover:not(:disabled)` | `color`, `background` |
 | `.kb-icon-btn` | `.kb-icon-btn:disabled` | `opacity`, `cursor` |
 
 ## MarkdownInline
@@ -268,9 +268,9 @@ Mermaid produces its own SVG with embedded styles tuned for a light background â
 | `.mermaid-diagram` | `.mermaid-diagram` | `position`, `margin`, `padding`, `background`, `border`, `border-radius`, `display`, `justify-content`, `overflow-x` |
 | `.mermaid-diagram` | `.mermaid-diagram svg` | `max-width`, `height` |
 | `.diagram-copy` | `.diagram-copy` | `position`, `top`, `right`, `display`, `align-items`, `justify-content`, `padding`, `border`, `border-radius`, `background`, `color`, `cursor`, `z-index`, `transition` |
-| `.diagram-copy` | `.diagram-copy:hover` | `color`, `border-color` |
-| `.diagram-copy` | `.diagram-copy:focus-visible` | `color`, `border-color` |
-| `.diagram-copy` | `.diagram-copy[data-state="failed"]` | `color`, `border-color` |
+| `.diagram-copy` | `.diagram-copy:hover` | `color`, `background` |
+| `.diagram-copy` | `.diagram-copy:focus-visible` | `color`, `background` |
+| `.diagram-copy` | `.diagram-copy[data-state="failed"]` | `color`, `background` |
 | `.mermaid-error` | `.mermaid-error` | `margin`, `padding`, `background`, `border`, `border-radius`, `overflow-x`, `font-family`, `font-size`, `color` |
 
 ## Tier 0: the page itself

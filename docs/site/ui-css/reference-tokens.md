@@ -13,7 +13,7 @@ Every custom property the stylesheet defines, and the value it falls back to. Th
 | `--fg` | `#f0efea` | `.igni-root`, `.ui-item`, `.ui-select`, `.ui-textarea`, `.ui-label`, `.ui-spinner` … | The text colour of the page, and the colour every heading and label inherits. |
 | `--fg-muted` | `#b8b5ad` | `.ui-empty`, `.ui-hint`, `.ui-text`, `.chip`, `.panel-sub`, `.dialog-sub` … | Text you read but that is not the point: a hint, a subheading, a chip. |
 | `--fg-faint` | `#a5a49e` | `.ui-spinner`, `.ui-tab`, `.ui-text`, `.panel-input`, `.skeleton`, `.overflow-item-parent` … | The faintest text: a placeholder, a chevron, a disabled state. |
-| `--border` | `#4a4a45` | `.ui-switch`, `.chip`, `.dialog`, `.overflow-list`, `.kb-icon-btn`, `.diagram-copy` … | The line that draws the edge of a control: a card, a button, a field. |
+| `--border` | `#4a4a45` | `.ui-switch`, `.chip`, `.dialog`, `.overflow-list`, `.ui-table`, `.ui-toast` … | The line that draws the edge of a control: a card, a button, a field. |
 | `--border-soft` | `#3d3d39` | `.ui-select`, `.ui-textarea`, `.ui-divider`, `.chip`, `.panel-input`, `.tip` … | A fainter line: a divider, a table rule, the edge of a tooltip. |
 | `--success` | `#4cb05c` | `.chip`, `.ui-badge`, `.ui-toast`, `.ui-banner`, `.ui-status` | The colour that means it worked: a success badge, a ready dot. |
 | `--warning` | `#d9a644` | `.ui-select`, `.ui-textarea`, `.btn-warn`, `.chip`, `.panel-input`, `.ui-badge` … | The colour that means it needs attention: a warning button, a preparing dot. |
@@ -44,7 +44,7 @@ Every custom property the stylesheet defines, and the value it falls back to. Th
 | `--radius` | `12px` | `.skeleton-block`, `.overflow-list`, `.mermaid-diagram`, `.mermaid-error`, `.ui-toast`, `.ui-crash` … | The default corner: a card, a panel, a badge. |
 | `--radius-lg` | `18px` | `.ui-card`, `.panel`, `.dialog` | The largest corner: a dialog. |
 | `--radius-pill` | `999px` | `.ui-badge`, `.ui-switch`, `.ui-progress`, `.ui-progress-fill`, `.chip` | A fully rounded end: a badge, a chip, a switch, a progress bar. |
-| `--radius-circle` | `50%` | `.ui-switch`, `.ui-spinner`, `.monogram`, `.skeleton-circle`, `.ui-status` | A round shape: the knob of a switch, a spinner, a status dot. |
+| `--radius-circle` | `50%` | `.ui-switch`, `.ui-spinner`, `.monogram`, `.skeleton-circle`, `.kb-icon-btn`, `.ui-status` | A round shape: the knob of a switch, a spinner, a status dot. |
 | `--text-2xs` | `10px` | nothing here | The smallest step: an icon or a counter beside a label, never a word you must read. |
 | `--text-xs` | `11px` | `.ui-badge`, `.ui-hint`, `.ui-error`, `.btn-xs`, `.ui-table`, `.ui-th-arrow` | A badge or a hint: text that is there, but not the point. |
 | `--text-sm` | `12px` | `.ui-empty`, `.ui-table`, `.ui-label`, `.ui-tab`, `.ui-code`, `.btn` … | A label, a table, a chip: content you read, at a size that still fits a column. |

@@ -5,6 +5,10 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## 0.6.1 — 2026-12-13
+
+0.6.1 is a **patch** release of the extension kit. The kit's last two bordered controls are drawn as the igni app draws its own: the "…" menu button (`.kb-icon-btn`, used by `OverflowMenu`) is a round icon button with no border and a soft wash on hover, and a diagram's copy button (`.diagram-copy`) is a soft fill with no border, tinted red when the clipboard refuses. Nothing is renamed or removed; a `^0.6.0` pin picks it up.
+
 ## 0.6.0 — 2026-12-13
 
 0.6.0 pairs with igni-core 1.0.28 and the igni app 1.0.28. It is a **minor** release: the extension kit (`@ignite-ember/ui-css`, drawn by `@ignite-ember/ui-react`) now looks like the igni app's own pages. No class, token, component or prop is renamed or removed, and no API changes, but every extension that uses the kit looks different after the upgrade — so a `^0.5.x` pin does not pick it up; move the pin to `^0.6.0`.
