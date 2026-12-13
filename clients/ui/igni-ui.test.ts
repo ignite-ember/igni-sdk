@@ -205,4 +205,33 @@ describe("motion", () => {
   it("has a reduced-motion rule for each of the file's blocks", () => {
     expect(SOURCE.match(/@media \(prefers-reduced-motion: reduce\)/g)?.length).toBe(4);
   });
+
+describe("the controls look like igni's own pages", () => {
+  it("draws the primary button in the page's inverse, not the brand gradient", () => {
+    const primary = declsOf(".btn-primary");
+    expect(primary.background).toBe("var(--fg)");
+    expect(primary.color).toBe("var(--bg)");
+    const buttons = RULES.filter((r) => /\.btn\b/.test(r.selector));
+    expect(buttons.filter((r) => Object.values(r.decls).some((v) => v.includes("igni-gradient")))).toEqual([]);
+    expect(buttons.filter((r) => Object.values(r.decls).some((v) => v.includes("igni-orange")))).toEqual([]);
+  });
+
+  it("gives every button igni's heights and no border", () => {
+    expect(declsOf(".btn").height).toBe("32px");
+    expect(declsOf(".btn-sm").height).toBe("28px");
+    expect(declsOf(".btn").border).toBe("none");
+  });
+
+  it("marks the selected tab with a fill, not an orange underline", () => {
+    const selected = declsOf('.ui-tab[aria-selected="true"]');
+    expect(selected.background).toBe("var(--bg-raised)");
+    expect(JSON.stringify(selected)).not.toContain("igni-orange");
+    expect(declsOf(".ui-tabs")["border-bottom"]).toBeUndefined();
+  });
+
+  it("draws cards and panels as filled surfaces with no border", () => {
+    expect(declsOf(".ui-card").border).toBe("none");
+    expect(declsOf(".panel").border).toBe("none");
+  });
+});
 });

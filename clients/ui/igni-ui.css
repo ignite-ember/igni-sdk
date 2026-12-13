@@ -201,14 +201,16 @@
   gap: var(--space-4);
 }
 
+/* A filled surface with no border, as igni's own sections are: the
+   fill says where it is, and a line around it would only repeat that. */
 .ui-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-6) var(--space-7);
   background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
+  border: none;
+  border-radius: var(--radius-lg);
 }
 
 .ui-item {
@@ -274,8 +276,9 @@
 
 .ui-select,
 .ui-textarea {
+  box-sizing: border-box;
   background: var(--bg-inset);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   color: var(--fg);
   font-family: inherit;
@@ -293,7 +296,7 @@
 .ui-select:focus,
 .ui-textarea:focus {
   outline: none;
-  border-color: var(--accent-blue);
+  border-color: var(--accent-orange-text, var(--warning));
 }
 
 .ui-check {
@@ -395,10 +398,10 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  border: 2px solid var(--border);
-  border-top-color: var(--igni-orange);
+  border: 2px solid color-mix(in srgb, var(--fg-faint) 35%, transparent);
+  border-top-color: var(--fg);
   border-radius: var(--radius-circle);
-  animation: ui-spin 0.7s linear infinite;
+  animation: ui-spin 0.8s linear infinite;
 }
 
 @keyframes ui-spin {
@@ -446,24 +449,27 @@
 
 /* ── Tabs ─────────────────────────────────────────────────────── */
 
+/* As igni's own page tabs: quiet labels, and a raised fill on the one
+   selected rather than an orange underline. */
 .ui-tabs {
   display: flex;
   gap: var(--space-2);
-  border-bottom: 1px solid var(--border-soft);
 }
 
 .ui-tab {
   appearance: none;
-  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: transparent;
   border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--fg-muted);
+  border-radius: var(--radius-sm);
+  color: var(--fg-faint);
   cursor: pointer;
   font-family: inherit;
   font-size: var(--text-sm);
   font-weight: 600;
-  padding: var(--space-3) var(--space-5);
-  margin-bottom: -1px;
+  padding: var(--space-2) var(--space-5);
 }
 
 .ui-tab:hover {
@@ -472,7 +478,7 @@
 
 .ui-tab[aria-selected="true"] {
   color: var(--fg);
-  border-bottom-color: var(--igni-orange);
+  background: var(--bg-raised);
 }
 
 /* ── Text ─────────────────────────────────────────────────────── */
@@ -511,83 +517,106 @@
   padding: var(--space-1) var(--space-3);
 }
 
+/* ── Buttons, as igni's own pages draw them ───────────────────────
+   igni's page button (the app's ``components/page/Button.tsx``): no
+   gradient and no border. ``.btn-primary`` is a filled rounded
+   rectangle in the page's inverse — light on the dark theme, dark on
+   the light one — so it reads at full contrast in both; a plain ``.btn``
+   is a soft quiet fill; ``.btn-danger`` and ``.btn-warn`` are quiet
+   coloured text that only fills on hover; ``.btn-quiet`` is bare until
+   hovered. igni's orange means "on, live or waiting on you", never
+   "click me", so no button is orange. */
 .btn {
   appearance: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  height: 32px;
+  padding: 0 var(--space-6);
+  border: none;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
   color: var(--fg);
-  padding: 7px var(--space-7);
   font-family: inherit;
-  font-size: var(--text-md);
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, opacity 0.12s ease;
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--bg-raised);
+  background: color-mix(in srgb, var(--fg) 13%, transparent);
 }
 
 .btn:disabled,
 .btn[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
-  background: var(--bg-surface);
   box-shadow: none;
 }
 
 .btn-primary {
-  background: var(--igni-gradient);
-  border: none;
-  color: #fff;
+  background: var(--fg);
+  color: var(--bg);
 }
 
-/* A disabled primary has to stay recognisable as a button. Without
-   this it collapses to a borderless rectangle on the same colour as
-   the surface behind it and effectively disappears. */
+/* A disabled primary keeps its fill, dimmed with every other button,
+   so it stays recognisable as the one action rather than disappearing. */
 .btn-primary:disabled,
 .btn-primary[aria-disabled="true"] {
-  opacity: 0.6;
-  background: var(--igni-gradient);
-  color: rgba(255, 255, 255, 0.85);
+  background: var(--fg);
+  color: var(--bg);
 }
 
 .btn-primary:hover:not(:disabled) {
-  box-shadow: 0 6px 18px rgba(238, 97, 56, 0.3);
-  background: var(--igni-gradient);
+  background: color-mix(in srgb, var(--fg) 86%, var(--bg));
 }
 
-/* The border keeps the stronger colour; the text uses the
-   contrast-safe variant. `--danger` is 3.74:1 on a raised surface
-   where WCAG AA wants 4.5:1, and `--danger-text` is the same hue at
-   4.50. */
+/* Text in the contrast-safe variant of the colour: `--danger` is
+   3.74:1 on a raised surface where WCAG AA wants 4.5:1, and
+   `--danger-text` is the same hue at 4.50. */
 .btn-danger {
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  background: transparent;
   color: var(--danger-text, var(--danger));
 }
 
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
 .btn-warn {
-  border-color: color-mix(in srgb, var(--warning) 55%, transparent);
+  background: transparent;
   color: var(--accent-orange-text, var(--warning));
 }
 
+.btn-warn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+}
+
 .btn-sm {
-  padding: var(--space-2) var(--space-5);
+  height: 28px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
 
 .btn-xs {
-  padding: var(--space-1) var(--space-4);
+  height: 24px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
 
 .btn-quiet {
   background: transparent;
-  border-color: transparent;
 }
 
 .btn-quiet:hover:not(:disabled) {
-  background: var(--bg-raised);
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
 
 /* ── Chips ─────────────────────────────────────────────────────── */
@@ -597,16 +626,20 @@
   align-items: center;
   gap: var(--space-3);
   padding: 3px 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
   color: var(--fg-muted);
   font-size: var(--text-sm);
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: default;
 }
 
+/* As igni's own chips: the edge and the text brighten, the fill stays. */
 .chip:hover {
-  background: var(--bg-raised);
+  border-color: var(--border);
+  color: var(--fg);
 }
 
 .chip[data-tone="success"] {
@@ -623,8 +656,8 @@
 
 .panel {
   background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: none;
+  border-radius: var(--radius-lg);
   padding: var(--space-7) var(--space-8);
 }
 
@@ -651,22 +684,25 @@
 
 .panel-input {
   flex: 1;
+  box-sizing: border-box;
+  height: 32px;
   background: var(--bg-inset);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
   border-radius: var(--radius-sm);
   color: var(--fg);
   font-family: inherit;
   font-size: var(--text-md);
-  padding: 7px var(--space-5);
+  padding: 0 var(--space-5);
 }
 
 .panel-input::placeholder {
   color: var(--fg-faint);
 }
 
+/* As igni's own fields: the edge turns the orange text colour while you type. */
 .panel-input:focus {
   outline: none;
-  border-color: var(--accent-blue);
+  border-color: var(--accent-orange-text, var(--warning));
 }
 
 /* ── Dialogs ───────────────────────────────────────────────────── */
@@ -685,14 +721,16 @@
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 18px var(--space-10);
-  max-width: 520px;
-  width: calc(100% - 32px);
+  box-shadow: var(--shadow-pop);
+  padding: 22px;
+  width: min(560px, calc(100% - 32px));
+  max-height: 86vh;
+  overflow-y: auto;
 }
 
 .dialog-title {
-  margin: 0 0 6px;
-  font-size: var(--text-lg);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 
