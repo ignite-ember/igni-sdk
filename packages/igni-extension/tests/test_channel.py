@@ -180,6 +180,8 @@ async def test_a_dialog_waits_on_the_person_for_as_long_as_they_take(
         monkeypatch.setattr(ext.connection, "TIMEOUT", 0.1)
 
         assert await ext.connection.request("call", "ui.show_dialog") == "picked"
+        # A model writing a long document takes as long as it takes; the caller bounds it.
+        assert await ext.connection.request("call", "models.complete") == "picked"
         with pytest.raises(HostUnavailable, match="got no answer"):
             await ext.connection.request("call", "chat.post")
 

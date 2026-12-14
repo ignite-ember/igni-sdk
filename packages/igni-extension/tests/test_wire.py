@@ -42,6 +42,13 @@ def test_an_answer_carries_the_hook_answer_as_its_params() -> None:
     }
 
 
+def test_a_models_answer_has_no_host_timeout_as_a_dialog_has_none() -> None:
+    assert Request(op=Op.CALL, path="models.complete").untimed
+    assert Request(op=Op.CALL, path="ui.show_dialog").untimed
+    assert not Request(op=Op.CALL, path="models.complete").waits_on_the_person
+    assert not Request(op=Op.CALL, path="chat.post").untimed
+
+
 def test_a_dialog_waits_on_the_person() -> None:
     assert Request(op=Op.CALL, path="ui.show_dialog").waits_on_the_person
     assert not Request(op=Op.CALL, path="chat.post").waits_on_the_person

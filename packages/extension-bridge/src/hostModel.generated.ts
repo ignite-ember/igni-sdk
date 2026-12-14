@@ -1,4 +1,4 @@
-// GENERATED from the igni host schema 1.14.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+// GENERATED from the igni host schema 1.15.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 //
 // `bridge.host` as an extension's page sees it. Read
 // igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -11,7 +11,7 @@ import { HostObject, Property, Signal, type HostLink, type JsonValue } from "./h
  * It moves when igni's host model moves. The bridge carries it on the
  * wire, so a host and a page can say which model they are speaking.
  */
-export const SCHEMA_VERSION = "1.14.0";
+export const SCHEMA_VERSION = "1.15.0";
 
 /** One change anywhere in the model, as `host.changed` reports it. */
 export interface Change {
@@ -913,6 +913,14 @@ export interface FilesChanged {
 export interface ModelChange {
   /** The model in use now. */
   current: string;
+}
+
+/** The next piece of a `models.complete` answer, as the model writes it. */
+export interface CompletionDelta {
+  /** The `request_id` the call was made with. */
+  request_id: string;
+  /** What the model wrote since the last piece. */
+  text: string;
 }
 
 /** An installed extension. */
@@ -2967,6 +2975,8 @@ export class HostModels extends HostObject {
   readonly current: Property<string>;
   /** The model in use changed. */
   readonly changed: Signal<ModelChange>;
+  /** The next piece of a `complete` answer. Sent only to the extension that asked. */
+  readonly completion_delta: Signal<CompletionDelta>;
 
   /**
    * The object igni hands a page, bound to a host and to the window
@@ -2990,6 +3000,17 @@ export class HostModels extends HostObject {
     this.registry = new Property(this, "registry", false);
     this.current = new Property(this, "current", true);
     this.changed = new Signal("models.changed");
+    this.completion_delta = new Signal("models.completion_delta");
+  }
+
+  /**
+   * Ask the model in use to answer `prompt`, once: no tools, no session, no history and no instructions of igni's own, so the model can only write the answer. Returns the whole answer; each piece is also sent as `completion_delta` while it is written. `failed` with the model's reason when it answers with an error; `refused` in a headless run.
+   *
+   * @param prompt — Everything the model is to read.
+   * @param request_id — Names this call in its `completion_delta` signals, so several calls at once are told apart. Empty when not given.
+   */
+  complete(prompt: string, request_id?: string): Promise<string> {
+    return this.call<string>("complete", { prompt, request_id });
   }
 }
 

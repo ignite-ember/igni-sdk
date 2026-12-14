@@ -1,4 +1,4 @@
-"""GENERATED from the igni host schema 1.14.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+"""GENERATED from the igni host schema 1.15.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 
 `ext.host` as an extension's process sees it. Read
 igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -22,7 +22,7 @@ from igni_extension.members import (
 )
 from igni_extension.notifications import LocalNotification, Target
 
-SCHEMA_VERSION = "1.14.0"
+SCHEMA_VERSION = "1.15.0"
 """The version of igni's host object model this SDK was generated from."""
 
 NotificationTarget = Target
@@ -1173,6 +1173,17 @@ class ModelChange(BaseModel):
 
     current: str
     """The model in use now."""
+
+
+class CompletionDelta(BaseModel):
+    """The next piece of a `models.complete` answer, as the model writes it."""
+
+    model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
+
+    request_id: str
+    """The `request_id` the call was made with."""
+    text: str
+    """What the model wrote since the last piece."""
 
 
 class ExtensionInfo(BaseModel):
@@ -3039,6 +3050,17 @@ class HostModels(HostObject):
         """The model in use. Writable: setting it switches."""
         self.changed: Signal[ModelChange] = Signal("models.changed", ModelChange)
         """The model in use changed."""
+        self.completion_delta: Signal[CompletionDelta] = Signal("models.completion_delta", CompletionDelta)
+        """The next piece of a `complete` answer. Sent only to the extension that asked."""
+
+    async def complete(self, prompt: str, request_id: str | None = None) -> str:
+        """Ask the model in use to answer `prompt`, once: no tools, no session, no history and no instructions of igni's own, so the model can only write the answer. Returns the whole answer; each piece is also sent as `completion_delta` while it is written. `failed` with the model's reason when it answers with an error; `refused` in a headless run.
+
+        Args:
+            prompt: Everything the model is to read.
+            request_id: Names this call in its `completion_delta` signals, so several calls at once are told apart. Empty when not given.
+        """
+        return cast(str, await self._call("complete", {"prompt": prompt, "request_id": request_id}, str))
 
 class HostMcp(HostObject):
     """MCP servers.
@@ -3532,6 +3554,7 @@ __all__ = [
     "ChatMessage",
     "CollectionChange",
     "CommandOutcome",
+    "CompletionDelta",
     "Composer",
     "ComposerChange",
     "Connection",

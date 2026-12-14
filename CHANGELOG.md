@@ -5,6 +5,10 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## 0.7.0 — 2026-12-14
+
+0.7.0 is a **minor** release for igni-core 1.0.29 (host schema 1.15.0). An extension can ask the model in use for text: `host.models.complete(prompt)` returns the model's whole answer, with no tools, no session and none of igni's own instructions, and `models.completion_delta` brings the extension each piece while it is written. It needs the `models.complete` permission. The call waits as long as the model takes to write (like a call that waits on the person), rather than the host's usual timeout, in Python (`Request.untimed`) and in the page bridge. Nothing is renamed or removed; an extension that does not ask for the new permission is unaffected.
+
 ## 0.6.1 — 2026-12-13
 
 0.6.1 is a **patch** release of the extension kit. The kit's last two bordered controls are drawn as the igni app draws its own: the "…" menu button (`.kb-icon-btn`, used by `OverflowMenu`) is a round icon button with no border and a soft wash on hover, and a diagram's copy button (`.diagram-copy`) is a soft fill with no border, tinted red when the clipboard refuses. Nothing is renamed or removed; a `^0.6.0` pin picks it up.

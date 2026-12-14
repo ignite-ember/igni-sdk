@@ -70,6 +70,8 @@ class Request(BaseModel):
 
     WAITS_ON_THE_PERSON: ClassVar[frozenset[str]] = frozenset({"ui.show_dialog"})
     """Members whose answer is the person's, so no timeout applies to them."""
+    WRITES_AT_LENGTH: ClassVar[frozenset[str]] = frozenset({"models.complete"})
+    """Members that answer when the model has finished writing, however long it takes: the caller sets the limit."""
 
     id: int | None = None
     """Echoed on the reply; `None` until the connection sends it."""
@@ -102,6 +104,11 @@ class Request(BaseModel):
     def waits_on_the_person(self) -> bool:
         """A dialog waits on the person, for as long as they take."""
         return self.path in self.WAITS_ON_THE_PERSON
+
+    @property
+    def untimed(self) -> bool:
+        """No host timeout: a dialog waits on the person, a model's answer on its writing."""
+        return self.waits_on_the_person or self.path in self.WRITES_AT_LENGTH
 
     def numbered(self, request_id: int) -> Request:
         """This request with the id the connection sends it under."""

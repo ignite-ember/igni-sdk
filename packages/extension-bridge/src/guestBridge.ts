@@ -35,8 +35,11 @@ import { Watchers } from "./watchers.js";
 /** How long a request waits before giving up. The host has its own. */
 export const DEFAULT_TIMEOUT_MS = 30_000;
 
-/** Members whose answer is the person's, so no timeout applies to them. */
-const WAITS_ON_THE_PERSON = new Set(["ui.show_dialog"]);
+/**
+ * Members with no timeout: a dialog's answer is the person's, a model's answer comes when it has finished
+ * writing. The caller sets its own limit.
+ */
+const UNTIMED = new Set(["ui.show_dialog", "models.complete"]);
 
 /** One handler per kind of message the host sends. */
 type HostMessageHandlers = {
@@ -196,8 +199,8 @@ export class GuestBridge<
   }
 
   private hostRequest(body: HostRequestBody): Promise<unknown> {
-    // A dialog waits on the person, for as long as they take.
-    const waits = WAITS_ON_THE_PERSON.has(body.path);
+    // A dialog waits on the person, and a model's answer on its writing, for as long as they take.
+    const waits = UNTIMED.has(body.path);
     return this.hostRequests.send(
       waits ? null : DEFAULT_TIMEOUT_MS,
       () =>

@@ -250,7 +250,7 @@ class HostConnection:
         self._waiting[request_id] = future
         try:
             await socket.send(request.numbered(request_id).frame())
-            limit = None if request.waits_on_the_person else self.TIMEOUT
+            limit = None if request.untimed else self.TIMEOUT
             return await asyncio.wait_for(future, limit)
         except TimeoutError as exc:
             # Before `OSError`, which a `TimeoutError` is.
