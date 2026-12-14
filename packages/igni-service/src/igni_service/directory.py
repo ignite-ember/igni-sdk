@@ -78,6 +78,24 @@ class Organisation(BaseModel):
     """The email domains it owns."""
 
 
+class DirectoryApp(BaseModel):
+    """An app the organisation has, as the directory describes it."""
+
+    model_config = ConfigDict(frozen=True, use_attribute_docstrings=True)
+
+    app_id: str
+    """The app's id."""
+    name: str = ""
+    """Its display name."""
+    enabled: bool = True
+    """Whether the app is enabled for the organisation."""
+
+
+class DirectoryApps(BaseModel):
+    model_config = ConfigDict(use_attribute_docstrings=True)
+    apps: list[DirectoryApp] = Field(default_factory=list)
+
+
 class ResolveRequest(BaseModel):
     model_config = ConfigDict(use_attribute_docstrings=True)
     identities: list[str]
@@ -149,6 +167,18 @@ class DirectoryClient:
             },
         )
         return self._parsed(response, Members).people
+
+    async def apps(self, org_id: str) -> list[DirectoryApp]:
+        """The apps of the organisation, as igni's directory has them.
+
+        Args:
+            org_id: The organisation whose apps are asked for: the call is
+                made with this service's token for it.
+        """
+        response = await self._tokens.request(
+            "GET", f"{IgniPaths.DIRECTORY}/apps", org_id=org_id
+        )
+        return self._parsed(response, DirectoryApps).apps
 
     async def person(self, org_id: str, user_id: str) -> Member | None:
         """One member, by their igni user id.
@@ -291,3 +321,11 @@ class Directory:
                 ignored, and one that names nobody is absent from the answer.
         """
         return await self._client.resolve(self._org_id, identities)
+
+    async def apps(self) -> list[DirectoryApp]:
+        """The apps of this organisation.
+
+        Returns:
+            The apps, with their id, name and enabled status.
+        """
+        return await self._client.apps(self._org_id)
