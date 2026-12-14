@@ -12,7 +12,11 @@ import httpx
 from pydantic import BaseModel
 
 from igni_client.auth.approvals import ApprovalPolicies
-from igni_client.auth.grants import ClientCredentialsGrant, ServiceTokenExchangeGrant, SpaceExchangeGrant
+from igni_client.auth.grants import (
+    ClientCredentialsGrant,
+    ServiceTokenExchangeGrant,
+    SpaceExchangeGrant,
+)
 from igni_client.auth.keys import AppKey, ClientAssertion, JwkSet
 from igni_client.auth.server import IgniServer
 from igni_client.auth.spaces import Spaces

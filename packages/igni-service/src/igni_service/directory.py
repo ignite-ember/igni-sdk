@@ -175,9 +175,7 @@ class DirectoryClient:
             org_id: The organisation whose apps are asked for: the call is
                 made with this service's token for it.
         """
-        response = await self._tokens.request(
-            "GET", f"{IgniPaths.DIRECTORY}/apps", org_id=org_id
-        )
+        response = await self._tokens.request("GET", f"{IgniPaths.DIRECTORY}/apps", org_id=org_id)
         return self._parsed(response, DirectoryApps).apps
 
     async def person(self, org_id: str, user_id: str) -> Member | None:

@@ -499,7 +499,9 @@ async def test_an_app_caches_service_tokens_per_audience() -> None:
             if "audience" in form_data:
                 fetches[0] += 1
                 audience = form_data.get("audience", [""])[0]
-                return httpx.Response(200, json={"access_token": f"{audience}-t{fetches[0]}", "expires_in": 600})
+                return httpx.Response(
+                    200, json={"access_token": f"{audience}-t{fetches[0]}", "expires_in": 600}
+                )
         return httpx.Response(404)
 
     app = _app_on(route)
@@ -583,7 +585,9 @@ async def test_a_person_exchanges_their_session_for_a_service_by_audience() -> N
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(route))
     person = Person("session-token")
-    token = await person.token_for("https://artifacts.example.com", server="http://igni.test", http=http)
+    token = await person.token_for(
+        "https://artifacts.example.com", server="http://igni.test", http=http
+    )
 
     assert token == "svc-t"
     await http.aclose()
