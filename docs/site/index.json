@@ -6487,6 +6487,11 @@
         },
         {
           "level": 2,
+          "id": "completiondelta",
+          "title": "CompletionDelta"
+        },
+        {
+          "level": 2,
           "id": "extensioninfo",
           "title": "ExtensionInfo"
         },
@@ -7184,6 +7189,11 @@
           "level": 3,
           "id": "hostmodels-constructor",
           "title": "HostModels.constructor()"
+        },
+        {
+          "level": 3,
+          "id": "hostmodels-complete",
+          "title": "HostModels.complete()"
         },
         {
           "level": 2,

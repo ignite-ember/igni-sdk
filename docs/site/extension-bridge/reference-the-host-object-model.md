@@ -98,6 +98,7 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`Head`](#head) | interface | `hostModel.generated.ts` | The project's git HEAD. |
 | [`FilesChanged`](#fileschanged) | interface | `hostModel.generated.ts` | Files git sees as changed, within the extension's workspace grant. |
 | [`ModelChange`](#modelchange) | interface | `hostModel.generated.ts` | The model in use changed. |
+| [`CompletionDelta`](#completiondelta) | interface | `hostModel.generated.ts` | The next piece of a `models.complete` answer, as the model writes it. |
 | [`ExtensionInfo`](#extensioninfo) | interface | `hostModel.generated.ts` | An installed extension. |
 | [`Withheld`](#withheld) | interface | `hostModel.generated.ts` | One thing an extension declared and does not get, and why. |
 | [`ExtensionStateChange`](#extensionstatechange) | interface | `hostModel.generated.ts` | An extension's health moved. |
@@ -302,7 +303,7 @@ the model their topic strings (`session.switched`, …).
 ## SCHEMA_VERSION
 
 ```typescript
-const SCHEMA_VERSION = "1.14.0"
+const SCHEMA_VERSION = "1.15.0"
 ```
 
 The version of igni's host schema this file was generated from.
@@ -1498,6 +1499,19 @@ The model in use changed.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `current` | field | `string` | The model in use now. |
+
+## CompletionDelta
+
+```typescript
+interface CompletionDelta
+```
+
+The next piece of a `models.complete` answer, as the model writes it.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `request_id` | field | `string` | The `request_id` the call was made with. |
+| `text` | field | `string` | What the model wrote since the last piece. |
 
 ## ExtensionInfo
 
@@ -3207,7 +3221,9 @@ Models.
 | `registry` | field | `Property<ModelRegistry>` | Every model igni knows. |
 | `current` | field | `Property<string>` | The model in use. Writable: setting it switches. |
 | `changed` | field | `Signal<ModelChange>` | The model in use changed. |
+| `completion_delta` | field | `Signal<CompletionDelta>` | The next piece of a `complete` answer. Sent only to the extension that asked. |
 | `constructor` | method | `(link: HostLink, window: string \| null = null, session: string \| null = null)` | The object igni hands a page, bound to a host and to the window or session it was reached through. |
+| `complete` | method | `(prompt: string, request_id?: string) => Promise<string>` | Ask the model in use to answer `prompt`, once: no tools, no session, no history and no instructions of igni's own, so the model can only write the answer. Returns the whole answer; |
 
 ### HostModels.constructor()
 
@@ -3216,6 +3232,13 @@ Models.
 | `link` | `HostLink` | required | The link this object talks to the host through. |
 | `window` | `string \| null` | `null` | The window it was reached through, or null for the one the page is in. |
 | `session` | `string \| null` | `null` | The session it was reached through, or null for the one on screen. |
+
+### HostModels.complete()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `prompt` | `string` | required | Everything the model is to read. |
+| `request_id` | `string` | optional | Names this call in its `completion_delta` signals, so several calls at once are told apart. Empty when not given. |
 
 ## HostMcp
 
