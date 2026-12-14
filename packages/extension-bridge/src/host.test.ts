@@ -198,6 +198,22 @@ describe("bridge.host", () => {
     }
   });
 
+  it("waits for a model's answer as long as it takes to write", async () => {
+    const page = framedPage();
+    const bridge = await page.connected();
+    vi.useFakeTimers();
+    try {
+      const writing = bridge.host.models.complete("Rewrite the runbook.");
+      vi.advanceTimersByTime(10 * 60_000);
+      const [asked] = page.posted;
+      expect(asked).toMatchObject({ op: "call", path: "models.complete" });
+      page.reply(asked.id, { ok: true, result: "The runbook, rewritten." });
+      await expect(writing).resolves.toBe("The runbook, rewritten.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("rejects a refusal with the host's code", async () => {
     const page = framedPage();
     const bridge = await page.connected();
