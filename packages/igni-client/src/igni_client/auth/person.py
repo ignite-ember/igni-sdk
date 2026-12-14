@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from igni_client.auth.grants import API_KEY_GRANT, ApiKeyGrant
+from igni_client.auth.grants import API_KEY_GRANT, ApiKeyGrant, ServiceTokenExchangeGrant
 from igni_client.auth.server import IgniServer
 from igni_client.auth.tokens import IssuedToken, TokenCache
 from igni_client.errors import AuthError, Unavailable
@@ -125,6 +125,7 @@ class ApiKey:
         self._grant = ApiKeyGrant(api_key=key.strip())
         self._server = IgniServer(server, http=http)
         self._tokens = TokenCache(clock, renew_before=lambda: self.RENEW_BEFORE)
+        self._service_tokens: dict[str, TokenCache] = {}
 
     @property
     def server(self) -> str:
@@ -137,6 +138,16 @@ class ApiKey:
 
     async def token(self) -> str:
         return await self._tokens.get(self._session)
+
+    async def token_for(self, audience: str) -> str:
+        """The key's token exchanged for a service by audience, renewed shortly before expiry."""
+        if audience not in self._service_tokens:
+            self._service_tokens[audience] = TokenCache(
+                lambda: time.time(), renew_before=lambda: self.RENEW_BEFORE
+            )
+        return await self._service_tokens[audience].get(
+            lambda: self._exchange_for_service(audience)
+        )
 
     async def _session(self) -> IssuedToken:
         """A new session for the key; refused in igni server's own words."""
@@ -155,6 +166,10 @@ class ApiKey:
             raise Unavailable(
                 "igni server answered the key's exchange with something else"
             ) from exc
+
+    async def _exchange_for_service(self, audience: str) -> IssuedToken:
+        grant = ServiceTokenExchangeGrant(subject_token=await self.token(), audience=audience)
+        return await self._server.grant(grant, what=f"a token for {audience}")
 
     async def aclose(self) -> None:
         await self._server.aclose()
