@@ -191,6 +191,15 @@ describe("an app with an EC P-256 key", () => {
     expect(audiences).toContain("https://codeindex.example.com");
   });
 
+  it("Person exchanges their session token for a service by audience", async () => {
+    const person = new Person("session-token");
+    const token = await person.tokenFor("https://artifacts.example.com", { server: fake.httpUrl });
+    expect(token).toBe("tok-urn:ietf:params:oauth:grant-type:token-exchange");
+    const form = fake.tokenForms.find((f) => f.audience);
+    expect(form?.grant_type).toBe("urn:ietf:params:oauth:grant-type:token-exchange");
+    expect(form?.audience).toBe("https://artifacts.example.com");
+  });
+
   it("ApiKey exchanges its token for a service by audience", async () => {
     const key = new ApiKey("igpak1.secret", { server: fake.httpUrl });
     const token = await key.tokenFor("https://artifacts.example.com");

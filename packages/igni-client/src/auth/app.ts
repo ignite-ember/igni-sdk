@@ -8,7 +8,7 @@ import { AppKey, type JwkSet } from "./keys.js";
 import { KeepAwake } from "./keepAwake.js";
 import { IgniServer } from "./server.js";
 import { Spaces } from "./spaces.js";
-import { TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
+import { ServiceTokens, TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
 
 export interface AppOptions {
   server: string;
@@ -34,7 +34,7 @@ export class App implements TokenSource {
   private readonly key: AppKey;
   private readonly server: IgniServer;
   private readonly tokens: TokenCache;
-  private readonly serviceTokens: Map<string, TokenCache>;
+  private readonly serviceTokens: ServiceTokens;
 
   constructor(appId: string, opts: AppOptions) {
     if (!appId) {
@@ -55,7 +55,12 @@ export class App implements TokenSource {
     }
     this.server = new IgniServer(opts.server, opts.fetchImpl);
     this.tokens = new TokenCache(() => this.clock(), () => App.RENEW_BEFORE);
-    this.serviceTokens = new Map();
+    this.serviceTokens = new ServiceTokens(
+      () => this.token(),
+      (audience) => this.exchangeForService(audience),
+      () => this.clock(),
+      () => App.RENEW_BEFORE,
+    );
   }
 
   /** Seconds before a token runs out at which a space renews its own. */
@@ -95,11 +100,7 @@ export class App implements TokenSource {
 
   /** The app's token exchanged for a service by audience, renewed shortly before expiry. */
   async tokenFor(audience: string): Promise<string> {
-    if (!this.serviceTokens.has(audience)) {
-      this.serviceTokens.set(audience, new TokenCache(() => this.clock(), () => App.RENEW_BEFORE));
-    }
-    const cache = this.serviceTokens.get(audience)!;
-    return cache.get(() => this.exchangeForService(audience));
+    return this.serviceTokens.get(audience);
   }
 
   /** A call to igni server as this app, retried once with a fresh token on a 401. */
