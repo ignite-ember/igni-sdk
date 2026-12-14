@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { AuthError, Unavailable } from "../errors.js";
-import { apiKeyGrant } from "./grants.js";
+import { apiKeyGrant, serviceTokenExchangeGrant } from "./grants.js";
 import { IgniServer } from "./server.js";
 import { TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
 
@@ -87,6 +87,8 @@ export class ApiKey implements TokenSource {
   private readonly key: string;
   private readonly server: IgniServer;
   private readonly tokens: TokenCache;
+  private readonly clock: () => number;
+  private readonly serviceTokens: Map<string, TokenCache>;
 
   constructor(key: string, opts: ApiKeyOptions) {
     if (!key.trim().startsWith("igpak1.")) {
@@ -94,12 +96,22 @@ export class ApiKey implements TokenSource {
     }
     this.key = key.trim();
     this.server = new IgniServer(opts.server, opts.fetchImpl);
-    const clock = opts.clock ?? (() => Date.now() / 1000);
-    this.tokens = new TokenCache(clock, () => ApiKey.RENEW_BEFORE);
+    this.clock = opts.clock ?? (() => Date.now() / 1000);
+    this.tokens = new TokenCache(this.clock, () => ApiKey.RENEW_BEFORE);
+    this.serviceTokens = new Map();
   }
 
   token(): Promise<string> {
     return this.tokens.get(() => this.session());
+  }
+
+  /** The key's token exchanged for a service by audience, renewed shortly before expiry. */
+  async tokenFor(audience: string): Promise<string> {
+    if (!this.serviceTokens.has(audience)) {
+      this.serviceTokens.set(audience, new TokenCache(this.clock, () => ApiKey.RENEW_BEFORE));
+    }
+    const cache = this.serviceTokens.get(audience)!;
+    return cache.get(() => this.exchangeForService(audience));
   }
 
   private async session(): Promise<IssuedToken> {
@@ -113,5 +125,12 @@ export class ApiKey implements TokenSource {
       throw new Unavailable(`igni server answered the key's exchange with ${response.status}`);
     }
     return this.server.parseToken(response, "the key's session");
+  }
+
+  private async exchangeForService(audience: string): Promise<IssuedToken> {
+    return this.server.grant(
+      serviceTokenExchangeGrant(await this.token(), audience),
+      `a token for ${audience}`,
+    );
   }
 }

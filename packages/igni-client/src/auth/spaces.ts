@@ -2,8 +2,9 @@
 
 import type { App } from "./app.js";
 import { NotAllowed, Unavailable } from "../errors.js";
+import { serviceTokenExchangeGrant } from "./grants.js";
 import { SpaceSecrets } from "./space-secrets.js";
-import { TokenCache, type TokenSource } from "./tokens.js";
+import { TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
 
 /** One space of an app, as igni server keeps it. */
 export interface SpaceRecord {
@@ -95,6 +96,7 @@ export class Spaces {
 /** One space of an app, as a token source: the app's token exchanged for the space's. */
 export class Space implements TokenSource {
   private readonly tokens: TokenCache;
+  private readonly serviceTokens: Map<string, TokenCache>;
 
   constructor(
     readonly app: App,
@@ -105,6 +107,7 @@ export class Space implements TokenSource {
       throw new Error("a space needs its space id");
     }
     this.tokens = new TokenCache(() => app.clock(), () => app.renewBefore);
+    this.serviceTokens = new Map();
   }
 
   get externalId(): string {
@@ -113,6 +116,19 @@ export class Space implements TokenSource {
 
   token(): Promise<string> {
     return this.tokens.get(() => this.app.exchange(this.spaceId));
+  }
+
+  /** The space's token exchanged for a service by audience, renewed shortly before expiry. */
+  async tokenFor(audience: string): Promise<string> {
+    if (!this.serviceTokens.has(audience)) {
+      this.serviceTokens.set(audience, new TokenCache(() => this.app.clock(), () => this.app.renewBefore));
+    }
+    const cache = this.serviceTokens.get(audience)!;
+    return cache.get(() => this.exchangeForService(audience));
+  }
+
+  private async exchangeForService(audience: string): Promise<IssuedToken> {
+    return this.app._grantServiceToken(await this.token(), audience);
   }
 }
 
