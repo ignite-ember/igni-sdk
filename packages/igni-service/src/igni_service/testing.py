@@ -42,6 +42,7 @@ from igni_service.app import IgniApp
 from igni_service.bundle.archive import BundleArchive
 from igni_service.clock import Clock
 from igni_service.crypto import RsaKeyPair
+from igni_service.directory import DirectoryApp
 from igni_service.events import EventSender
 from igni_service.keystore import KeyStore, MemoryKeyStore, StoredKey
 from igni_service.notifications import Notifier
@@ -246,7 +247,7 @@ class FakeIgni:
             org_id: The organisation whose admin registered the app.
             name: The app's display name, as the portal shows it.
         """
-        self.directory.ensure(org_id)
+        self.directory.add_app(org_id, DirectoryApp(app_id=app_id, name=name or app_id))
         pair = RsaKeyPair.generate()
         self.clients.add_app(app_id, org_id, name, pair)
         return IgniApp(

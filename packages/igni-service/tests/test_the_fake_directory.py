@@ -11,7 +11,7 @@ import json
 import httpx
 import pytest
 
-from igni_service.directory import Member, Organisation
+from igni_service.directory import DirectoryApp, Member, Organisation
 from igni_service.testing_bearers import TokenHolder
 from igni_service.testing_directory import (
     MAX_PEOPLE,
@@ -312,6 +312,18 @@ def test_a_token_for_an_unknown_organisation_is_told_so() -> None:
     answer = FakeDirectory().route(routed("/members", org="org-nowhere"))
 
     assert (answer.status_code, answer.json()) == (404, {"detail": "no such organisation"})
+
+
+def test_the_apps_route_answers_the_organisations_apps_only() -> None:
+    directory = FakeDirectory()
+    directory.add_app(ORG, DirectoryApp(app_id="app-helpdesk", name="Helpdesk"))
+    directory.add_app("org-other", DirectoryApp(app_id="app-theirs", name="Theirs", enabled=False))
+
+    answer = directory.route(routed("/apps"))
+
+    assert answer.json() == {
+        "apps": [{"app_id": "app-helpdesk", "name": "Helpdesk", "enabled": True}]
+    }
 
 
 def test_the_organisation_route_answers_the_record() -> None:
