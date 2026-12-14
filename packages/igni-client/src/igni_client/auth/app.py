@@ -16,7 +16,7 @@ from igni_client.auth.grants import ClientCredentialsGrant, ServiceTokenExchange
 from igni_client.auth.keys import AppKey, ClientAssertion, JwkSet
 from igni_client.auth.server import IgniServer
 from igni_client.auth.spaces import Spaces
-from igni_client.auth.tokens import IssuedToken, TokenCache
+from igni_client.auth.tokens import IssuedToken, ServiceTokens, TokenCache
 
 
 class App:
@@ -62,7 +62,12 @@ class App:
         self._server = IgniServer(server, http=http)
         # The clock and the margin are read at each renewal, so either set later is honoured.
         self._tokens = TokenCache(lambda: self.clock(), renew_before=lambda: self.RENEW_BEFORE)
-        self._service_tokens: dict[str, TokenCache] = {}
+        self._service_tokens = ServiceTokens(
+            lambda: self.token(),
+            self._exchange_for_service,
+            lambda: self.clock(),
+            renew_before=lambda: self.RENEW_BEFORE,
+        )
 
     @staticmethod
     def generate_key(path: str | Path) -> Path:
@@ -102,13 +107,7 @@ class App:
 
     async def token_for(self, audience: str) -> str:
         """The app's token exchanged for a service by audience, renewed shortly before expiry."""
-        if audience not in self._service_tokens:
-            self._service_tokens[audience] = TokenCache(
-                lambda: self.clock(), renew_before=lambda: self.RENEW_BEFORE
-            )
-        return await self._service_tokens[audience].get(
-            lambda: self._exchange_for_service(audience)
-        )
+        return await self._service_tokens.get(audience)
 
     async def _exchange_for_service(self, audience: str) -> IssuedToken:
         grant = ServiceTokenExchangeGrant(subject_token=await self.token(), audience=audience)

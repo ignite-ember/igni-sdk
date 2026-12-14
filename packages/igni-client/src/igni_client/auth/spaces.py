@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from igni_client.auth.answers import checked, parsed
 from igni_client.auth.grants import ServiceTokenExchangeGrant
 from igni_client.auth.space_secrets import SpaceSecrets
-from igni_client.auth.tokens import IssuedToken, TokenCache
+from igni_client.auth.tokens import IssuedToken, ServiceTokens, TokenCache
 
 if TYPE_CHECKING:  # `App` makes its `Spaces`; the import back is for the annotations only
     from igni_client.auth.app import App
@@ -127,7 +127,12 @@ class Space:
         self.record = record
         # Read through the app at each renewal, so a clock or margin set on it later is followed.
         self._tokens = TokenCache(lambda: app.clock(), renew_before=lambda: app.RENEW_BEFORE)
-        self._service_tokens: dict[str, TokenCache] = {}
+        self._service_tokens = ServiceTokens(
+            lambda: self.token(),
+            self._exchange_for_service,
+            lambda: app.clock(),
+            renew_before=lambda: app.RENEW_BEFORE,
+        )
 
     @property
     def external_id(self) -> str:
@@ -139,13 +144,7 @@ class Space:
 
     async def token_for(self, audience: str) -> str:
         """The space's token exchanged for a service by audience, renewed shortly before expiry."""
-        if audience not in self._service_tokens:
-            self._service_tokens[audience] = TokenCache(
-                lambda: self.app.clock(), renew_before=lambda: self.app.RENEW_BEFORE
-            )
-        return await self._service_tokens[audience].get(
-            lambda: self._exchange_for_service(audience)
-        )
+        return await self._service_tokens.get(audience)
 
     async def _exchange_for_service(self, audience: str) -> IssuedToken:
         grant = ServiceTokenExchangeGrant(subject_token=await self.token(), audience=audience)

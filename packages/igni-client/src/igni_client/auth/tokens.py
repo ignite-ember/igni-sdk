@@ -53,3 +53,31 @@ class TokenCache:
         """Drop the kept token, so the next `get` fetches a new one."""
         async with self._lock:
             self._token = None
+
+
+class ServiceTokens:
+    """Cached tokens for a service by audience, renewed shortly before expiry.
+
+    Manages a TokenCache per audience, exchanging the owner's main token
+    via a grant function for each service.
+    """
+
+    def __init__(
+        self,
+        subject: Callable[[], Awaitable[str]],
+        exchange: Callable[[str], Awaitable[IssuedToken]],
+        clock: Callable[[], float],
+        *,
+        renew_before: Callable[[], int],
+    ) -> None:
+        self._subject = subject
+        self._exchange = exchange
+        self._clock = clock
+        self._renew_before = renew_before
+        self._caches: dict[str, TokenCache] = {}
+
+    async def get(self, audience: str) -> str:
+        """The token for `audience`, cached and renewed before expiry."""
+        if audience not in self._caches:
+            self._caches[audience] = TokenCache(self._clock, renew_before=self._renew_before)
+        return await self._caches[audience].get(lambda: self._exchange(audience))

@@ -571,3 +571,19 @@ async def test_a_service_token_exchange_error_names_the_service() -> None:
     app = _app_on(route)
     with pytest.raises(AuthError, match="https://artifacts.example.com"):
         await app.token_for("https://artifacts.example.com")
+
+
+async def test_a_person_exchanges_their_session_for_a_service_by_audience() -> None:
+    def route(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/oauth/token":
+            form_data = parse_qs(request.content.decode())
+            if "audience" in form_data:
+                return httpx.Response(200, json={"access_token": "svc-t", "expires_in": 600})
+        return httpx.Response(404)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(route))
+    person = Person("session-token")
+    token = await person.token_for("https://artifacts.example.com", server="http://igni.test", http=http)
+
+    assert token == "svc-t"
+    await http.aclose()
