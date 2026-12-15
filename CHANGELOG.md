@@ -5,15 +5,17 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.8.0 — 2026-12-15
+
+0.8.0 is a **minor** release: an app, a space or a person can call a module service (Artifacts, CodeIndex) directly. Nothing is renamed or removed; a `^0.7.x` pin does not pick it up, so move it to `^0.8.0`.
 
 ### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
 
-- **Token exchange for a service by audience:** Each credential source (`Person`, `ApiKey`, `App`, `Space`) has `await token_for(audience)` to exchange its token for one with a service's URL as the audience, with the same caching and renewal as the source's main token. igni server must support RFC 8693 token exchange with the `audience` parameter; raises `AuthError` if the service is not approved for the organisation.
+- **A token for a service:** every credential source (`Person`, `ApiKey`, `App`, `Space`) has `token_for(audience)` (`tokenFor` in TypeScript). It exchanges the source's token for one whose audience is the service's URL (RFC 8693 token exchange on igni server), cached and renewed early like the source's own token. It raises `AuthError` when the organisation has not approved the service.
 
 ### `igni-service` (PyPI)
 
-- **Apps listing:** `host.directory.apps()` and `Directory.apps()` return the organisation's apps as `DirectoryApp` (app_id, name, enabled).
+- **The organisation's apps:** `host.directory.apps()` and `Directory.apps()` list the organisation's apps as `DirectoryApp` (`app_id`, `name`, `enabled`), so a service can offer an app wherever it offers a colleague. The test stand-in (`FakeDirectory.add_app`, `FakeIgni.app()`) lists them too.
 
 ## 0.7.0 — 2026-12-14
 
