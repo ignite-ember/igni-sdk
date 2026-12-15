@@ -1,6 +1,6 @@
 """igni's directory, as the fake keeps it: organisations, their members, and its routes.
 
-A test sets the scene with `add_organisation` and `add_member`, plays a
+A test sets the scene with `add_organisation`, `add_member` and `add_app`, plays a
 person leaving with `FakeOrganisation.deactivate`, and igni deleting an
 organisation with `delete_organisation`, which hands back the call igni
 owes the service. The routes answer what igni's directory answers a
@@ -15,7 +15,14 @@ from collections.abc import Callable
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from igni_service.directory import Member, Members, Organisation, ResolveRequest
+from igni_service.directory import (
+    DirectoryApp,
+    DirectoryApps,
+    Member,
+    Members,
+    Organisation,
+    ResolveRequest,
+)
 from igni_service.revocations import ServedOrganisation, ServedOrganisations
 from igni_service.testing_claims import PersonClaims
 from igni_service.testing_wire import DetailError, RoutedCall, SeenRequest
@@ -60,6 +67,8 @@ class FakeOrganisation(BaseModel):
 
     organisation: Organisation
     members: dict[str, Member] = Field(default_factory=dict)
+    apps: dict[str, DirectoryApp] = Field(default_factory=dict)
+    """The organisation's apps, by app id."""
 
     def find(self, identity: str) -> Member | None:
         """The member a user id or an address names, either spelling, any case.
@@ -167,6 +176,7 @@ class FakeDirectory:
             "/organisation": self._organisation,
             "/members": self._members,
             "/people/resolve": self._resolve,
+            "/apps": self._apps,
         }
 
     # ── Setting the scene ───────────────────────────────────────────
@@ -205,6 +215,17 @@ class FakeDirectory:
         """
         self.ensure(org_id).members[member.user_id] = member
         return member
+
+    def add_app(self, org_id: str, app: DirectoryApp) -> DirectoryApp:
+        """Put `app` among the organisation `org_id`'s apps.
+
+        Args:
+            org_id: The id of the organisation the app belongs to.
+            app: The app as the directory lists it: its id, name and
+                whether it is switched on for the service asking.
+        """
+        self.ensure(org_id).apps[app.app_id] = app
+        return app
 
     def delete_organisation(self, org_id: str, igni_token: str) -> OrganisationDeletion:
         """Delete an organisation, as igni does: it leaves the directory,
@@ -311,6 +332,10 @@ class FakeDirectory:
             if member is not None:
                 found[member.user_id] = member
         return httpx.Response(200, json=Members(people=list(found.values())).model_dump())
+
+    @staticmethod
+    def _apps(held: FakeOrganisation, seen: SeenRequest) -> httpx.Response:
+        return httpx.Response(200, json=DirectoryApps(apps=list(held.apps.values())).model_dump())
 
     @staticmethod
     def _person(held: FakeOrganisation, user_id: str) -> httpx.Response:

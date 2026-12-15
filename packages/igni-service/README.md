@@ -952,6 +952,7 @@ class Directory:            # host.directory
     ) -> list[Member]: ...
     async def person(self, user_id: str) -> Member | None: ...
     async def resolve(self, identities: list[str]) -> dict[str, Member]: ...
+    async def apps(self) -> list[DirectoryApp]: ...
 ```
 
 A service keeps no user table. The caller arrives in their token; anybody
@@ -969,6 +970,7 @@ server's directory, for one organisation.
   to, casefolded: their user id and their address. An identity that is
   nobody is simply absent. Answers are cached for 30 seconds per
   organisation (a convenience, not an authorisation cache).
+- `apps()` — the apps of the organisation and their enabled status for it.
 
 Every method raises `IgniUnavailable` (including `ServiceNotApproved` and
 `ServiceRevoked`) when igni cannot answer.
@@ -990,6 +992,11 @@ class Organisation(BaseModel):  # frozen
     slug: str = ""
     tenant_number: int = 0      # derive per-organisation databases and index names from this
     domains: list[str] = []
+
+class DirectoryApp(BaseModel):  # frozen
+    app_id: str
+    name: str = ""
+    enabled: bool = True        # whether the app is enabled for the organisation
 ```
 
 ### Notification, Target, Delivered

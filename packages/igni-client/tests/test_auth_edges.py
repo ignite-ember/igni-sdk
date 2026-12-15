@@ -463,3 +463,131 @@ async def test_a_space_without_an_external_id_is_refused_before_asking(ask: str)
         await getattr(app.spaces, ask)("")
 
     assert asked == []
+
+
+# ── Service token exchange ───────────────────────────────────────────
+
+
+async def test_an_app_exchanges_its_token_for_a_service_by_audience() -> None:
+    def route(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/.well-known/openid-configuration":
+            return httpx.Response(200, json={"issuer": ISSUER})
+        if request.url.path == "/v1/oauth/token":
+            form_data = parse_qs(request.content.decode())
+            if "grant_type" in form_data and form_data["grant_type"][0] == "client_credentials":
+                return httpx.Response(200, json={"access_token": "app-t", "expires_in": 600})
+            if "audience" in form_data:
+                return httpx.Response(200, json={"access_token": "svc-t", "expires_in": 600})
+        return httpx.Response(404)
+
+    app = _app_on(route)
+    token = await app.token_for("https://artifacts.example.com")
+
+    assert token == "svc-t"
+
+
+async def test_an_app_caches_service_tokens_per_audience() -> None:
+    fetches = [0]
+
+    def route(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/.well-known/openid-configuration":
+            return httpx.Response(200, json={"issuer": ISSUER})
+        if request.url.path == "/v1/oauth/token":
+            form_data = parse_qs(request.content.decode())
+            if "grant_type" in form_data and form_data["grant_type"][0] == "client_credentials":
+                return httpx.Response(200, json={"access_token": "app-t", "expires_in": 600})
+            if "audience" in form_data:
+                fetches[0] += 1
+                audience = form_data.get("audience", [""])[0]
+                return httpx.Response(
+                    200, json={"access_token": f"{audience}-t{fetches[0]}", "expires_in": 600}
+                )
+        return httpx.Response(404)
+
+    app = _app_on(route)
+    t1 = await app.token_for("https://artifacts.example.com")
+    t2 = await app.token_for("https://artifacts.example.com")
+    t3 = await app.token_for("https://codeindex.example.com")
+
+    assert t1 == t2 == "https://artifacts.example.com-t1"
+    assert t3 == "https://codeindex.example.com-t2"
+
+
+async def test_an_api_key_exchanges_its_token_for_a_service_by_audience() -> None:
+    def route(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/oauth/token":
+            form_data = parse_qs(request.content.decode())
+            if "api_key" in form_data:
+                return httpx.Response(200, json={"access_token": "key-t", "expires_in": 600})
+            if "audience" in form_data:
+                return httpx.Response(200, json={"access_token": "svc-t", "expires_in": 600})
+        return httpx.Response(404)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(route))
+    key = ApiKey("igpak1.org.k1.secret", server="http://igni.test", http=http)
+    token = await key.token_for("https://artifacts.example.com")
+
+    assert token == "svc-t"
+
+
+async def test_a_space_exchanges_its_token_for_a_service_by_audience() -> None:
+    fetches = [0]
+
+    def route(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/.well-known/openid-configuration":
+            return httpx.Response(200, json={"issuer": ISSUER})
+        if request.url.path == "/v1/oauth/token":
+            form_data = parse_qs(request.content.decode())
+            if "grant_type" in form_data:
+                gt = form_data["grant_type"][0]
+                if gt == "client_credentials":
+                    return httpx.Response(200, json={"access_token": "app-t", "expires_in": 600})
+                if gt == TOKEN_EXCHANGE and "space" in form_data:
+                    return httpx.Response(200, json={"access_token": "space-t", "expires_in": 600})
+                if gt == TOKEN_EXCHANGE and "audience" in form_data:
+                    fetches[0] += 1
+                    return httpx.Response(
+                        200, json={"access_token": f"svc-t{fetches[0]}", "expires_in": 600}
+                    )
+        return httpx.Response(404)
+
+    app = _app_on(route)
+    space = app.spaces.space("sp-1")
+    token = await space.token_for("https://artifacts.example.com")
+
+    assert token == "svc-t1"
+
+
+async def test_a_service_token_exchange_error_names_the_service() -> None:
+    def route(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/.well-known/openid-configuration":
+            return httpx.Response(200, json={"issuer": ISSUER})
+        if request.url.path == "/v1/oauth/token":
+            form_data = parse_qs(request.content.decode())
+            if "grant_type" in form_data and form_data["grant_type"][0] == "client_credentials":
+                return httpx.Response(200, json={"access_token": "app-t", "expires_in": 600})
+            if "audience" in form_data:
+                return httpx.Response(400, json={"error": "invalid_target"})
+        return httpx.Response(404)
+
+    app = _app_on(route)
+    with pytest.raises(AuthError, match="https://artifacts.example.com"):
+        await app.token_for("https://artifacts.example.com")
+
+
+async def test_a_person_exchanges_their_session_for_a_service_by_audience() -> None:
+    def route(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/oauth/token":
+            form_data = parse_qs(request.content.decode())
+            if "audience" in form_data:
+                return httpx.Response(200, json={"access_token": "svc-t", "expires_in": 600})
+        return httpx.Response(404)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(route))
+    person = Person("session-token")
+    token = await person.token_for(
+        "https://artifacts.example.com", server="http://igni.test", http=http
+    )
+
+    assert token == "svc-t"
+    await http.aclose()

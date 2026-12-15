@@ -500,3 +500,12 @@ def test_testing_offers_what_its_all_names_and_not_what_its_helpers_import() -> 
     for stray in (*strays, "NOT_FOUND", "NOT_AUTHENTICATED"):
         assert not hasattr(testing, stray)
     assert vm_profiles.VmProfileRequestRecord.__module__ == "igni_service.vm_profiles"
+
+
+async def test_an_app_an_admin_registered_is_in_its_organisations_directory(fake: FakeIgni) -> None:
+    fake.app("app-helpdesk", org_id="org-1", name="Helpdesk")
+    service = fake.service()
+
+    apps = await service.host("org-1").directory.apps()
+
+    assert [(app.app_id, app.name) for app in apps] == [("app-helpdesk", "Helpdesk")]

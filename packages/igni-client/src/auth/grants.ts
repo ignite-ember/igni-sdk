@@ -28,3 +28,21 @@ export function spaceExchangeGrant(subjectToken: string, space: string): Record<
     space,
   };
 }
+
+/** A token exchanged (RFC 8693) for a service by audience. */
+export function serviceTokenExchangeGrant(
+  subjectToken: string,
+  audience: string,
+  organisation?: string,
+): Record<string, string> {
+  const grant: Record<string, string> = {
+    grant_type: TOKEN_EXCHANGE,
+    subject_token: subjectToken,
+    subject_token_type: ACCESS_TOKEN_TYPE,
+    audience,
+  };
+  if (organisation !== undefined) {
+    grant.organisation = organisation;
+  }
+  return grant;
+}

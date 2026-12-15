@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { AuthError, Unavailable } from "../errors.js";
-import { apiKeyGrant } from "./grants.js";
+import { apiKeyGrant, serviceTokenExchangeGrant } from "./grants.js";
 import { IgniServer } from "./server.js";
-import { TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
+import { ServiceTokens, TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
 
 const CLI_CREDENTIALS = ".igni/credentials.json";
 
@@ -68,6 +68,19 @@ export class Person implements TokenSource {
   token(): Promise<string> {
     return Promise.resolve(this.value);
   }
+
+  /** The session's token exchanged for a service by audience. */
+  async tokenFor(audience: string, opts: { server: string; fetchImpl?: typeof fetch }): Promise<string> {
+    const tempServer = new IgniServer(opts.server, opts.fetchImpl);
+    try {
+      const grant = serviceTokenExchangeGrant(this.value, audience);
+      const issued = await tempServer.grant(grant, `a token for ${audience}`);
+      return issued.access_token;
+    } finally {
+      // Note: IgniServer doesn't have an aclose method in TypeScript,
+      // so we just let it be garbage collected
+    }
+  }
 }
 
 function expired(expiresAt: string): boolean {
@@ -87,6 +100,8 @@ export class ApiKey implements TokenSource {
   private readonly key: string;
   private readonly server: IgniServer;
   private readonly tokens: TokenCache;
+  private readonly clock: () => number;
+  private readonly serviceTokens: ServiceTokens;
 
   constructor(key: string, opts: ApiKeyOptions) {
     if (!key.trim().startsWith("igpak1.")) {
@@ -94,12 +109,23 @@ export class ApiKey implements TokenSource {
     }
     this.key = key.trim();
     this.server = new IgniServer(opts.server, opts.fetchImpl);
-    const clock = opts.clock ?? (() => Date.now() / 1000);
-    this.tokens = new TokenCache(clock, () => ApiKey.RENEW_BEFORE);
+    this.clock = opts.clock ?? (() => Date.now() / 1000);
+    this.tokens = new TokenCache(this.clock, () => ApiKey.RENEW_BEFORE);
+    this.serviceTokens = new ServiceTokens(
+      () => this.token(),
+      (audience) => this.exchangeForService(audience),
+      this.clock,
+      () => ApiKey.RENEW_BEFORE,
+    );
   }
 
   token(): Promise<string> {
     return this.tokens.get(() => this.session());
+  }
+
+  /** The key's token exchanged for a service by audience, renewed shortly before expiry. */
+  async tokenFor(audience: string): Promise<string> {
+    return this.serviceTokens.get(audience);
   }
 
   private async session(): Promise<IssuedToken> {
@@ -113,5 +139,12 @@ export class ApiKey implements TokenSource {
       throw new Unavailable(`igni server answered the key's exchange with ${response.status}`);
     }
     return this.server.parseToken(response, "the key's session");
+  }
+
+  private async exchangeForService(audience: string): Promise<IssuedToken> {
+    return this.server.grant(
+      serviceTokenExchangeGrant(await this.token(), audience),
+      `a token for ${audience}`,
+    );
   }
 }

@@ -5,6 +5,16 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+### `igni-client` (PyPI) and `@ignite-ember/igni-client` (npm)
+
+- **Token exchange for a service by audience:** Each credential source (`Person`, `ApiKey`, `App`, `Space`) has `await token_for(audience)` to exchange its token for one with a service's URL as the audience, with the same caching and renewal as the source's main token. igni server must support RFC 8693 token exchange with the `audience` parameter; raises `AuthError` if the service is not approved for the organisation.
+
+### `igni-service` (PyPI)
+
+- **Apps listing:** `host.directory.apps()` and `Directory.apps()` return the organisation's apps as `DirectoryApp` (app_id, name, enabled).
+
 ## 0.7.0 — 2026-12-14
 
 0.7.0 is a **minor** release for igni-core 1.0.29 (host schema 1.15.0). An extension can ask the model in use for text: `host.models.complete(prompt)` returns the model's whole answer, with no tools, no session and none of igni's own instructions, and `models.completion_delta` brings the extension each piece while it is written. It needs the `models.complete` permission. The call waits as long as the model takes to write (like a call that waits on the person), rather than the host's usual timeout, in Python (`Request.untimed`) and in the page bridge. Nothing is renamed or removed; an extension that does not ask for the new permission is unaffected.

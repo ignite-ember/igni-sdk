@@ -85,6 +85,17 @@ async def resolve(identities: list[str]) -> dict[str, Member]
 
 User ids or addresses → members, keyed by casefolded id and address.
 
+### Directory.apps()
+
+```python
+async def apps() -> list[DirectoryApp]
+```
+
+The apps of this organisation.
+
+Returns:
+    The apps, with their id, name and enabled status.
+
 ## Host
 
 ```python

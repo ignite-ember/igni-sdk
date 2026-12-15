@@ -43,3 +43,13 @@ class SpaceExchangeGrant(Grant):
     subject_token: str
     subject_token_type: Literal["urn:ietf:params:oauth:token-type:access_token"] = ACCESS_TOKEN_TYPE
     space: str
+
+
+class ServiceTokenExchangeGrant(Grant):
+    """A token exchanged (RFC 8693) for a service by audience."""
+
+    grant_type: Literal["urn:ietf:params:oauth:grant-type:token-exchange"] = TOKEN_EXCHANGE
+    subject_token: str
+    subject_token_type: Literal["urn:ietf:params:oauth:token-type:access_token"] = ACCESS_TOKEN_TYPE
+    audience: str
+    organisation: str | None = None

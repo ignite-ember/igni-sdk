@@ -3,12 +3,12 @@
 import { randomUUID, type JsonWebKey } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { ApprovalPolicies } from "./approvals.js";
-import { clientCredentialsGrant, spaceExchangeGrant } from "./grants.js";
+import { clientCredentialsGrant, serviceTokenExchangeGrant, spaceExchangeGrant } from "./grants.js";
 import { AppKey, type JwkSet } from "./keys.js";
 import { KeepAwake } from "./keepAwake.js";
 import { IgniServer } from "./server.js";
 import { Spaces } from "./spaces.js";
-import { TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
+import { ServiceTokens, TokenCache, type IssuedToken, type TokenSource } from "./tokens.js";
 
 export interface AppOptions {
   server: string;
@@ -34,6 +34,7 @@ export class App implements TokenSource {
   private readonly key: AppKey;
   private readonly server: IgniServer;
   private readonly tokens: TokenCache;
+  private readonly serviceTokens: ServiceTokens;
 
   constructor(appId: string, opts: AppOptions) {
     if (!appId) {
@@ -54,6 +55,12 @@ export class App implements TokenSource {
     }
     this.server = new IgniServer(opts.server, opts.fetchImpl);
     this.tokens = new TokenCache(() => this.clock(), () => App.RENEW_BEFORE);
+    this.serviceTokens = new ServiceTokens(
+      () => this.token(),
+      (audience) => this.exchangeForService(audience),
+      () => this.clock(),
+      () => App.RENEW_BEFORE,
+    );
   }
 
   /** Seconds before a token runs out at which a space renews its own. */
@@ -89,6 +96,11 @@ export class App implements TokenSource {
   /** The app's token exchanged for the token of its space `spaceId` (`token_use=space`). */
   async exchange(spaceId: string): Promise<IssuedToken> {
     return this.server.grant(spaceExchangeGrant(await this.token(), spaceId), "the space's token");
+  }
+
+  /** The app's token exchanged for a service by audience, renewed shortly before expiry. */
+  async tokenFor(audience: string): Promise<string> {
+    return this.serviceTokens.get(audience);
   }
 
   /** A call to igni server as this app, retried once with a fresh token on a 401. */
@@ -128,8 +140,23 @@ export class App implements TokenSource {
     return new KeepAwake(this);
   }
 
+  /** Grant a token from subject_token for audience (used by Space.tokenFor). */
+  async _grantServiceToken(subjectToken: string, audience: string): Promise<IssuedToken> {
+    return this.server.grant(
+      serviceTokenExchangeGrant(subjectToken, audience),
+      `a token for ${audience}`,
+    );
+  }
+
   private async signIn(): Promise<IssuedToken> {
     return this.server.grant(clientCredentialsGrant(await this.assertion()), "the app's token");
+  }
+
+  private async exchangeForService(audience: string): Promise<IssuedToken> {
+    return this.server.grant(
+      serviceTokenExchangeGrant(await this.token(), audience),
+      `a token for ${audience}`,
+    );
   }
 
   private async assertion(): Promise<string> {

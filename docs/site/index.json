@@ -4856,6 +4856,11 @@
           "title": "Directory.resolve()"
         },
         {
+          "level": 3,
+          "id": "directory-apps",
+          "title": "Directory.apps()"
+        },
+        {
           "level": 2,
           "id": "host",
           "title": "Host"

@@ -12,11 +12,15 @@ import httpx
 from pydantic import BaseModel
 
 from igni_client.auth.approvals import ApprovalPolicies
-from igni_client.auth.grants import ClientCredentialsGrant, SpaceExchangeGrant
+from igni_client.auth.grants import (
+    ClientCredentialsGrant,
+    ServiceTokenExchangeGrant,
+    SpaceExchangeGrant,
+)
 from igni_client.auth.keys import AppKey, ClientAssertion, JwkSet
 from igni_client.auth.server import IgniServer
 from igni_client.auth.spaces import Spaces
-from igni_client.auth.tokens import IssuedToken, TokenCache
+from igni_client.auth.tokens import IssuedToken, ServiceTokens, TokenCache
 
 
 class App:
@@ -62,6 +66,12 @@ class App:
         self._server = IgniServer(server, http=http)
         # The clock and the margin are read at each renewal, so either set later is honoured.
         self._tokens = TokenCache(lambda: self.clock(), renew_before=lambda: self.RENEW_BEFORE)
+        self._service_tokens = ServiceTokens(
+            lambda: self.token(),
+            self._exchange_for_service,
+            lambda: self.clock(),
+            renew_before=lambda: self.RENEW_BEFORE,
+        )
 
     @staticmethod
     def generate_key(path: str | Path) -> Path:
@@ -98,6 +108,14 @@ class App:
         """The app's token exchanged for the token of its space `space_id` (`token_use=space`)."""
         grant = SpaceExchangeGrant(subject_token=await self.token(), space=space_id)
         return await self._server.grant(grant, what="the space's token")
+
+    async def token_for(self, audience: str) -> str:
+        """The app's token exchanged for a service by audience, renewed shortly before expiry."""
+        return await self._service_tokens.get(audience)
+
+    async def _exchange_for_service(self, audience: str) -> IssuedToken:
+        grant = ServiceTokenExchangeGrant(subject_token=await self.token(), audience=audience)
+        return await self._server.grant(grant, what=f"a token for {audience}")
 
     async def request(
         self,

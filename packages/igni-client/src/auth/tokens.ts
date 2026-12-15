@@ -46,3 +46,23 @@ export class TokenCache {
     this.token = null;
   }
 }
+
+/** Cached tokens for a service by audience, renewed shortly before expiry. */
+export class ServiceTokens {
+  private readonly caches = new Map<string, TokenCache>();
+
+  constructor(
+    private readonly subject: () => Promise<string>,
+    private readonly exchange: (audience: string) => Promise<IssuedToken>,
+    private readonly clock: () => number,
+    private readonly renewBefore: () => number,
+  ) {}
+
+  async get(audience: string): Promise<string> {
+    if (!this.caches.has(audience)) {
+      this.caches.set(audience, new TokenCache(this.clock, this.renewBefore));
+    }
+    const cache = this.caches.get(audience)!;
+    return cache.get(() => this.exchange(audience));
+  }
+}

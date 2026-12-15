@@ -11,9 +11,9 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from igni_client.auth.grants import API_KEY_GRANT, ApiKeyGrant
+from igni_client.auth.grants import API_KEY_GRANT, ApiKeyGrant, ServiceTokenExchangeGrant
 from igni_client.auth.server import IgniServer
-from igni_client.auth.tokens import IssuedToken, TokenCache
+from igni_client.auth.tokens import IssuedToken, ServiceTokens, TokenCache
 from igni_client.errors import AuthError, Unavailable
 
 CLI_CREDENTIALS = Path("~/.igni/credentials.json")
@@ -77,6 +77,28 @@ class Person:
     async def token(self) -> str:
         return self._token
 
+    async def token_for(
+        self, audience: str, *, server: str | None = None, http: httpx.AsyncClient | None = None
+    ) -> str:
+        """The session's token exchanged for a service by audience.
+
+        Requires `server` (igni server's address), which can be set via
+        `IGNI_SERVER_URL` or passed explicitly. Without it, raises `AuthError`.
+        """
+        srv = server or os.environ.get("IGNI_SERVER_URL", "")
+        if not srv:
+            raise AuthError("where is igni server? pass server=, or set IGNI_SERVER_URL")
+        # Create a temporary server and tokens instance for this exchange
+        # (Person doesn't store these since it only holds a plain session token)
+        temp_server = IgniServer(srv, http=http)
+        try:
+            grant = ServiceTokenExchangeGrant(subject_token=self._token, audience=audience)
+            issued = await temp_server.grant(grant, what=f"a token for {audience}")
+            return issued.access_token
+        finally:
+            if http is None:
+                await temp_server.aclose()
+
 
 class StoredCredentials(BaseModel):
     """`~/.igni/credentials.json`, as igni's CLI writes it."""
@@ -124,7 +146,14 @@ class ApiKey:
             raise AuthError("not an igni API key (they start with 'igpak1.')")
         self._grant = ApiKeyGrant(api_key=key.strip())
         self._server = IgniServer(server, http=http)
+        self._clock = clock
         self._tokens = TokenCache(clock, renew_before=lambda: self.RENEW_BEFORE)
+        self._service_tokens = ServiceTokens(
+            lambda: self.token(),
+            self._exchange_for_service,
+            clock,
+            renew_before=lambda: self.RENEW_BEFORE,
+        )
 
     @property
     def server(self) -> str:
@@ -137,6 +166,10 @@ class ApiKey:
 
     async def token(self) -> str:
         return await self._tokens.get(self._session)
+
+    async def token_for(self, audience: str) -> str:
+        """The key's token exchanged for a service by audience, renewed shortly before expiry."""
+        return await self._service_tokens.get(audience)
 
     async def _session(self) -> IssuedToken:
         """A new session for the key; refused in igni server's own words."""
@@ -155,6 +188,10 @@ class ApiKey:
             raise Unavailable(
                 "igni server answered the key's exchange with something else"
             ) from exc
+
+    async def _exchange_for_service(self, audience: str) -> IssuedToken:
+        grant = ServiceTokenExchangeGrant(subject_token=await self.token(), audience=audience)
+        return await self._server.grant(grant, what=f"a token for {audience}")
 
     async def aclose(self) -> None:
         await self._server.aclose()
