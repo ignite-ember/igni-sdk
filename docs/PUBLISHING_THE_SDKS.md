@@ -368,7 +368,7 @@ In order — the consumers cannot resolve the SDKs before they are published.
 5. **Consumers' lockfiles**, which do not hold the SDKs from PyPI yet:
 
    ```bash
-   # the CodeIndex and Artifacts checkouts
+   # the CodeIndex and DocChain checkouts
    make lock && make test && git add uv.lock && git commit
    # optionally, their pages' npm locks
    make extension-ui-lock && git add extension/page/package-lock.json
@@ -403,7 +403,7 @@ The consumers keep a local override, `IGNI_SDK=local`, for changing an SDK
 and its consumer together:
 
 ```bash
-make test IGNI_SDK=local                       # the Artifacts and CodeIndex checkouts (IGNI=<checkout>, default the sibling)
+make test IGNI_SDK=local                       # the DocChain and CodeIndex checkouts (IGNI=<checkout>, default the sibling)
 make install IGNI_SDK=local IGNI_REPO=<path>   # the extension-starter checkout, then IGNI_SDK=local on every make
 ```
 

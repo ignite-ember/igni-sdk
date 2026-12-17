@@ -172,50 +172,50 @@ describe("an app with an EC P-256 key", () => {
 
   it("App exchanges its token for a service by audience", async () => {
     const app = newApp(pem());
-    const token = await app.tokenFor("https://artifacts.example.com");
+    const token = await app.tokenFor("https://docchain.example.com");
     expect(token).toBe("tok-urn:ietf:params:oauth:grant-type:token-exchange");
     const form = fake.tokenForms[1];
     expect(form.grant_type).toBe("urn:ietf:params:oauth:grant-type:token-exchange");
-    expect(form.audience).toBe("https://artifacts.example.com");
+    expect(form.audience).toBe("https://docchain.example.com");
   });
 
   it("App caches service tokens per audience", async () => {
     const app = newApp(pem());
-    const t1 = await app.tokenFor("https://artifacts.example.com");
-    const t2 = await app.tokenFor("https://artifacts.example.com");
+    const t1 = await app.tokenFor("https://docchain.example.com");
+    const t2 = await app.tokenFor("https://docchain.example.com");
     const t3 = await app.tokenFor("https://codeindex.example.com");
     expect(t1).toBe(t2);
     expect(fake.tokenForms.filter((f) => f.audience)).toHaveLength(2);
     const audiences = fake.tokenForms.filter((f) => f.audience).map((f) => f.audience);
-    expect(audiences).toContain("https://artifacts.example.com");
+    expect(audiences).toContain("https://docchain.example.com");
     expect(audiences).toContain("https://codeindex.example.com");
   });
 
   it("Person exchanges their session token for a service by audience", async () => {
     const person = new Person("session-token");
-    const token = await person.tokenFor("https://artifacts.example.com", { server: fake.httpUrl });
+    const token = await person.tokenFor("https://docchain.example.com", { server: fake.httpUrl });
     expect(token).toBe("tok-urn:ietf:params:oauth:grant-type:token-exchange");
     const form = fake.tokenForms.find((f) => f.audience);
     expect(form?.grant_type).toBe("urn:ietf:params:oauth:grant-type:token-exchange");
-    expect(form?.audience).toBe("https://artifacts.example.com");
+    expect(form?.audience).toBe("https://docchain.example.com");
   });
 
   it("ApiKey exchanges its token for a service by audience", async () => {
     const key = new ApiKey("igpak1.secret", { server: fake.httpUrl });
-    const token = await key.tokenFor("https://artifacts.example.com");
+    const token = await key.tokenFor("https://docchain.example.com");
     expect(token).toBe("tok-urn:ietf:params:oauth:grant-type:token-exchange");
     const form = fake.tokenForms.find((f) => f.audience);
     expect(form?.grant_type).toBe("urn:ietf:params:oauth:grant-type:token-exchange");
-    expect(form?.audience).toBe("https://artifacts.example.com");
+    expect(form?.audience).toBe("https://docchain.example.com");
   });
 
   it("Space exchanges its token for a service by audience", async () => {
     const app = newApp(pem());
     const space = app.spaces.space("sp-1");
-    const token = await space.tokenFor("https://artifacts.example.com");
+    const token = await space.tokenFor("https://docchain.example.com");
     expect(token).toBe("tok-urn:ietf:params:oauth:grant-type:token-exchange");
     const forms = fake.tokenForms.filter((f) => f.audience);
     expect(forms).toHaveLength(1);
-    expect(forms[0].audience).toBe("https://artifacts.example.com");
+    expect(forms[0].audience).toBe("https://docchain.example.com");
   });
 });
