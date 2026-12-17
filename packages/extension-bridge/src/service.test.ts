@@ -156,10 +156,10 @@ describe("websocket", () => {
       WebSocket: FakeSocket as unknown as typeof WebSocket,
     });
 
-    const opening = link.websocket("/v1/artifacts/shared/doc/room");
+    const opening = link.websocket("/v1/docchain/shared/doc/room");
     await vi.waitFor(() => expect(FakeSocket.made).toHaveLength(1));
     const socket = FakeSocket.made[0];
-    expect(socket.url).toBe("wss://notes.example.com/api/v1/artifacts/shared/doc/room");
+    expect(socket.url).toBe("wss://notes.example.com/api/v1/docchain/shared/doc/room");
     expect(socket.sent).toEqual([]);
 
     socket.open();

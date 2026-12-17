@@ -1879,7 +1879,7 @@ says whether it has an approver token; `IGNI_APPROVER_TOKEN` gives it one.
 
 Each is a `TokenSource`: `await source.token()` is a fresh bearer token. Each source also has `await source.token_for(audience)` for a service's URL: igni server exchanges the source's token for one with that service as audience (ten minutes, cached and renewed for you).
 
-For example, `await app.token_for("https://artifacts.example.com")` gets a token the Artifacts service will accept, so your program calls Artifacts on the app's behalf and passes the token as `Authorization: Bearer`.
+For example, `await app.token_for("https://docchain.example.com")` gets a token the DocChain service will accept, so your program calls DocChain on the app's behalf and passes the token as `Authorization: Bearer`.
 
 ### Approvals and replies
 

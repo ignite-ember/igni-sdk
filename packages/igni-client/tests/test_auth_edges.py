@@ -481,7 +481,7 @@ async def test_an_app_exchanges_its_token_for_a_service_by_audience() -> None:
         return httpx.Response(404)
 
     app = _app_on(route)
-    token = await app.token_for("https://artifacts.example.com")
+    token = await app.token_for("https://docchain.example.com")
 
     assert token == "svc-t"
 
@@ -505,11 +505,11 @@ async def test_an_app_caches_service_tokens_per_audience() -> None:
         return httpx.Response(404)
 
     app = _app_on(route)
-    t1 = await app.token_for("https://artifacts.example.com")
-    t2 = await app.token_for("https://artifacts.example.com")
+    t1 = await app.token_for("https://docchain.example.com")
+    t2 = await app.token_for("https://docchain.example.com")
     t3 = await app.token_for("https://codeindex.example.com")
 
-    assert t1 == t2 == "https://artifacts.example.com-t1"
+    assert t1 == t2 == "https://docchain.example.com-t1"
     assert t3 == "https://codeindex.example.com-t2"
 
 
@@ -525,7 +525,7 @@ async def test_an_api_key_exchanges_its_token_for_a_service_by_audience() -> Non
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(route))
     key = ApiKey("igpak1.org.k1.secret", server="http://igni.test", http=http)
-    token = await key.token_for("https://artifacts.example.com")
+    token = await key.token_for("https://docchain.example.com")
 
     assert token == "svc-t"
 
@@ -553,7 +553,7 @@ async def test_a_space_exchanges_its_token_for_a_service_by_audience() -> None:
 
     app = _app_on(route)
     space = app.spaces.space("sp-1")
-    token = await space.token_for("https://artifacts.example.com")
+    token = await space.token_for("https://docchain.example.com")
 
     assert token == "svc-t1"
 
@@ -571,8 +571,8 @@ async def test_a_service_token_exchange_error_names_the_service() -> None:
         return httpx.Response(404)
 
     app = _app_on(route)
-    with pytest.raises(AuthError, match="https://artifacts.example.com"):
-        await app.token_for("https://artifacts.example.com")
+    with pytest.raises(AuthError, match="https://docchain.example.com"):
+        await app.token_for("https://docchain.example.com")
 
 
 async def test_a_person_exchanges_their_session_for_a_service_by_audience() -> None:
@@ -586,7 +586,7 @@ async def test_a_person_exchanges_their_session_for_a_service_by_audience() -> N
     http = httpx.AsyncClient(transport=httpx.MockTransport(route))
     person = Person("session-token")
     token = await person.token_for(
-        "https://artifacts.example.com", server="http://igni.test", http=http
+        "https://docchain.example.com", server="http://igni.test", http=http
     )
 
     assert token == "svc-t"

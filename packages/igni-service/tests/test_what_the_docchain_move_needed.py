@@ -1,6 +1,6 @@
 """Gaps the first real service found, closed in the SDK rather than worked around.
 
-Artifacts checks a token from a WebSocket greeting (no header), serves
+DocChain checks a token from a WebSocket greeting (no header), serves
 public links that do more for somebody signed in, and shares one fake
 igni across a test session.
 """

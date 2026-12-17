@@ -62,7 +62,7 @@ export interface ServiceSocketOptions {
    * set an `Authorization` header, and a token in the URL ends up in
    * access logs, so the token goes in the first frame. The default is
    * `{"type": "auth", "token": …}` — what igni's services read (the
-   * Artifacts document room, for one).
+   * DocChain document room, for one).
    */
   authFrame?: (token: string) => string;
   /** Sub-protocols, passed to the WebSocket as they are. */
