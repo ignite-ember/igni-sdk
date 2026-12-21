@@ -5,7 +5,9 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.9.0 — 2026-12-21
+
+0.9.0 is a **minor** release: a service reads every member of an organisation, a page at a time, instead of only the first 500. Nothing is renamed or removed; a `^0.8.x` pin does not pick it up, so move it to `^0.9.0`.
 
 ### `igni-service` (PyPI)
 
