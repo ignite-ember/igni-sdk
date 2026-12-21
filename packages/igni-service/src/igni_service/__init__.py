@@ -25,6 +25,7 @@ from igni_service.directory import Directory, Member, Organisation
 from igni_service.errors import (
     BundleError,
     ConfigurationError,
+    DirectoryCannotPage,
     EventRefused,
     IgniError,
     IgniUnavailable,
@@ -105,6 +106,7 @@ __all__ = [
     "IgniService",
     "IgniSettings",
     "IgniTables",
+    "DirectoryCannotPage",
     "IgniUnavailable",
     "KeyCipher",
     "KeyStore",

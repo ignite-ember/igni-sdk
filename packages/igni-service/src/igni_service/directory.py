@@ -22,7 +22,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from igni_service.clock import Clock
-from igni_service.errors import IgniUnavailable
+from igni_service.errors import DirectoryCannotPage, IgniUnavailable
 from igni_service.service_tokens import ServiceTokens
 from igni_service.urls import IgniPaths
 
@@ -143,9 +143,16 @@ class DirectoryClient:
         return self._parsed(response, Organisation)
 
     async def members(
-        self, org_id: str, *, query: str = "", limit: int = 100, include_former: bool = False
+        self,
+        org_id: str,
+        *,
+        query: str = "",
+        limit: int = 100,
+        include_former: bool = False,
+        role: str = "",
+        after: str = "",
     ) -> list[Member]:
-        """The members of the organisation, as igni's directory has them.
+        """The members of the organisation, as igni's directory has them, in address order.
 
         Args:
             org_id: The organisation whose members are asked for: the call is
@@ -155,18 +162,52 @@ class DirectoryClient:
             limit: How many members to ask for at most; between 1 and 500.
             include_former: Whether the members who have left are in the
                 answer too.
+            role: Only the members with this role; empty for every role.
+            after: The last address of the previous page: the answer starts
+                after it.
         """
+        params: dict[str, str | int] = {
+            "query": query,
+            "limit": max(1, min(limit, self.MAX_PEOPLE)),
+            "include_former": "true" if include_former else "false",
+        }
+        if role:
+            params["role"] = role
+        if after:
+            params["after"] = after
         response = await self._tokens.request(
-            "GET",
-            f"{IgniPaths.DIRECTORY}/members",
-            org_id=org_id,
-            params={
-                "query": query,
-                "limit": max(1, min(limit, self.MAX_PEOPLE)),
-                "include_former": "true" if include_former else "false",
-            },
+            "GET", f"{IgniPaths.DIRECTORY}/members", org_id=org_id, params=params
         )
         return self._parsed(response, Members).people
+
+    async def every_member(
+        self, org_id: str, *, role: str = "", include_former: bool = False
+    ) -> list[Member]:
+        """Every member of the organisation, however many, a page of 500 at a time.
+
+        Raises `DirectoryCannotPage` when igni answers the same page again: an
+        igni server older than paging, which would otherwise be read as a short list.
+
+        Args:
+            org_id: The organisation whose members are asked for.
+            role: Only the members with this role; empty for every role.
+            include_former: Whether the members who have left are in the
+                answer too.
+        """
+        everyone: list[Member] = []
+        after = ""
+        while True:
+            page = await self.members(
+                org_id, limit=self.MAX_PEOPLE, include_former=include_former, role=role, after=after
+            )
+            if after and page and page[0].email.casefold() <= after.casefold():
+                raise DirectoryCannotPage(
+                    "igni's directory answered the same members again: update igni server to page it."
+                )
+            everyone += page
+            if len(page) < self.MAX_PEOPLE:
+                return everyone
+            after = page[-1].email
 
     async def apps(self, org_id: str) -> list[DirectoryApp]:
         """The apps of the organisation, as igni's directory has them.
@@ -288,9 +329,15 @@ class Directory:
         return await self._client.organisation(self._org_id)
 
     async def members(
-        self, *, query: str = "", limit: int = 100, include_former: bool = False
+        self,
+        *,
+        query: str = "",
+        limit: int = 100,
+        include_former: bool = False,
+        role: str = "",
+        after: str = "",
     ) -> list[Member]:
-        """Prefix search on address or name; at most 500.
+        """Prefix search on address or name, in address order; at most 500.
 
         Args:
             query: Text to match at the start of a member's address or name,
@@ -298,9 +345,29 @@ class Directory:
             limit: How many members to ask for at most; between 1 and 500.
             include_former: Whether the members who have left are in the
                 answer too.
+            role: Only the members with this role; empty for every role.
+            after: The last address of the previous page: the answer starts
+                after it.
         """
         return await self._client.members(
-            self._org_id, query=query, limit=limit, include_former=include_former
+            self._org_id,
+            query=query,
+            limit=limit,
+            include_former=include_former,
+            role=role,
+            after=after,
+        )
+
+    async def every_member(self, *, role: str = "", include_former: bool = False) -> list[Member]:
+        """Every member, however many, a page at a time; `DirectoryCannotPage` from an igni that cannot page.
+
+        Args:
+            role: Only the members with this role; empty for every role.
+            include_former: Whether the members who have left are in the
+                answer too.
+        """
+        return await self._client.every_member(
+            self._org_id, role=role, include_former=include_former
         )
 
     async def person(self, user_id: str) -> Member | None:

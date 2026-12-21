@@ -47,6 +47,10 @@ class ServiceRevoked(IgniUnavailable):
     """A super admin revoked this service in igni's portal. Nothing it asks igni for works now."""
 
 
+class DirectoryCannotPage(IgniUnavailable):
+    """igni's directory answered the same members again: an igni server older than paging its members."""
+
+
 class NotificationRefused(IgniError):
     """igni read the notifications and refused them. Sending them again will not help."""
 

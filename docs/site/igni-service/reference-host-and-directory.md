@@ -50,6 +50,8 @@ async def members(
     query: str = '',
     limit: int = 100,
     include_former: bool = False,
+    role: str = '',
+    after: str = '',
 ) -> list[Member]
 ```
 
@@ -58,8 +60,23 @@ async def members(
 | `query` | `str` | `''` | Text to match at the start of a member's address or name, in any case; empty matches everybody. |
 | `limit` | `int` | `100` | How many members to ask for at most; between 1 and 500. |
 | `include_former` | `bool` | `False` | Whether the members who have left are in the answer too. |
+| `role` | `str` | `''` | Only the members with this role; empty for every role. |
+| `after` | `str` | `''` | The last address of the previous page: the answer starts after it. |
 
-Prefix search on address or name; at most 500.
+Prefix search on address or name, in address order; at most 500.
+
+### Directory.every_member()
+
+```python
+async def every_member(*, role: str = '', include_former: bool = False) -> list[Member]
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `role` | `str` | `''` | Only the members with this role; empty for every role. |
+| `include_former` | `bool` | `False` | Whether the members who have left are in the answer too. |
+
+Every member, however many, a page at a time; `DirectoryCannotPage` from an igni that cannot page.
 
 ### Directory.person()
 
