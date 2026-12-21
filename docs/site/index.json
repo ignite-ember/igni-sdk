@@ -4847,6 +4847,11 @@
         },
         {
           "level": 3,
+          "id": "directory-every-member",
+          "title": "Directory.every_member()"
+        },
+        {
+          "level": 3,
           "id": "directory-person",
           "title": "Directory.person()"
         },
@@ -5380,6 +5385,11 @@
           "level": 2,
           "id": "ignierror",
           "title": "IgniError"
+        },
+        {
+          "level": 2,
+          "id": "directorycannotpage",
+          "title": "DirectoryCannotPage"
         },
         {
           "level": 2,

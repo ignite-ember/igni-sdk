@@ -12,6 +12,7 @@ Read from the code: every public name below, its signature and its docstring. Im
 | [`ConfigurationError`](#configurationerror) | The service is missing something it needs to be part of igni. |
 | [`EventRefused`](#eventrefused) | igni read the event and refused it. Sending it again will not help. |
 | [`IgniError`](#ignierror) | Anything this SDK raises on purpose. |
+| [`DirectoryCannotPage`](#directorycannotpage) | igni's directory answered the same members again: an igni server older than paging its members. |
 | [`IgniUnavailable`](#igniunavailable) | igni server could not be reached, refused, or answered with something else. |
 | [`KeyStoreError`](#keystoreerror) | This service's key cannot be stored or read. |
 | [`NotificationRefused`](#notificationrefused) | igni read the notifications and refused them. Sending them again will not help. |
@@ -75,6 +76,16 @@ class IgniError(Exception)
 ```
 
 Anything this SDK raises on purpose.
+
+## DirectoryCannotPage
+
+```python
+class DirectoryCannotPage(IgniUnavailable)
+```
+
+Based on [`IgniUnavailable`](/docs/sdk/igni-service/reference-errors#igniunavailable).
+
+igni's directory answered the same members again: an igni server older than paging its members.
 
 ## IgniUnavailable
 

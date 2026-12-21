@@ -40,6 +40,10 @@ class MemberQuery(BaseModel):
     query: str = ""
     limit: int = 100
     include_former: bool = False
+    role: str = ""
+    """Only the members with this role; empty for every role."""
+    after: str = ""
+    """The last address of the previous page, casefolded: the answer starts after it."""
 
     @classmethod
     def from_request(cls, seen: SeenRequest) -> MemberQuery | DetailError:
@@ -57,6 +61,8 @@ class MemberQuery(BaseModel):
             query=seen.first("query").casefold(),
             limit=max(1, min(int(limit), MAX_PEOPLE)),
             include_former=seen.first("include_former", "false") == "true",
+            role=seen.first("role"),
+            after=seen.first("after").casefold(),
         )
 
 
@@ -100,13 +106,15 @@ class FakeOrganisation(BaseModel):
                 m
                 for m in self.members.values()
                 if (query.include_former or m.is_active)
+                and (not query.role or m.role == query.role)
+                and (not query.after or m.email.casefold() > query.after)
                 and (
                     not query.query
                     or m.email.casefold().startswith(query.query)
                     or m.name.casefold().startswith(query.query)
                 )
             ),
-            key=lambda m: m.email,
+            key=lambda m: m.email.casefold(),
         )
         return people[: query.limit]
 

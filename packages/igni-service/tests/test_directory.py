@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from igni_service import IgniService
+import pytest
+
+from igni_service import DirectoryCannotPage, IgniService, Member
 from igni_service.testing import FakeIgni, ManualClock
+from igni_service.testing_directory import FakeOrganisation
 from igni_service.urls import IgniPaths
 
 from .conftest import ORG, OTHER_ORG
@@ -88,3 +91,38 @@ async def test_two_organisations_never_share_answers(igni: IgniService) -> None:
 
     assert ours == {}
     assert set(theirs) == {"u-eve", "eve@other.test"}
+
+
+async def test_every_member_is_read_page_after_page(igni: IgniService, fake: FakeIgni) -> None:
+    for n in range(1201):
+        fake.directory.add_member(
+            ORG, Member(user_id=f"u-{n:04}", email=f"p{n:04}@acme.test", name=f"P {n}")
+        )
+
+    everyone = await igni.host(ORG).directory.every_member()
+
+    ids = [m.user_id for m in everyone]
+    assert len(ids) == len(set(ids)) == 1201 + 3
+    assert len(fake.traffic.requests_to(f"{IgniPaths.DIRECTORY}/members")) == 3
+
+
+async def test_every_member_with_a_role(igni: IgniService) -> None:
+    admins = await igni.host(ORG).directory.every_member(role="admin")
+
+    assert [m.user_id for m in admins] == ["u-ada"]
+
+
+async def test_an_igni_that_cannot_page_is_refused_not_read_short(
+    igni: IgniService, fake: FakeIgni, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for n in range(600):
+        fake.directory.add_member(
+            ORG, Member(user_id=f"u-{n:04}", email=f"p{n:04}@acme.test", name=f"P {n}")
+        )
+    search = FakeOrganisation.search
+    monkeypatch.setattr(
+        FakeOrganisation, "search", lambda self, q: search(self, q.model_copy(update={"after": ""}))
+    )
+
+    with pytest.raises(DirectoryCannotPage):
+        await igni.host(ORG).directory.every_member()

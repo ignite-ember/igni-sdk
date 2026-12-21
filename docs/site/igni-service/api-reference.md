@@ -481,8 +481,10 @@ class Directory:            # host.directory
     org_id: str
     async def organisation(self) -> Organisation: ...
     async def members(
-        self, *, query: str = "", limit: int = 100, include_former: bool = False
+        self, *, query: str = "", limit: int = 100, include_former: bool = False,
+        role: str = "", after: str = "",
     ) -> list[Member]: ...
+    async def every_member(self, *, role: str = "", include_former: bool = False) -> list[Member]: ...
     async def person(self, user_id: str) -> Member | None: ...
     async def resolve(self, identities: list[str]) -> dict[str, Member]: ...
     async def apps(self) -> list[DirectoryApp]: ...
@@ -493,9 +495,14 @@ else — a colleague to mention, a document's owner — is asked of igni
 server's directory, for one organisation.
 
 - `organisation()` — the organisation itself.
-- `members(query=, limit=, include_former=)` — a prefix search on address
-  or name. `limit` is clamped to 1–500. Former members (who have left)
-  are included only with `include_former=True`.
+- `members(query=, limit=, include_former=, role=, after=)` — a prefix search
+  on address or name, in address order. `limit` is clamped to 1–500. Former
+  members (who have left) are included only with `include_former=True`;
+  `role=` keeps only the members with that role; `after=` (the last address
+  of the previous page) pages on.
+- `every_member(role=, include_former=)` — every member, however many, read
+  500 at a time. An igni server too old to page its directory raises
+  `DirectoryCannotPage` rather than answering a short list.
 - `person(user_id)` — one person, present or former; `None` if they were
   never a member.
 - `resolve(identities)` — user ids or email addresses to members, present

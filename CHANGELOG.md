@@ -5,6 +5,12 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+### `igni-service` (PyPI)
+
+- **Every member, however many:** `host.directory.members()` takes `role=` (only the members with that role) and `after=` (the last address of the previous page), and `every_member(role=, include_former=)` reads the whole organisation 500 at a time. Before, a service could see at most 500 members. An igni server too old to page raises `DirectoryCannotPage` (an `IgniUnavailable`) instead of answering a short list. Needs igni server with directory paging; the test stand-in (`FakeDirectory`) pages too.
+
 ## 0.8.0 — 2026-12-15
 
 0.8.0 is a **minor** release: an app, a space or a person can call a module service (Artifacts, CodeIndex) directly. Nothing is renamed or removed; a `^0.7.x` pin does not pick it up, so move it to `^0.8.0`.
