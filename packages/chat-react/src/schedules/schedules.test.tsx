@@ -168,6 +168,22 @@ describe("<Schedules>", () => {
     );
   });
 
+  it("picks the time zone from the list, starting at the browser's", async () => {
+    const transport = fake();
+    render(<Schedules transport={transport} layout="compact" refreshEveryMs={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: "New" }));
+    const form = screen.getByRole("form", { name: "New scheduled task" });
+    const zone = within(form).getByRole("combobox", { name: "Time zone" }) as HTMLInputElement;
+    expect(zone.value.startsWith(Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, " "))).toBe(true);
+    fireEvent.focus(zone);
+    fireEvent.change(zone, { target: { value: "kolkata" } });
+    fireEvent.keyDown(zone, { key: "Enter" });
+    fireEvent.change(within(form).getByLabelText("What to do"), { target: { value: "Tidy up" } });
+    fireEvent.change(within(form).getByLabelText("When it runs"), { target: { value: "daily at 9am" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Schedule" }));
+    await waitFor(() => expect(transport.create).toHaveBeenCalledWith(expect.objectContaining({ time_zone: "Asia/Kolkata" })));
+  });
+
   it("makes a workflow task on a cron from the workflows it is given", async () => {
     const transport = fake();
     render(<Schedules transport={transport} layout="full" refreshEveryMs={0} workflows={["review"]} />);

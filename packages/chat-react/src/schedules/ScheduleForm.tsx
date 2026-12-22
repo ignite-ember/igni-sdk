@@ -9,6 +9,7 @@
 import { useId, useState, type FormEvent } from "react";
 
 import { Button } from "../page/Button.js";
+import { browserZone, TimeZonePicker } from "../screens/TimeZonePicker.js";
 import { readArgs } from "../workflows/StartWorkflowForm.js";
 import type { ScheduledTaskInfo, ScheduledTaskSpec } from "./transport.js";
 
@@ -48,14 +49,6 @@ export interface ScheduleDraft {
   mode: "default" | "dontAsk";
 }
 
-function localZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
-  } catch {
-    return "";
-  }
-}
-
 /** A draft from a task to change, or an empty one. */
 export function draftOf(task?: ScheduledTaskInfo): ScheduleDraft {
   const recurrence = task?.recurrence ?? "";
@@ -68,7 +61,7 @@ export function draftOf(task?: ScheduledTaskInfo): ScheduleDraft {
     timing: cron ? "cron" : "when",
     when: cron ? "" : recurrence,
     cron,
-    timeZone: task?.time_zone ?? localZone(),
+    timeZone: task?.time_zone || browserZone(),
     retries: String(task?.retries ?? 0),
     mode: task?.permission_mode === "dontAsk" ? "dontAsk" : "default",
   };
@@ -203,11 +196,13 @@ export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleForm
           onChange={(e) => set("cron", e.target.value)}
         />
       )}
+      <div className="igni-screen-field">
+        <span id={`${id}-tz`} className="igni-screen-label">
+          Time zone
+        </span>
+        <TimeZonePicker value={draft.timeZone} onChange={(zone) => set("timeZone", zone)} labelledBy={`${id}-tz`} />
+      </div>
       <div className="igni-screen-fields">
-        <label className="igni-screen-field">
-          <span className="igni-screen-label">Time zone</span>
-          <input className="igni-screen-input" value={draft.timeZone} onChange={(e) => set("timeZone", e.target.value)} />
-        </label>
         <label className="igni-screen-field">
           <span className="igni-screen-label">Retries</span>
           <input className="igni-screen-input" type="number" min={0} max={5} value={draft.retries} onChange={(e) => set("retries", e.target.value)} />
