@@ -28,7 +28,7 @@ export { PlainMarkdown } from "./markdown/PlainMarkdown.js";
 export { CodeBlock } from "./markdown/CodeBlock.js";
 
 // Headless
-export { useChat, type Chat as ChatController, type Fold, type UseChatOptions } from "./useChat.js";
+export { useChat, type ChatController, type Fold, type UseChatOptions } from "./useChat.js";
 export type { ChatTransport, Unsubscribe } from "./transport.js";
 export {
   EMPTY,

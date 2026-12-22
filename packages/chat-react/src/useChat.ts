@@ -48,7 +48,7 @@ function chatReducer(state: ChatState, action: Action, fold?: Fold): ChatState {
 /** The chat's commands. Each resolves; one the backend refused is said in
  *  the conversation as an error, and changes nothing else. `upload` alone
  *  rejects, for the composer to say which file it could not attach. */
-export interface Chat {
+export interface ChatController {
   state: ChatState;
   threads: Thread[];
   threadId: string | null;
@@ -71,7 +71,7 @@ export interface UseChatOptions {
   fold?: Fold;
 }
 
-export function useChat(transport: ChatTransport, options: UseChatOptions = {}): Chat {
+export function useChat(transport: ChatTransport, options: UseChatOptions = {}): ChatController {
   const { fold } = options;
   const reducer = useCallback((state: ChatState, action: Action) => chatReducer(state, action, fold), [fold]);
   const [state, dispatch] = useReducer(reducer, EMPTY);
