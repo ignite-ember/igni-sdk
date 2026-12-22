@@ -58,6 +58,10 @@ export { Session, Sessions } from "./sessions.js";
 export { ENDED_STATES, LAST_EVENTS, Workflows } from "./workflows.js";
 export { Call, Caller } from "./calls.js";
 export { ApprovalRequested, ApprovalWithdrawn, Approver, Decision } from "./approvals.js";
+
+// An embedded chat's backend half (@ignite-ember/chat-react draws the page)
+export { ChatRelay, RelayRefused, relay } from "./relay.js";
+export type { RelayAttachment, RelayCommand, RelayOptions, RelaySink } from "./relay.js";
 export type { Policy, Answer, Choice, Scope } from "./approvals.js";
 export { Reply } from "./replies.js";
 export { Run } from "./runs.js";

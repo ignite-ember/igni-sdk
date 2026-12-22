@@ -1,0 +1,176 @@
+// The backend half of an embedded chat: a host app's server holds the igni
+// session, passes its run events to the person's page as JSON (over its own
+// SSE or WebSocket), and carries out the commands the page sends back. The
+// page draws them with `@ignite-ember/chat-react`; it never connects to igni.
+//
+//   const chat = relay(session, { send: (event) => sse.write(event) }, {
+//     sessions: igni.sessions,
+//     mayApprove: () => person.mayApproveToolCalls,
+//   });
+//   app.post("/chat", async (req, res) => res.json(await chat.apply(req.body)));
+//
+// Who may answer an approval is igni's rule, not the page's: through Fleet a
+// connection may; through Local a program may only with an approver token,
+// which only igni's window mints (README, "Who may approve"). On top of that,
+// the relay answers an approval only when the host says the person may
+// (`mayApprove`); left out, it never does — the agent cannot approve its own
+// calls through a page that relays its words.
+
+import { ApprovalRequested, ApprovalWithdrawn, Decision, type Scope } from "./approvals.js";
+import type { Event } from "./events.js";
+import type { ChatTurn, Requirement, SessionListEntry } from "./models.generated.js";
+import type { RunItem } from "./runs.js";
+import type { Session, Sessions } from "./sessions.js";
+
+/** Where the relay puts each event for the page: a JSON-safe object. */
+export interface RelaySink {
+  send(event: Record<string, unknown>): void | Promise<void>;
+}
+
+/** A file the page attached, as `upload` answered it. */
+export interface RelayAttachment {
+  name: string;
+  path: string;
+}
+
+/** What the page may ask the relay to do. */
+export type RelayCommand =
+  | { type: "send"; text: string; attachments?: RelayAttachment[] }
+  | { type: "retry"; text: string }
+  | {
+      type: "approve";
+      run_id: string;
+      decisions: { requirement_id: string; action: "confirm" | "reject"; choice: Scope }[];
+    }
+  | { type: "cancel" }
+  | { type: "upload"; filename: string; content_base64: string }
+  | { type: "list_threads" }
+  | { type: "open_thread"; session_id: string };
+
+export interface RelayOptions {
+  /** Lists and opens the person's other threads (`IgniClient.sessions`). Left out, the
+   *  page has the one thread it was given. */
+  sessions?: Sessions;
+  /** Whether the person on the page may answer these tool calls. Left out: never. */
+  mayApprove?: (requirements: Requirement[]) => boolean | Promise<boolean>;
+}
+
+/** The command was refused, with the sentence to show. */
+export class RelayRefused extends Error {}
+
+/** One page's chat with one igni session at a time. */
+export class ChatRelay {
+  private readonly waiting = new Map<string, ApprovalRequested>();
+
+  constructor(
+    private session: Session,
+    private readonly sink: RelaySink,
+    private readonly options: RelayOptions = {},
+  ) {}
+
+  /** The session the page is in now. */
+  get current(): Session {
+    return this.session;
+  }
+
+  /** Carry out one command from the page; resolves with what the page reads back. */
+  async apply(command: RelayCommand): Promise<unknown> {
+    switch (command.type) {
+      case "send":
+        this.follow(this.session.send(mentioned(command.text, command.attachments ?? [])));
+        return { ok: true };
+      case "retry":
+        this.follow(this.session.send(command.text, { force: true }));
+        return { ok: true };
+      case "approve":
+        return this.approve(command.run_id, command.decisions);
+      case "cancel":
+        return this.session.cancel().result();
+      case "upload": {
+        const stored = await this.session.upload_attachment(command.content_base64, command.filename);
+        if (stored.error) {
+          throw new RelayRefused(stored.error);
+        }
+        return { name: command.filename, path: stored.path };
+      }
+      case "list_threads":
+        return this.listThreads();
+      case "open_thread":
+        return this.openThread(command.session_id);
+    }
+  }
+
+  /** Every item of a run, to the page: events as igni sent them, an approval as its
+   *  `run_paused`, one withdrawn as the `requirement_resolved` of each call. */
+  private follow(run: AsyncGenerator<RunItem>): void {
+    void (async () => {
+      try {
+        for await (const item of run) {
+          await this.forward(item);
+        }
+      } catch (error) {
+        await this.sink.send({ type: "run_error", error: error instanceof Error ? error.message : String(error) });
+      }
+    })();
+  }
+
+  private async forward(item: RunItem): Promise<void> {
+    if (item instanceof ApprovalRequested) {
+      this.waiting.set(item.run_id, item);
+      await this.sink.send({ ...item.paused });
+      return;
+    }
+    if (item instanceof ApprovalWithdrawn) {
+      for (const id of item.requirementIds) {
+        await this.sink.send({ type: "requirement_resolved", requirement_id: id });
+      }
+      return;
+    }
+    await this.sink.send({ ...(item as Event) } as Record<string, unknown>);
+  }
+
+  private async approve(
+    runId: string,
+    decisions: { requirement_id: string; action: "confirm" | "reject"; choice: Scope }[],
+  ): Promise<unknown> {
+    const request = this.waiting.get(runId);
+    if (!request || request.answered) {
+      throw new RelayRefused("Nothing of this run is waiting for an answer.");
+    }
+    if (!this.options.mayApprove || !(await this.options.mayApprove(request.requirements))) {
+      throw new RelayRefused("You may not answer these tool calls.");
+    }
+    await request.decide(new Map(decisions.map((d) => [d.requirement_id, new Decision(d.action, d.choice)])));
+    this.waiting.delete(runId);
+    return { ok: true };
+  }
+
+  private async listThreads(): Promise<SessionListEntry[]> {
+    if (!this.options.sessions) {
+      throw new RelayRefused("This chat has one thread.");
+    }
+    return this.options.sessions.list();
+  }
+
+  private async openThread(sessionId: string): Promise<ChatTurn[]> {
+    if (!this.options.sessions) {
+      throw new RelayRefused("This chat has one thread.");
+    }
+    this.session = await this.options.sessions.open(sessionId);
+    this.waiting.clear();
+    return this.session.history.get();
+  }
+}
+
+/** The prompt, with each attached file mentioned as igni reads one (`@path`). */
+function mentioned(text: string, attachments: RelayAttachment[]): string {
+  if (!attachments.length) {
+    return text;
+  }
+  return [text, ...attachments.map((a) => `@${a.path}`)].filter(Boolean).join(" ");
+}
+
+/** Relay `session`'s runs to `sink` and carry out the page's commands. */
+export function relay(session: Session, sink: RelaySink, options: RelayOptions = {}): ChatRelay {
+  return new ChatRelay(session, sink, options);
+}
