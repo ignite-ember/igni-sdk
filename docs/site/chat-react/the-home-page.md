@@ -2,7 +2,7 @@
 
 # The home page
 
-While the conversation is empty, `<Chat>` shows the host's own page. `home` is any React node, or a function handed `send` to start the conversation from it. `suggestions` are prompts offered under it; a click sends one. With `suggestions` and no `home`, a heading sits over them: `greeting`, "How can I help?" by default, with an optional line under it (`intro`) and a `mark` such as the host's logo over it.
+While the conversation is empty, `<Chat>` shows the host's own page. `home` is any React node, or a function handed `send` to start the conversation from it. `suggestions` are prompts offered under it; a click sends one. A heading sits over the page when `greeting` is given, or when there are `suggestions` and no `home` ("How can I help?" by default); `intro` adds a line under it and `mark` (such as the host's logo) goes over it. Starting the conversation from the home page moves focus to the composer.
 
 ```tsx
 <Chat

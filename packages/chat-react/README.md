@@ -71,7 +71,7 @@ A host draws parts of the conversation its own way: a tool's result by the tool'
 
 ## The home page
 
-While the conversation is empty, `<Chat>` shows the host's own page. `home` is any React node, or a function handed `send` to start the conversation from it. `suggestions` are prompts offered under it; a click sends one. With `suggestions` and no `home`, a heading sits over them: `greeting`, "How can I help?" by default, with an optional line under it (`intro`) and a `mark` such as the host's logo over it.
+While the conversation is empty, `<Chat>` shows the host's own page. `home` is any React node, or a function handed `send` to start the conversation from it. `suggestions` are prompts offered under it; a click sends one. A heading sits over the page when `greeting` is given, or when there are `suggestions` and no `home` ("How can I help?" by default); `intro` adds a line under it and `mark` (such as the host's logo) goes over it. Starting the conversation from the home page moves focus to the composer.
 
 ```tsx
 <Chat
@@ -103,10 +103,11 @@ import "@ignite-ember/chat-react/chat.css";
 ```
 
 - **The panel.** 400 × 640 by default (`width`, `height`), never larger than the window. `position` is `bottom-right` or `bottom-left`, `offset` its distance from the edges.
-- **Open and shut.** Minimise (−) or Escape hides the panel and keeps the conversation; × closes it, clears the conversation on screen and calls `onClose`. The launcher keeps its own state (`defaultOpen`), or the host does (`open` with `onOpenChange`). Opening moves focus to the composer; shutting gives it back to the button.
-- **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble, `launcherLabel` its accessible name, `avatar` sits before the title and over the home page's greeting (igni's mark by default).
+- **Open and shut.** Minimise (−), the launcher, or Escape hides the panel and keeps the conversation and its scroll position. Escape works with the focus anywhere in the widget or nowhere; it closes the innermost thing first (an open thread drawer, then the panel), and leaves alone an Escape that stopped a run or ends an IME composition. × calls `onClose`, shuts the panel the same way, and clears the conversation on screen once it has shut. The launcher keeps its own state (`defaultOpen`), or the host does (`open` with `onOpenChange`). Opening moves focus to the composer; shutting gives it back to the launcher, unless the focus had moved elsewhere on the page.
+- **On a phone.** Below 480px the panel is a full-screen sheet: the launcher hides under it, the page behind does not scroll, Tab stays inside it, and it respects the screen's safe areas.
+- **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble; `launcherLabel` and `closeLabel` are its accessible names while shut and open ("Open chat", "Hide chat"; an unread reply adds ", new messages"). `avatar` sits before the title, and over the home page's greeting unless `chat.mark` is given (igni's mark by default).
 
-**Narrow places.** `<Chat>` takes a compact form below 640px of its own width (`layout="auto"`, the default), or always with `layout="compact"`: the thread list moves into a drawer opened from a button on a bar above the conversation (in `<ChatLauncher>`, in the panel's header; a host with its own header provides an element of it in `ChatBarContext`), the margins narrow, and wide tables and code scroll inside their own box. `layout="full"` keeps the wide form.
+**Narrow places.** `<Chat>` takes a compact form below 640px of its own width (`layout="auto"`, the default), or always with `layout="compact"`: the thread list moves into a drawer (it takes the focus, Escape closes it, and what it covers is inert while it is open) opened from a button on a bar above the conversation (in `<ChatLauncher>`, in the panel's header; a host with its own header provides an element of it in `ChatBarContext`), the margins narrow, and wide tables and code scroll inside their own box. `layout="full"` keeps the wide form.
 
 ## Turning parts off
 

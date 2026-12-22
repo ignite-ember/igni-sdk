@@ -1,3 +1,4 @@
+"use client";
 /**
  * A paused run's tool calls, asked about in the conversation: one card that
  * steps through each call and sends every answer in one batch. Adapted from

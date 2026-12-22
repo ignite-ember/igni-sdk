@@ -1,3 +1,4 @@
+"use client";
 /**
  * The recovery banner under an assistant bubble whose run did not
  * complete: Retry, Edit prompt and Discard, with keyboard shortcuts so

@@ -1,3 +1,4 @@
+"use client";
 /**
  * A plan submitted through ``exit_plan_mode``: one quiet card — the
  * plan's title and its state in the header row, the plan's own text,

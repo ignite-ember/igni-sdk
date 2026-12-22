@@ -1,3 +1,4 @@
+"use client";
 /** The person's own message: its text, and the files it carried. */
 
 import { memo } from "react";

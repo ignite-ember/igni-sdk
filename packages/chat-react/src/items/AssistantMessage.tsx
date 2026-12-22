@@ -1,3 +1,4 @@
+"use client";
 /** The agent's reply, with the recovery banner when its run was cut off.
  *  Copied from igni-app (`chatItems/AssistantMessage.tsx`). */
 

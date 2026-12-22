@@ -1,3 +1,4 @@
+"use client";
 /**
  * One conversation row, drawn by its item's kind (igni-app
  * `chatItems/ChatItemView.tsx`), with the host's slots: a renderer per tool

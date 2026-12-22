@@ -1,3 +1,4 @@
+"use client";
 /**
  * The one ReactMarkdown configuration in the chat: GFM and highlight.js,
  * and no raw-HTML plugin, so HTML in the text stays text.

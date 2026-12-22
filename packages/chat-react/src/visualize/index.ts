@@ -1,3 +1,4 @@
+"use client";
 // @ignite-ember/chat-react/visualize: igni's Visualize cards (json-render),
 // copied from igni's app with its component catalog unchanged — the catalog is
 // what igni's visualizer agent is told it may draw. Needs React 19

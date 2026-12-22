@@ -1,3 +1,4 @@
+"use client";
 /** Inline SVG file-type icon for the inline file pill. One glyph per
  *  category — picks by the filename's extension. Color is set by the
  *  parent (currentColor) so the icon inherits the pill's tint. */

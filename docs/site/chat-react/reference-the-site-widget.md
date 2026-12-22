@@ -33,7 +33,7 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 | `chat` | field | `ChatProps` | The chat in the panel: every `<Chat>` prop; `layout` is `compact` unless given. |
 | `title?` | field | `ReactNode` | The panel's heading; "igni" by default. |
 | `subtitle?` | field | `ReactNode` | A line under the title, such as "Replies in a minute". |
-| `avatar?` | field | `ReactNode` | Drawn before the title and over the home page's greeting, such as the host's logo; igni's mark by default. |
+| `avatar?` | field | `ReactNode` | Drawn before the title, and over the home page's greeting unless `chat.mark` is given; igni's mark by default. |
 | `position?` | field | `ChatLauncherPosition` | The corner; `bottom-right` by default. |
 | `offset?` | field | `number` | The distance from the page's edges, in px; 20 by default. |
 | `width?` | field | `number` | The panel's width in px, at most the window's less the margins; 400 by default. |
@@ -41,15 +41,16 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 | `open?` | field | `boolean` | Open or not, when the host keeps the state (with `onOpenChange`). |
 | `defaultOpen?` | field | `boolean` | Open on first render, when the launcher keeps the state itself. |
 | `onOpenChange?` | field | `(open: boolean) => void` | Called with the new state when the person opens, minimises or closes the panel. |
-| `onClose?` | field | `() => void` | Called when the person closes the panel with ×; closing also clears the conversation on screen. |
-| `unread?` | field | `boolean` | Marks the launcher with a dot while the panel is shut, for a reply the person has not seen. |
+| `onClose?` | field | `() => void` | Called when the person closes the panel with ×; once it has shut, the conversation on screen is cleared. |
+| `unread?` | field | `boolean` | Marks the launcher while the panel is shut, for a reply the person has not seen; its name says so too. |
 | `launcherIcon?` | field | `ReactNode` | The launcher's icon in place of the speech bubble. |
-| `launcherLabel?` | field | `string` | The launcher's accessible name; "Open chat" by default. |
+| `launcherLabel?` | field | `string` | The launcher's accessible name while the panel is shut; "Open chat" by default. |
+| `closeLabel?` | field | `string` | The launcher's accessible name while the panel is open; "Hide chat" by default. |
 
 ## ChatLauncher
 
 ```typescript
-function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bottom-right", offset = 20, width = 400, height = 640, open: controlled, defaultOpen = false, onOpenChange, onClose, unread = false, launcherIcon, launcherLabel = "Open chat", }: ChatLauncherProps)
+function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bottom-right", offset = 20, width = 400, height = 640, open: controlled, defaultOpen = false, onOpenChange, onClose, unread = false, launcherIcon, launcherLabel = "Open chat", closeLabel = "Hide chat", }: ChatLauncherProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -69,6 +70,7 @@ function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bott
 | `unread` | `boolean` | `false` | Not documented yet. |
 | `launcherIcon` | `ReactNode` | optional | Not documented yet. |
 | `launcherLabel` | `string` | `"Open chat"` | Not documented yet. |
+| `closeLabel` | `string` | `"Hide chat"` | Not documented yet. |
 
 A corner button that opens `<Chat>` in a panel: minimise keeps the conversation, × closes it.
 

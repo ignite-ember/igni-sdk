@@ -118,10 +118,11 @@ describe("the home page's look", () => {
 
 describe("the composer's look", () => {
   it("sends with a round button in the accent unless the host sets primary", () => {
-    const rule = css.slice(css.indexOf(".igni-chat .composer-bar > .button.button--primary {"));
+    const rule = css.slice(css.indexOf(".igni-chat .composer-bar > .button.composer-send {"));
     const body = rule.slice(0, rule.indexOf("}"));
     expect(body).toContain("border-radius: 50%;");
     expect(body).toContain("background: var(--igni-chat-primary, var(--accent));");
+    expect(body).toContain("color: var(--on-primary);");
     expect(css).toMatch(/\.composer-input::placeholder \{[^}]*color: var\(--fg-faint\)/);
   });
 });
@@ -265,7 +266,7 @@ describe("the compact layout", () => {
     await act(async () => {});
     const bar = container.querySelector(".igni-chat-bar") as HTMLElement;
     expect(bar.querySelector('[aria-label="Conversations"]')).not.toBeNull();
-    expect(bar.nextElementSibling?.classList.contains("conversation")).toBe(true);
+    expect(bar.nextElementSibling?.firstElementChild?.classList.contains("conversation")).toBe(true);
     expect(css).toMatch(/\.igni-chat \.igni-chat-bar \{[^}]*background: var\(--bg\);[^}]*border-bottom: 1px solid var\(--border-soft\)/);
   });
 
@@ -416,11 +417,13 @@ describe("the site widget", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("marks an unread reply while shut, and leaves Escape to a running composer", () => {
+  it("says an unread reply in the launcher's name while shut, and leaves Escape to a running composer", () => {
     const { rerender } = render(<ChatLauncher chat={chat} unread />);
-    expect(screen.getByRole("status", { name: "New messages" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
-    expect(screen.queryByRole("status", { name: "New messages" })).toBeNull();
+    const launcher = screen.getByRole("button", { name: "Open chat, new messages" });
+    expect(launcher.querySelector(".igni-chat-launcher-unread")?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(launcher);
+    expect(launcher.getAttribute("aria-label")).toBe("Hide chat");
     rerender(<ChatLauncher chat={chat} unread={false} />);
     const panel = screen.getByRole("dialog");
     const handled = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
@@ -441,6 +444,7 @@ describe("the site widget", () => {
         height={560}
         launcherIcon={<span>logo</span>}
         launcherLabel="Ask us"
+        closeLabel="Put away"
         defaultOpen
       />,
     );
@@ -451,7 +455,7 @@ describe("the site widget", () => {
     expect(root.style.getPropertyValue("--launcher-offset")).toBe("32px");
     expect(root.style.getPropertyValue("--launcher-w")).toBe("360px");
     expect(root.style.getPropertyValue("--launcher-h")).toBe("560px");
-    expect(screen.getByRole("button", { name: "Ask us" }).textContent).toBe("logo");
+    expect(screen.getByRole("button", { name: "Put away" }).textContent).toBe("logo");
     expect(screen.getByRole("dialog", { name: "igni" }).querySelector(".igni-chat")?.getAttribute("data-layout")).toBe("full");
   });
 

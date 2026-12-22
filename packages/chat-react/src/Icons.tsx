@@ -1,3 +1,4 @@
+"use client";
 /** Inline SVG icons — UI chrome never uses emoji glyphs. The ones the chat draws,
  *  copied from igni-app (`components/Icons.tsx`). */
 

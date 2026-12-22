@@ -1,3 +1,4 @@
+"use client";
 /**
  * JsonRenderView — mounts a json-render spec inside the chat stream.
  *

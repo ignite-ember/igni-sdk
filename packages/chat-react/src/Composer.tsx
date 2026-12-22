@@ -1,3 +1,4 @@
+"use client";
 /**
  * Where the person writes: the text, the files attached to it, and Send — or
  * Stop while a run is going. Enter sends, Shift+Enter starts a new line, Esc
@@ -108,7 +109,7 @@ export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask
         {upload && (
           <>
             <input ref={fileInput} type="file" multiple hidden onChange={onFiles} data-testid="composer-file" />
-            <Button variant="icon" label="Attach files" busy={uploading > 0} onClick={() => fileInput.current?.click()}>
+            <Button variant="icon" className="composer-attach" label="Attach files" busy={uploading > 0} onClick={() => fileInput.current?.click()}>
               +
             </Button>
           </>
@@ -125,11 +126,11 @@ export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask
         />
         {end}
         {running && features.stop ? (
-          <Button variant="primary" label="Stop" onClick={onStop}>
+          <Button variant="primary" className="composer-send" label="Stop" onClick={onStop}>
             <StopIcon />
           </Button>
         ) : (
-          <Button variant="primary" label="Send" disabled={!canSend} onClick={send}>
+          <Button variant="primary" className="composer-send" label="Send" disabled={!canSend} onClick={send}>
             <ArrowUpIcon />
           </Button>
         )}

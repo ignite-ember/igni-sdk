@@ -122,9 +122,9 @@
 }
 
 .igni-chat[data-theme="light"],
-[data-theme="light"] .igni-chat,
+[data-theme="light"] .igni-chat:not([data-theme]),
 .igni-chat-launcher[data-theme="light"],
-[data-theme="light"] .igni-chat-launcher {
+[data-theme="light"] .igni-chat-launcher:not([data-theme]) {
   --bg: var(--igni-chat-bg, #faf9f5);
   --bg-surface: var(--igni-chat-surface, #ffffff);
   --bg-raised: var(--igni-chat-raised, #f1efe9);
@@ -296,6 +296,14 @@
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border-soft));
 }
 .igni-chat .chat-row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.igni-chat .chat-row pre,
+.igni-chat .chat-row pre code {
+  overflow-wrap: normal;
+}
+.igni-chat .chat-row {
   max-width: 760px;
   margin: 0 auto;
   padding: var(--space-3) var(--space-10);
@@ -381,27 +389,32 @@
   padding: var(--space-2) 0;
   max-height: 200px;
 }
+/* The bar's ring is the composer's focus indicator; the text box draws none of its own. */
+.igni-chat .composer-input:focus,
+.igni-chat .composer-input:focus-visible {
+  outline: none;
+}
 .igni-chat .composer-input::placeholder {
   color: var(--fg-faint);
   opacity: 1;
 }
-.igni-chat .composer-bar > .button.button--primary {
+.igni-chat .composer-bar > .button.composer-send {
   width: 32px;
   height: 32px;
   padding: 0;
   border-radius: 50%;
   background: var(--igni-chat-primary, var(--accent));
-  color: var(--igni-chat-on-primary, #fff);
+  color: var(--on-primary);
 }
-.igni-chat .composer-bar > .button.button--primary:hover:not(:disabled) {
+.igni-chat .composer-bar > .button.composer-send:hover:not(:disabled) {
   background: color-mix(in srgb, var(--igni-chat-primary, var(--accent)) 86%, #000);
 }
-.igni-chat .composer-bar > .button.button--primary:disabled {
+.igni-chat .composer-bar > .button.composer-send:disabled {
   opacity: 1;
   background: color-mix(in srgb, var(--fg) 12%, transparent);
   color: var(--fg-faint);
 }
-.igni-chat .composer-bar > .button.button--icon {
+.igni-chat .composer-bar > .button.composer-attach {
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -1980,7 +1993,7 @@
 
 .igni-chat .button.button--primary .icon-spinner {
   border-color: color-mix(in srgb, var(--on-primary) 35%, transparent);
-  border-top-color: var(--bg, #262624);
+  border-top-color: var(--on-primary);
 }
 
 .igni-chat .button.button--secondary {
@@ -2694,6 +2707,9 @@
   grid-column: 1 / -1;
   height: 28px;
 }
+.igni-chat .igni-chat-behind {
+  display: contents;
+}
 .igni-chat .igni-chat-bar {
   position: relative;
   z-index: 1;
@@ -2794,7 +2810,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-primary);
   box-shadow:
     0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent),
     0 2px 6px rgba(0, 0, 0, 0.18);
@@ -2849,7 +2865,9 @@
   flex-direction: column;
   width: min(var(--launcher-w, 400px), calc(100vw - 2 * var(--launcher-offset, 20px)));
   height: min(var(--launcher-h, 640px), calc(100vh - 2 * var(--launcher-offset, 20px) - 70px));
+  height: min(var(--launcher-h, 640px), calc(100dvh - 2 * var(--launcher-offset, 20px) - 70px));
   overflow: hidden;
+  overscroll-behavior: contain;
   background: var(--bg);
   color: var(--fg);
   border-radius: calc(var(--radius) * 16 / 12);
@@ -2858,13 +2876,13 @@
     0 24px 48px -12px rgba(0, 0, 0, 0.28),
     0 8px 16px -8px rgba(0, 0, 0, 0.16);
   transform-origin: bottom right;
+  visibility: visible;
   opacity: 1;
   transform: none;
   transition:
     opacity 0.16s ease,
     transform 0.16s ease,
-    display 0.16s allow-discrete,
-    overlay 0.16s allow-discrete;
+    visibility 0s linear 0s;
 }
 .igni-chat-launcher--bottom-left .igni-chat-launcher-panel {
   transform-origin: bottom left;
@@ -2875,10 +2893,21 @@
     transform: translateY(8px) scale(0.96);
   }
 }
+/* Shut, the panel stays laid out (so the conversation keeps its place) but is
+   neither seen, reached nor read; it fades out first. */
 .igni-chat-launcher-panel[hidden] {
-  display: none;
+  display: flex;
+  visibility: hidden;
   opacity: 0;
   transform: translateY(8px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    visibility 0s linear 0.16s;
+}
+.igni-chat-launcher-panel [data-virtuoso-scroller] {
+  overscroll-behavior: contain;
 }
 .igni-chat-launcher-panel .igni-chat {
   height: 100%;
@@ -2976,6 +3005,8 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
     border-radius: 0;
     box-shadow: none;
     transform-origin: bottom center;

@@ -1,3 +1,4 @@
+"use client";
 // @ignite-ember/chat-react: igni's chat window for a host's own React app.
 //
 // A copy of the chat part of igni's app, drawn from igni's wire events that

@@ -15,6 +15,7 @@ const virtuoso = vi.hoisted(() => ({
   scrollToIndex: [] as { index: number; align?: string }[],
   scroller: null as HTMLElement | null,
   atBottom: null as ((atBottom: boolean) => void) | null,
+  props: {} as Record<string, unknown>,
 }));
 
 vi.mock("react-virtuoso", async () => {
@@ -34,6 +35,7 @@ vi.mock("react-virtuoso", async () => {
       },
       ref,
     ) {
+      virtuoso.props = arguments[0] as Record<string, unknown>;
       useImperativeHandle(ref, () => ({
         scrollToIndex: (location: { index: number; align?: string }) => virtuoso.scrollToIndex.push(location),
       }));
@@ -188,6 +190,104 @@ const approval = (id: number, state = "pending"): ChatItem =>
     requirements: [{ requirement_id: `q${id}`, tool_name: "docchain_update", friendly_name: "Update document" }],
   }) as ChatItem;
 
+describe("the person moving up while it streams", () => {
+  it("stops following on a small upward wheel, a finger dragging down, or an upward key", () => {
+    for (const move of [
+      (el: HTMLElement) => fireEvent.wheel(el, { deltaY: -3 }),
+      (el: HTMLElement) => {
+        fireEvent.touchStart(el, { touches: [{ clientY: 100 }] });
+        fireEvent.touchMove(el, { touches: [{ clientY: 104 }] });
+      },
+      (el: HTMLElement) => fireEvent.keyDown(el, { key: "PageUp" }),
+      (el: HTMLElement) => fireEvent.keyDown(el, { key: "ArrowUp" }),
+      (el: HTMLElement) => fireEvent.keyDown(el, { key: "Home" }),
+    ]) {
+      const api = mount();
+      const { el, metrics } = fakeScroller(1000, 400, 600);
+      act(() => api().scrollerRef(el));
+      move(el);
+      expect(api().sticking()).toBe(false);
+      metrics.height = 1200;
+      grow();
+      expect(el.scrollTop).toBe(600);
+      cleanup();
+    }
+  });
+
+  it("keeps following on a downward wheel, a finger dragging up, or other keys", () => {
+    const api = mount();
+    const { el } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    fireEvent.wheel(el, { deltaY: 3 });
+    fireEvent.touchStart(el, { touches: [{ clientY: 100 }] });
+    fireEvent.touchMove(el, { touches: [{ clientY: 96 }] });
+    fireEvent.keyDown(el, { key: "PageDown" });
+    expect(api().sticking()).toBe(true);
+  });
+
+  it("stops when the scroller moves up by a pixel or two, even within the end margin", () => {
+    const api = mount();
+    const { el } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    el.scrollTop = 598;
+    fireEvent.scroll(el);
+    expect(api().sticking()).toBe(false);
+  });
+
+  it("follows again only once the person is back at the end", () => {
+    const api = mount();
+    const { el } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    fireEvent.wheel(el, { deltaY: -50 });
+    el.scrollTop = 500;
+    fireEvent.scroll(el);
+    el.scrollTop = 580;
+    fireEvent.scroll(el);
+    expect(api().sticking()).toBe(false);
+    el.scrollTop = 600 - AT_END_WITHIN;
+    fireEvent.scroll(el);
+    expect(api().sticking()).toBe(true);
+  });
+
+  it("leaves Virtuoso's own end margin at its default", () => {
+    const { el } = fakeScroller(1000, 400, 600);
+    virtuoso.scroller = el;
+    render(<ConversationList items={[user(1, "x")]} running slots={{}} />);
+    expect(virtuoso.props).not.toHaveProperty("atBottomThreshold");
+    expect(AT_END_WITHIN).toBeLessThanOrEqual(8);
+  });
+});
+
+describe("a minimised panel", () => {
+  it("puts the conversation back where the person left it", () => {
+    const api = mount();
+    const { el, metrics } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    el.scrollTop = 300;
+    fireEvent.scroll(el);
+    metrics.client = 0;
+    el.scrollTop = 0;
+    fireEvent.scroll(el);
+    grow();
+    metrics.client = 400;
+    grow();
+    expect(el.scrollTop).toBe(300);
+    expect(api().sticking()).toBe(false);
+  });
+
+  it("leaves a place a list adjusted itself, while shown", () => {
+    const api = mount();
+    const { el } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    fireEvent.wheel(el, { deltaY: -10 });
+    el.scrollTop = 300;
+    fireEvent.scroll(el);
+    el.scrollTop = 320;
+    grow();
+    expect(el.scrollTop).toBe(320);
+  });
+});
+
 describe("a new approval", () => {
   it("is brought fully into view while the person is near the end, and then followed", () => {
     const { el, metrics } = fakeScroller(2000, 500, 1500);
@@ -204,7 +304,7 @@ describe("a new approval", () => {
     const { el, metrics } = fakeScroller(2000, 500, 1100);
     virtuoso.scroller = el;
     const { rerender } = render(<ConversationList items={[user(1, "x")]} running slots={{}} />);
-    fireEvent.scroll(el);
+    fireEvent.wheel(el, { deltaY: -400 });
     rerender(<ConversationList items={[user(1, "x"), approval(2)]} running slots={{}} />);
     expect(virtuoso.scrollToIndex).toHaveLength(1);
     metrics.height = 2300;
@@ -216,10 +316,26 @@ describe("a new approval", () => {
     const { el } = fakeScroller(2000, 500, 900);
     virtuoso.scroller = el;
     const { rerender } = render(<ConversationList items={[user(1, "x")]} running slots={{}} />);
-    fireEvent.scroll(el);
+    fireEvent.wheel(el, { deltaY: -400 });
     rerender(<ConversationList items={[user(1, "x"), approval(2)]} running slots={{}} />);
     expect(virtuoso.scrollToIndex).toHaveLength(0);
     expect(el.scrollTop).toBe(900);
+  });
+
+  it("is new again in another thread with the same row id", () => {
+    const { el } = fakeScroller(2000, 500, 1500);
+    virtuoso.scroller = el;
+    const { rerender } = render(<ConversationList items={[user(1, "x"), approval(2)]} running slots={{}} thread="a" />);
+    rerender(<ConversationList items={[user(1, "x"), approval(2)]} running slots={{}} thread="b" />);
+    expect(virtuoso.scrollToIndex).toHaveLength(2);
+  });
+
+  it("is shown without jumping past it when rows follow it", () => {
+    const { el } = fakeScroller(2000, 500, 1500);
+    virtuoso.scroller = el;
+    render(<ConversationList items={[user(1, "x"), approval(2), user(3, "y")]} running slots={{}} />);
+    expect(virtuoso.scrollToIndex).toEqual([{ index: 1, align: "end", behavior: "auto" }]);
+    expect(el.scrollTop).toBe(1500);
   });
 
   it("is brought into view once, and never once answered", () => {
