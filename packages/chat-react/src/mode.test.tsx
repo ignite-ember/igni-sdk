@@ -240,7 +240,7 @@ describe("the chat's mode", () => {
     await act(async () => {});
     expect(screen.queryByRole("button", { name: /Permission mode/ })).toBeNull();
     unmount();
-    render(<Chat transport={t.transport} features={{ modeSwitch: false }} />);
+    render(<Chat transport={t.transport} features={{ modeSwitch: false }} mode="dontAsk" />);
     await act(async () => {});
     expect(screen.queryByRole("button", { name: /Permission mode/ })).toBeNull();
     expect(t.transport.getMode).not.toHaveBeenCalled();
@@ -296,13 +296,17 @@ describe("the chat's mode", () => {
     expect(t.set).toEqual([]);
   });
 
-  it("asks igni once for a host mode igni then refuses", async () => {
+  it("asks igni once for a host mode igni then refuses, even as the host draws again", async () => {
     const t = modeTransport({ refuse: ["dontAsk"] });
-    render(<Chat transport={t.transport} mode="dontAsk" />);
+    const { rerender } = render(<Chat transport={t.transport} mode="dontAsk" allowedModes={["default", "dontAsk"]} />);
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 30));
-    });
+    // A host that passes a fresh array each time it draws starts nothing over.
+    for (let i = 0; i < 3; i++) {
+      rerender(<Chat transport={t.transport} mode="dontAsk" allowedModes={["default", "dontAsk"]} />);
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 10));
+      });
+    }
     expect(t.set).toEqual(["dontAsk"]);
   });
 
