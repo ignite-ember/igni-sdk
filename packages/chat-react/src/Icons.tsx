@@ -1,0 +1,228 @@
+/** Inline SVG icons — UI chrome never uses emoji glyphs. The ones the chat draws,
+ *  copied from igni-app (`components/Icons.tsx`). */
+
+import type { ReactNode } from "react";
+
+interface IconProps {
+  size?: number;
+}
+
+const strokeProps = {
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.6,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
+function Svg({ size = 16, children }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      style={{ display: "block", flexShrink: 0 }}
+      {...strokeProps}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function FolderIcon({ size = 13 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h2.6l1.5 1.6h5.9c.7 0 1.2.5 1.2 1.2v6c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2v-7.6z" />
+    </Svg>
+  );
+}
+
+export function CloseIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M4 4l8 8M12 4l-8 8" />
+    </Svg>
+  );
+}
+
+export function ArrowUpIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 13V3M3.8 7.2L8 3l4.2 4.2" />
+    </Svg>
+  );
+}
+
+export function StopIcon({ size = 12 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      style={{ display: "block", flexShrink: 0 }}
+    >
+      <rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Down to the latest: a stroked arrow, the chat's scroll-to-latest. */
+export function ArrowDownIcon({ size = 16 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      style={{ display: "block", flexShrink: 0, fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }}
+    >
+      <path d="M8 3v9.5M3.8 8.3L8 12.5l4.2-4.2" />
+    </svg>
+  );
+}
+
+/** Right-pointing chevron; rotate via the host element (e.g.
+ * `.tool-chevron.open`) or the `down` prop. */
+export function ChevronIcon({
+  size = 10,
+  down = false,
+  up = false,
+}: IconProps & { down?: boolean; up?: boolean }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      style={{
+        display: "block",
+        flexShrink: 0,
+        transform: down ? "rotate(90deg)" : up ? "rotate(-90deg)" : undefined,
+      }}
+      {...strokeProps}
+      strokeWidth={2}
+    >
+      <path d="M5.5 2.8L10.7 8l-5.2 5.2" />
+    </svg>
+  );
+}
+
+/* Copied with their artwork unchanged, so they draw as in igni's app. */
+
+/** Two stacked sheets: "copy to clipboard". */
+export function CopyIcon() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="4" width="8.5" height="9.5" rx="1.5" />
+      <path d="M3 11.5V3a1 1 0 0 1 1-1h7.5" />
+    </svg>
+  );
+}
+
+/** The tick a copy button shows once the text is on the clipboard. */
+export function CopiedCheckIcon() {
+  return (
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3.5 8.5l3 3 6-7" />
+    </svg>
+  );
+}
+
+/** Artwork the json-render catalog's ``Icon`` (and the icon slots on
+ *  ``Button``) can name. The visualizer agent picks the name, so an
+ *  unknown one falls back to ``info``. The ``triangle*`` and ``dot``
+ *  glyphs mark a ``Metric`` delta's direction. */
+export const NAMED_ICON_PATHS: Record<string, string> = {
+  check: "M4 8l3 3 5-6",
+  x: "M4 4l8 8M12 4l-8 8",
+  info: "M8 5v3M8 11h.01M2 8a6 6 0 1 0 12 0 6 6 0 0 0-12 0",
+  warning: "M8 3l6 10H2L8 3zM8 7v3M8 11h.01",
+  chevron: "M4 6l4 4 4-4",
+  chevronUp: "M4 10l4-4 4 4",
+  chevronRight: "M6 4l4 4-4 4",
+  star: "M8 2l1.8 3.7 4 .6-2.9 2.9.7 4L8 11.3l-3.6 1.9.7-4L2.2 6.3l4-.6z",
+  plus: "M8 3v10M3 8h10",
+  minus: "M3 8h10",
+  arrowUp: "M8 3l4 4H10v6H6V7H4z",
+  arrowDown: "M8 13l-4-4h2V3h4v6h2z",
+  triangleUp: "M8 4l5 8H3z",
+  triangleDown: "M8 12L3 4h10z",
+  dot: "M6.5 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0",
+};
+
+export function NamedIcon({ name, size = 14 }: IconProps & { name: string }) {
+  return (
+    <Svg size={size}>
+      <path d={NAMED_ICON_PATHS[name] ?? NAMED_ICON_PATHS.info} />
+    </Svg>
+  );
+}
+
+/** A notification category's mark, all on the 16px grid at the set's
+ *  1.6 stroke so they read as one family in their badges. */
+const CATEGORY_PATHS = {
+  // A shield with a raised mark: something waits on you.
+  approval: "M8 1.9l4.9 1.9v3.9c0 3-2.1 5.2-4.9 6.4-2.8-1.2-4.9-3.4-4.9-6.4V3.8zM8 5.3v3.1M8 10.7h.01",
+  // A triangle with a mark: something went wrong.
+  failed: "M8 2.6l5.7 9.9H2.3L8 2.6zM8 6.6v2.7M8 11h.01",
+  // A ringed tick: something finished.
+  done: "M5.4 8.2l1.8 1.8 3.4-3.7M2 8a6 6 0 1 0 12 0 6 6 0 0 0-12 0",
+  // A clock: it ran on its own time.
+  background: "M8 4.8V8l2.1 1.4M2 8a6 6 0 1 0 12 0 6 6 0 0 0-12 0",
+  // A speech bubble: somebody said something.
+  people: "M3 3h10c.6 0 1 .4 1 1v6c0 .6-.4 1-1 1H8l-3 2.4V11H3c-.6 0-1-.4-1-1V4c0-.6.4-1 1-1zM5.2 6.2h5.6M5.2 8.2h3.4",
+  // An arrow rising out of a ring: a new version.
+  update: "M8 10.8V5.2M5.6 7.4L8 5l2.4 2.4M2 8a6 6 0 1 0 12 0 6 6 0 0 0-12 0",
+  // Two blocks, one added: an extension.
+  extension: "M2.5 6.5h4v7h-4zM6.5 9.5h4v4h-4zM9.5 2.5h4v4h-4z",
+  // An arrow coming round again: a request being retried.
+  connection: "M13.2 8a5.2 5.2 0 1 1-1.6-3.75M13.2 2.6v3.1h-3.1",
+  // A bell: igni telling you something.
+  notice: "M4.2 10.8V7.3a3.8 3.8 0 0 1 7.6 0v3.5l1.2 1.4H3zM6.7 14h2.6",
+} as const;
+
+/** The marks `CategoryIcon` draws. */
+export type CategoryKey = keyof typeof CATEGORY_PATHS;
+
+export function CategoryIcon({ category, size = 16 }: IconProps & { category: CategoryKey }) {
+  return (
+    <Svg size={size}>
+      <path d={CATEGORY_PATHS[category]} />
+    </Svg>
+  );
+}
+
+/** A bulleted list with a nested row — the file-tree toggle. */
+export function ListTreeIcon({ size = 15 }: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" width={size} height={size} fill="none" aria-hidden="true">
+      <g stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 4h7.5M8.5 8h5M8.5 12h5" />
+        <path d="M3 3.5v3.2c0 .55.45 1 1 1h1.5M4 10v1.5c0 .55.45 1 1 1h1.5" />
+        <circle cx="3" cy="3" r="0.6" fill="currentColor" stroke="none" />
+      </g>
+    </svg>
+  );
+}

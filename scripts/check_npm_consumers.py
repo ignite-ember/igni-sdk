@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 #: The npm packages with TypeScript in them. The stylesheet
 #: (``clients/ui``) is CSS and has nothing to compile.
-PACKAGES = ("packages/extension-bridge", "packages/ui-react")
+PACKAGES = ("packages/extension-bridge", "packages/ui-react", "packages/chat-react")
 
 #: The stylesheet, packed and installed too: a page imports it for its effect,
 #: and TypeScript 6 and later fail a side-effect import that resolves to no types.
@@ -52,6 +52,7 @@ import { connect, HostError, type Bridge } from "@ignite-ember/extension-bridge"
 import { BRIDGE_VERSION, type HostMessage } from "@ignite-ember/extension-bridge/protocol";
 import { applyThemeTokens, type ThemeTokens } from "@ignite-ember/extension-bridge/tokens";
 import { AppShell, Button, type ButtonProps } from "@ignite-ember/ui-react";
+import { Chat, reduce, EMPTY, type ChatState, type ChatTransport } from "@ignite-ember/chat-react";
 import "@ignite-ember/ui-css";
 
 export async function main(): Promise<void> {
@@ -60,9 +61,11 @@ export async function main(): Promise<void> {
   const message: HostMessage | null = null;
   const tokens: ThemeTokens = { "igni-radius": "4px" };
   const props: ButtonProps = { variant: "primary" };
+  const state: ChatState = reduce(EMPTY, { type: "content_delta", text: "hi" });
+  const transport: ChatTransport | null = null;
 
   // The names are used, so a type that changed shape fails the check.
-  console.log(bridge, version, message, tokens, props, AppShell, Button, HostError);
+  console.log(bridge, version, message, tokens, props, AppShell, Button, HostError, Chat, state, transport);
 }
 """
 
@@ -223,7 +226,7 @@ def typecheck(consumer: Path) -> None:
             f"a consumer cannot type-check against the packages:\n{done.stdout}{done.stderr}"
         )
     resolved = [line for line in done.stdout.splitlines() if "was successfully resolved to" in line]
-    for package in ("extension-bridge", "ui-react"):
+    for package in ("extension-bridge", "ui-react", "chat-react"):
         found = [line for line in resolved if f"'@ignite-ember/{package}'" in line]
         if not found:
             raise ConsumerError(f"a consumer did not resolve @ignite-ember/{package}")
@@ -241,11 +244,14 @@ def run_it(consumer: Path) -> None:
         "const protocol = await import('@ignite-ember/extension-bridge/protocol');\n"
         "const tokens = await import('@ignite-ember/extension-bridge/tokens');\n"
         "const ui = await import('@ignite-ember/ui-react');\n"
+        "const chat = await import('@ignite-ember/chat-react');\n"
         "const missing = ['connect', 'HostError'].filter((n) => !(n in bridge));\n"
         "if (missing.length) throw new Error('the bridge does not export ' + missing.join(', '));\n"
         "if (typeof protocol.BRIDGE_VERSION !== 'number') throw new Error('no wire version');\n"
         "if (typeof tokens.applyThemeTokens !== 'function') throw new Error('no tokens');\n"
         "if (typeof ui.Button !== 'function') throw new Error('no components');\n"
+        "if (typeof chat.Chat !== 'function') throw new Error('no chat');\n"
+        "if (chat.reduce(chat.EMPTY, { type: 'content_delta', text: 'hi' }).items.length !== 1) throw new Error('no reducer');\n"
         "console.log('the packages import and run');\n",
         encoding="utf-8",
     )

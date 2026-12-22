@@ -1,0 +1,167 @@
+/**
+ * The headless chat: state folded from a `ChatTransport`'s events, and the
+ * commands a chat's parts call. Draw it with the package's components, or
+ * with your own.
+ */
+
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import type { ApprovalDecision, ChatEvent, HistoryTurn, Thread } from "./events.js";
+import type { Attachment } from "./model.js";
+import { answered, EMPTY, fromHistory, interrupted, reduce, sent, type ChatState } from "./reducer.js";
+import type { ChatTransport } from "./transport.js";
+
+type Action =
+  | { type: "event"; event: ChatEvent }
+  | { type: "sent"; text: string; attachments: Attachment[] }
+  | { type: "answered"; itemId: number; decisions: ApprovalDecision[] }
+  | { type: "stopped" }
+  | { type: "opened"; turns: HistoryTurn[] }
+  | { type: "failed"; text: string }
+  | { type: "refused"; text: string };
+
+/** A further fold for events the package does not draw itself: the
+ *  `visualize` entry's `foldVisualizeEvent`, or a host's own. */
+export type Fold = (state: ChatState, event: ChatEvent) => ChatState;
+
+function chatReducer(state: ChatState, action: Action, fold?: Fold): ChatState {
+  switch (action.type) {
+    case "event": {
+      const next = reduce(state, action.event);
+      return fold ? fold(next, action.event) : next;
+    }
+    case "sent":
+      return sent(state, action.text, action.attachments);
+    case "answered":
+      return answered(state, action.itemId, action.decisions);
+    case "stopped":
+      return interrupted(state, "cancelled");
+    case "opened":
+      return fromHistory(action.turns);
+    case "failed":
+      return reduce({ ...state, running: false }, { type: "error", text: action.text });
+    case "refused":
+      return reduce(state, { type: "error", text: action.text });
+  }
+}
+
+/** The chat's commands. Each resolves; one the backend refused is said in
+ *  the conversation as an error, and changes nothing else. `upload` alone
+ *  rejects, for the composer to say which file it could not attach. */
+export interface Chat {
+  state: ChatState;
+  threads: Thread[];
+  threadId: string | null;
+  send(text: string, attachments?: Attachment[]): Promise<void>;
+  approve(itemId: number, runId: string, decisions: ApprovalDecision[]): Promise<void>;
+  stop(): Promise<void>;
+  retry(): Promise<void>;
+  upload(file: File): Promise<Attachment>;
+  openThread(threadId: string): Promise<void>;
+  refreshThreads(): Promise<void>;
+  decidePlan(runId: string, decision: "approve" | "dismiss"): Promise<void>;
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export interface UseChatOptions {
+  /** Folds events the package does not draw itself into the chat. */
+  fold?: Fold;
+}
+
+export function useChat(transport: ChatTransport, options: UseChatOptions = {}): Chat {
+  const { fold } = options;
+  const reducer = useCallback((state: ChatState, action: Action) => chatReducer(state, action, fold), [fold]);
+  const [state, dispatch] = useReducer(reducer, EMPTY);
+  const [threads, setThreads] = useState<Thread[]>([]);
+  const [threadId, setThreadId] = useState<string | null>(null);
+  const lastPrompt = useRef("");
+
+  useEffect(() => transport.subscribe((event) => dispatch({ type: "event", event })), [transport]);
+
+  const send = useCallback(
+    async (text: string, attachments: Attachment[] = []) => {
+      lastPrompt.current = text;
+      dispatch({ type: "sent", text, attachments });
+      try {
+        await transport.send(text, attachments);
+      } catch (error) {
+        dispatch({ type: "failed", text: messageOf(error) });
+      }
+    },
+    [transport],
+  );
+
+  /** Runs a command; a refusal is said in the conversation. */
+  const attempt = useCallback(async (command: () => Promise<void>) => {
+    try {
+      await command();
+    } catch (error) {
+      dispatch({ type: "refused", text: messageOf(error) });
+    }
+  }, []);
+
+  const approve = useCallback(
+    (itemId: number, runId: string, decisions: ApprovalDecision[]) =>
+      attempt(async () => {
+        await transport.approve(runId, decisions);
+        dispatch({ type: "answered", itemId, decisions });
+      }),
+    [transport, attempt],
+  );
+
+  const stop = useCallback(
+    () =>
+      attempt(async () => {
+        await transport.cancel();
+        dispatch({ type: "stopped" });
+      }),
+    [transport, attempt],
+  );
+
+  const retry = useCallback(async () => {
+    if (!lastPrompt.current) return;
+    dispatch({ type: "sent", text: lastPrompt.current, attachments: [] });
+    try {
+      await transport.retry(lastPrompt.current);
+    } catch (error) {
+      dispatch({ type: "failed", text: messageOf(error) });
+    }
+  }, [transport]);
+
+  const upload = useCallback((file: File) => transport.upload(file), [transport]);
+
+  const refreshThreads = useCallback(
+    () =>
+      attempt(async () => {
+        if (transport.listThreads) setThreads(await transport.listThreads());
+      }),
+    [transport, attempt],
+  );
+
+  const openThread = useCallback(
+    (id: string) =>
+      attempt(async () => {
+        if (!transport.openThread) return;
+        const turns = await transport.openThread(id);
+        setThreadId(id);
+        dispatch({ type: "opened", turns });
+      }),
+    [transport, attempt],
+  );
+
+  const decidePlan = useCallback(
+    (runId: string, decision: "approve" | "dismiss") =>
+      attempt(async () => {
+        await transport.decidePlan?.(runId, decision);
+      }),
+    [transport, attempt],
+  );
+
+  return useMemo(
+    () => ({ state, threads, threadId, send, approve, stop, retry, upload, openThread, refreshThreads, decidePlan }),
+    [state, threads, threadId, send, approve, stop, retry, upload, openThread, refreshThreads, decidePlan],
+  );
+}
