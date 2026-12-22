@@ -5,6 +5,18 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## 0.10.0 — 2026-12-22
+
+0.10.0 is a **minor** release: a host app can embed igni's chat window, and its backend relays a session to it. Nothing is renamed or removed; a `^0.9.x` pin does not pick it up, so move it to `^0.10.0`.
+
+### `@ignite-ember/igni-client` (npm)
+
+- **A session relayed to a page:** `relay(session, sink, { sessions, mayApprove })` forwards a session's events as JSON to any sink (SSE, a WebSocket) and `apply(command)` carries out what the page sends: send, retry, approve, cancel, upload, list and open threads. An approval is answered only when `mayApprove` says the person may; left out, never.
+
+### `@ignite-ember/chat-react` (new; on npmjs after its first publish)
+
+- **igni's chat for a host's own React app (18 or 19):** copied from igni's app — messages, thinking, tool cards, the in-stream approval card, retry, plans, markdown with code and Mermaid, a virtualized list, a composer with attachments and stop, a thread list. Headless (`ChatTransport`, the reducer, `useChat`) and a styled default (`<Chat>` with `renderTool` per tool and `renderApproval`), themed with CSS variables under `.igni-chat`. `@ignite-ember/chat-react/visualize` draws igni's visualizations and needs React 19. Not included: editing a tool call before approving it (igni's approval wire carries no changed arguments), igni's dialogs and the file viewer.
+
 ## 0.9.0 — 2026-12-21
 
 0.9.0 is a **minor** release: a service reads every member of an organisation, a page at a time, instead of only the first 500. Nothing is renamed or removed; a `^0.8.x` pin does not pick it up, so move it to `^0.9.0`.
