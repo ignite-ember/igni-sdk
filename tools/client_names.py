@@ -114,12 +114,16 @@ METHODS: dict[str, str] = {
     "get_scheduled_task_runs": "session.scheduler.runs",
     "execute_scheduled_task": "session.scheduler.execute",
     "cancel_scheduled_task": "session.scheduler.cancel",
+    "create_scheduled_task": "session.scheduler.create",
+    "update_scheduled_task": "session.scheduler.update",
+    "delete_scheduled_task": "session.scheduler.delete",
     "list_workflows": "session.workflows.list",
     "run_workflow": "session.workflows.run",
     "cancel_workflow": "session.workflows.cancel",
     "get_workflow_run": "session.workflows.get",
     "list_workflow_runs": "session.workflows.runs",
     "list_workflow_events": "session.workflows.events",
+    "retry_workflow_run": "session.workflows.retry",
     "ensure_mcp": "session.mcp.ensure",
     "get_mcp_status": "session.mcp.status",
     "get_mcp_servers": "session.mcp.servers",
@@ -129,6 +133,7 @@ METHODS: dict[str, str] = {
     "set_mcp_tool_enabled": "session.mcp.set_tool_enabled",
     "list_mcp_approvals": "session.mcp.list_approvals",
     "set_mcp_approval": "session.mcp.set_approval",
+    "set_mcp_session_headers": "session.mcp.set_session_headers",
     "get_plugin_details": "session.plugins.list",
     "get_plugin_contents": "session.plugins.contents",
     "preview_plugin": "session.plugins.preview",
@@ -324,6 +329,11 @@ FOLLOWED: dict[str, str] = {
         "``async with`` the call to follow it: it yields every ``workflow_event`` push "
         "carrying the ``workflow_run_id`` igni answered with — those that came before the "
         "answer too — and ends with the run's ``workflow_completed`` or ``workflow_failed``."
+    ),
+    "retry_workflow_run": (
+        "``async with`` the call to follow it: it yields every ``workflow_event`` push "
+        "carrying the new run's ``workflow_run_id`` and ends with that run's "
+        "``workflow_completed`` or ``workflow_failed``."
     ),
     "cancel_workflow": (
         "``async with`` the call to follow it: it yields the ``workflow_event`` pushes of "

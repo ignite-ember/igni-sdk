@@ -2988,6 +2988,109 @@
   flex: 1;
   min-height: 0;
 }
+.igni-chat-launcher-body[hidden],
+.igni-chat-launcher-bar[hidden] {
+  display: none;
+}
+
+/* The optional views menu: ⋯ in the header, igni's menu under it. */
+.igni-chat-launcher-more {
+  position: relative;
+  display: inline-flex;
+}
+.igni-chat-launcher-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 180px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--fg) 28%, transparent), 0 2px 6px color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.igni-chat-launcher-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 8px);
+  min-height: 36px;
+  padding: 0 var(--space-6, 12px) 0 var(--space-4, 8px);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-md, 13px);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.igni-chat-launcher-menu-item:hover,
+.igni-chat-launcher-menu-item:focus-visible {
+  background: var(--bg-raised);
+  outline: none;
+}
+.igni-chat-launcher-menu-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.igni-chat-launcher-menu-item[aria-checked="true"] {
+  font-weight: 600;
+}
+.igni-chat-launcher-menu-check {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  color: var(--accent);
+}
+.igni-chat-launcher-screen {
+  display: flex;
+  flex-direction: column;
+}
+.igni-chat-launcher-screen > .igni-chat {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+/* The header already names the view: the screen's own heading is kept for screen readers only. */
+.igni-chat-launcher-screen .igni-screen-head {
+  justify-content: flex-end;
+  min-height: 0;
+  padding-top: var(--space-4, 8px);
+  padding-bottom: var(--space-4, 8px);
+  border-bottom: 0;
+  background: transparent;
+}
+.igni-chat-launcher-screen .igni-screen-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.igni-chat-launcher-screen .igni-screen-head:not([data-tabs]) {
+  display: none;
+}
+.igni-chat-launcher-screen .igni-screen-head {
+  justify-content: flex-start;
+}
+.igni-chat-launcher-screen .igni-screen-tabs {
+  flex-basis: auto;
+  margin-left: calc(var(--space-3, 6px) * -1);
+}
+/* A view's actions sit in the panel header, before ⋯. */
+.igni-chat-launcher-view-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.igni-chat-launcher-view-actions[hidden] {
+  display: none;
+}
 
 @media (max-width: 479px) {
   /* The sheet covers the page and has its own minimise and close. */
@@ -3017,5 +3120,114 @@
   .igni-chat-launcher-button:hover,
   .igni-chat .chat-home-suggestion:hover {
     transform: none;
+  }
+}
+
+/* Motion, as igni's app moves: short, eased, transform and opacity only.
+   Every animation and transition here stops under reduced motion (below). */
+
+.igni-chat,
+.igni-chat-launcher {
+  --igni-motion-fast: 120ms;
+  --igni-motion: 160ms;
+  --igni-motion-slow: 180ms;
+  --igni-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --igni-ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes menu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes igni-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes igni-view-forward {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes igni-view-back {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.igni-chat-launcher-menu {
+  transform-origin: top right;
+  animation: menu-pop 140ms var(--igni-ease-pop);
+}
+
+.igni-chat-launcher-menu-item {
+  transition: background var(--igni-motion-fast) ease, color var(--igni-motion-fast) ease;
+}
+
+/* A view shown again leaves display:none, which restarts its entrance. */
+.igni-chat-launcher-panel[data-nav="forward"] .igni-chat-launcher-body {
+  animation: igni-view-forward var(--igni-motion-slow) var(--igni-ease-out);
+}
+
+.igni-chat-launcher-panel[data-nav="back"] .igni-chat-launcher-body {
+  animation: igni-view-back var(--igni-motion-slow) var(--igni-ease-out);
+}
+
+.igni-chat-launcher-titles {
+  animation: igni-fade-in var(--igni-motion) ease;
+}
+
+.igni-chat-launcher-action {
+  transition: background var(--igni-motion-fast) ease, color var(--igni-motion-fast) ease, transform var(--igni-motion-fast) ease;
+}
+
+.igni-chat-launcher-action:active,
+.igni-chat-launcher-menu-item:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .igni-chat *,
+  .igni-chat *::before,
+  .igni-chat *::after,
+  .igni-chat-launcher,
+  .igni-chat-launcher *,
+  .igni-chat-launcher *::before,
+  .igni-chat-launcher *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

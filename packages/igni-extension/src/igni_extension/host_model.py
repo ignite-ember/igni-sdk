@@ -1,4 +1,4 @@
-"""GENERATED from the igni host schema 1.15.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+"""GENERATED from the igni host schema 1.16.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 
 `ext.host` as an extension's process sees it. Read
 igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -22,7 +22,7 @@ from igni_extension.members import (
 )
 from igni_extension.notifications import LocalNotification, Target
 
-SCHEMA_VERSION = "1.15.0"
+SCHEMA_VERSION = "1.16.0"
 """The version of igni's host object model this SDK was generated from."""
 
 NotificationTarget = Target
@@ -1493,6 +1493,21 @@ class McpToolToggle(BaseModel):
     """Whether it is offered to the agent."""
 
 
+class McpSessionHeaders(BaseModel):
+    """The headers one session adds to a server's own: their names, never their values."""
+
+    model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
+
+    name: str
+    """The server's name."""
+    header_names: list[str]
+    """The headers this session adds, by name."""
+    connected: bool
+    """Whether the server is connected now."""
+    error: str
+    """Why it did not reconnect with them; empty when it did."""
+
+
 class PluginInfo(BaseModel):
     """One installed plugin."""
 
@@ -1925,6 +1940,16 @@ class ScheduledTask(BaseModel):
     """The IANA zone `scheduled_at` is read in."""
     due_at: str
     """ISO 8601 in UTC, when it is next due."""
+    workflow: str
+    """The workflow it starts instead of a prompt; empty for a prompt."""
+    workflow_args: dict[str, JsonValue]
+    """The input the workflow is started with."""
+    retries: int
+    """How many times a failed run is tried again; at most 5."""
+    attempt: int
+    """0 for the task's own run; 1 and on for its retries."""
+    retry_of: str
+    """The run this occurrence tries again; empty if none."""
 
 
 class ProcessRow(BaseModel):
@@ -2862,6 +2887,14 @@ class HostWorkflows(HostObject):
         """
         return cast(bool, await self._call("cancel", {"workflow_run_id": workflow_run_id}, bool))
 
+    async def retry(self, workflow_run_id: str) -> WorkflowRun:
+        """Run a failed, cancelled or interrupted run again, from the top.
+
+        Args:
+            workflow_run_id: The run to try again.
+        """
+        return cast(WorkflowRun, await self._call("retry", {"workflow_run_id": workflow_run_id}, WorkflowRun))
+
 class HostScheduler(HostObject):
     """Scheduled tasks.
 
@@ -2903,6 +2936,45 @@ class HostScheduler(HostObject):
             task_id: The scheduled task to cancel.
         """
         await self._call("cancel", {"task_id": task_id}, NO_RESULT)
+
+    async def create(self, description: str, when: str | None = None, cron: str | None = None, time_zone: str | None = None, workflow: str | None = None, input: dict[str, JsonValue] | None = None, retries: int | None = None, permission_mode: str | None = None) -> ScheduledTask:
+        """Schedule a prompt or a workflow, once or repeatedly.
+
+        Args:
+            description: The prompt it runs; for a workflow, its listed name.
+            when: When it runs, as `/schedule` reads it: `in 30 minutes`, `daily at 9am`, `every 2 hours`.
+            cron: A five-field cron expression, in place of `when`.
+            time_zone: The IANA zone; the person's when left out.
+            workflow: A workflow to start instead of a prompt.
+            input: The workflow's input.
+            retries: Tries again a failed run, up to 5 times.
+            permission_mode: `default` (Ask) or `dontAsk` (Strict); Auto is the person's.
+        """
+        return cast(ScheduledTask, await self._call("create", {"description": description, "when": when, "cron": cron, "time_zone": time_zone, "workflow": workflow, "input": input, "retries": retries, "permission_mode": permission_mode}, ScheduledTask))
+
+    async def update(self, task_id: str, description: str, when: str | None = None, cron: str | None = None, time_zone: str | None = None, workflow: str | None = None, input: dict[str, JsonValue] | None = None, retries: int | None = None, permission_mode: str | None = None) -> ScheduledTask:
+        """Change a pending scheduled task, given in full.
+
+        Args:
+            task_id: The scheduled task to change.
+            description: The prompt it runs; for a workflow, its listed name.
+            when: When it runs, as `/schedule` reads it: `in 30 minutes`, `daily at 9am`, `every 2 hours`.
+            cron: A five-field cron expression, in place of `when`.
+            time_zone: The IANA zone; the person's when left out.
+            workflow: A workflow to start instead of a prompt.
+            input: The workflow's input.
+            retries: Tries again a failed run, up to 5 times.
+            permission_mode: `default` or `dontAsk`; left out, the task keeps its mode.
+        """
+        return cast(ScheduledTask, await self._call("update", {"task_id": task_id, "description": description, "when": when, "cron": cron, "time_zone": time_zone, "workflow": workflow, "input": input, "retries": retries, "permission_mode": permission_mode}, ScheduledTask))
+
+    async def delete(self, task_id: str) -> int:
+        """Delete a scheduled task and every occurrence of it.
+
+        Args:
+            task_id: The scheduled task to delete.
+        """
+        return cast(int, await self._call("delete", {"task_id": task_id}, int))
 
 class HostProcesses(HostObject):
     """Background shells.
@@ -3117,6 +3189,15 @@ class HostMcp(HostObject):
             on: True to offer the tool, false to withhold it.
         """
         return cast(McpToolToggle, await self._call("set_tool_enabled", {"server": server, "tool": tool, "on": on}, McpToolToggle))
+
+    async def set_session_headers(self, name: str, headers: dict[str, str]) -> McpSessionHeaders:
+        """Send headers to an HTTP or SSE server in this session only: the person's token.
+
+        Args:
+            name: The server to send them to.
+            headers: Header names and values, over the server's own; `{}` drops them.
+        """
+        return cast(McpSessionHeaders, await self._call("set_session_headers", {"name": name, "headers": headers}, McpSessionHeaders))
 
 class HostPlugins(HostObject):
     """Plugins and marketplaces.
@@ -3614,6 +3695,7 @@ __all__ = [
     "McpResource",
     "McpServer",
     "McpServerDetails",
+    "McpSessionHeaders",
     "McpToolToggle",
     "ModelChange",
     "ModelEntry",

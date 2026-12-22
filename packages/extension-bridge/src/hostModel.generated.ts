@@ -1,4 +1,4 @@
-// GENERATED from the igni host schema 1.15.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+// GENERATED from the igni host schema 1.16.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 //
 // `bridge.host` as an extension's page sees it. Read
 // igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -11,7 +11,7 @@ import { HostObject, Property, Signal, type HostLink, type JsonValue } from "./h
  * It moves when igni's host model moves. The bridge carries it on the
  * wire, so a host and a page can say which model they are speaking.
  */
-export const SCHEMA_VERSION = "1.15.0";
+export const SCHEMA_VERSION = "1.16.0";
 
 /** One change anywhere in the model, as `host.changed` reports it. */
 export interface Change {
@@ -1195,6 +1195,18 @@ export interface McpToolToggle {
   enabled: boolean;
 }
 
+/** The headers one session adds to a server's own: their names, never their values. */
+export interface McpSessionHeaders {
+  /** The server's name. */
+  name: string;
+  /** The headers this session adds, by name. */
+  header_names: string[];
+  /** Whether the server is connected now. */
+  connected: boolean;
+  /** Why it did not reconnect with them; empty when it did. */
+  error: string;
+}
+
 /** One installed plugin. */
 export interface PluginInfo {
   /** Plugin name from its manifest. */
@@ -1555,6 +1567,16 @@ export interface ScheduledTask {
   time_zone: string;
   /** ISO 8601 in UTC, when it is next due. */
   due_at: string;
+  /** The workflow it starts instead of a prompt; empty for a prompt. */
+  workflow: string;
+  /** The input the workflow is started with. */
+  workflow_args: Record<string, JsonValue>;
+  /** How many times a failed run is tried again; at most 5. */
+  retries: number;
+  /** 0 for the task's own run; 1 and on for its retries. */
+  attempt: number;
+  /** The run this occurrence tries again; empty if none. */
+  retry_of: string;
 }
 
 /** One background shell. */
@@ -2752,6 +2774,15 @@ export class HostWorkflows extends HostObject {
   cancel(workflow_run_id: string): Promise<boolean> {
     return this.call<boolean>("cancel", { workflow_run_id });
   }
+
+  /**
+   * Run a failed, cancelled or interrupted run again, from the top.
+   *
+   * @param workflow_run_id — The run to try again.
+   */
+  retry(workflow_run_id: string): Promise<WorkflowRun> {
+    return this.call<WorkflowRun>("retry", { workflow_run_id });
+  }
 }
 
 /** Scheduled tasks. */
@@ -2806,6 +2837,48 @@ export class HostScheduler extends HostObject {
    */
   cancel(task_id: string): Promise<void> {
     return this.call<void>("cancel", { task_id });
+  }
+
+  /**
+   * Schedule a prompt or a workflow, once or repeatedly.
+   *
+   * @param description — The prompt it runs; for a workflow, its listed name.
+   * @param when — When it runs, as `/schedule` reads it: `in 30 minutes`, `daily at 9am`, `every 2 hours`.
+   * @param cron — A five-field cron expression, in place of `when`.
+   * @param time_zone — The IANA zone; the person's when left out.
+   * @param workflow — A workflow to start instead of a prompt.
+   * @param input — The workflow's input.
+   * @param retries — Tries again a failed run, up to 5 times.
+   * @param permission_mode — `default` (Ask) or `dontAsk` (Strict); Auto is the person's.
+   */
+  create(description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, permission_mode?: string): Promise<ScheduledTask> {
+    return this.call<ScheduledTask>("create", { description, when, cron, time_zone, workflow, input, retries, permission_mode });
+  }
+
+  /**
+   * Change a pending scheduled task, given in full.
+   *
+   * @param task_id — The scheduled task to change.
+   * @param description — The prompt it runs; for a workflow, its listed name.
+   * @param when — When it runs, as `/schedule` reads it: `in 30 minutes`, `daily at 9am`, `every 2 hours`.
+   * @param cron — A five-field cron expression, in place of `when`.
+   * @param time_zone — The IANA zone; the person's when left out.
+   * @param workflow — A workflow to start instead of a prompt.
+   * @param input — The workflow's input.
+   * @param retries — Tries again a failed run, up to 5 times.
+   * @param permission_mode — `default` or `dontAsk`; left out, the task keeps its mode.
+   */
+  update(task_id: string, description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, permission_mode?: string): Promise<ScheduledTask> {
+    return this.call<ScheduledTask>("update", { task_id, description, when, cron, time_zone, workflow, input, retries, permission_mode });
+  }
+
+  /**
+   * Delete a scheduled task and every occurrence of it.
+   *
+   * @param task_id — The scheduled task to delete.
+   */
+  delete(task_id: string): Promise<number> {
+    return this.call<number>("delete", { task_id });
   }
 }
 
@@ -3083,6 +3156,16 @@ export class HostMcp extends HostObject {
    */
   set_tool_enabled(server: string, tool: string, on: boolean): Promise<McpToolToggle> {
     return this.call<McpToolToggle>("set_tool_enabled", { server, tool, on });
+  }
+
+  /**
+   * Send headers to an HTTP or SSE server in this session only: the person's token.
+   *
+   * @param name — The server to send them to.
+   * @param headers — Header names and values, over the server's own; `{}` drops them.
+   */
+  set_session_headers(name: string, headers: Record<string, string>): Promise<McpSessionHeaders> {
+    return this.call<McpSessionHeaders>("set_session_headers", { name, headers });
   }
 }
 

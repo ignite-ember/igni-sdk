@@ -408,7 +408,7 @@ describe("the site widget", () => {
     expect(css).toMatch(/@starting-style \{\s*\.igni-chat-launcher-panel \{[^}]*scale\(0\.96\)/);
     expect(css).toMatch(/\.igni-chat-launcher-panel\[hidden\] \{[^}]*scale\(0\.96\)/);
     const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
-    expect(reduced).toMatch(/\.igni-chat-launcher-panel,[\s\S]*transition: none;/);
+    expect(reduced).toMatch(/\.igni-chat-launcher \*,[\s\S]*transition: none !important;/);
   });
 
   it("opens on first render with defaultOpen, without taking focus", () => {

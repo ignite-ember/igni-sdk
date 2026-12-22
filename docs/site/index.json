@@ -862,6 +862,16 @@
         },
         {
           "level": 2,
+          "id": "session-scheduler-create",
+          "title": "session.scheduler.create()"
+        },
+        {
+          "level": 2,
+          "id": "session-scheduler-delete",
+          "title": "session.scheduler.delete()"
+        },
+        {
+          "level": 2,
           "id": "session-scheduler-execute",
           "title": "session.scheduler.execute()"
         },
@@ -879,6 +889,11 @@
           "level": 2,
           "id": "session-scheduler-start",
           "title": "session.scheduler.start()"
+        },
+        {
+          "level": 2,
+          "id": "session-scheduler-update",
+          "title": "session.scheduler.update()"
         },
         {
           "level": 2,
@@ -915,6 +930,11 @@
           "level": 2,
           "id": "session-workflows-list",
           "title": "session.workflows.list()"
+        },
+        {
+          "level": 2,
+          "id": "session-workflows-retry",
+          "title": "session.workflows.retry()"
         },
         {
           "level": 2,
@@ -971,6 +991,11 @@
           "level": 2,
           "id": "session-mcp-set-approval",
           "title": "session.mcp.set_approval()"
+        },
+        {
+          "level": 2,
+          "id": "session-mcp-set-session-headers",
+          "title": "session.mcp.set_session_headers()"
         },
         {
           "level": 2,
@@ -1602,6 +1627,11 @@
         },
         {
           "level": 3,
+          "id": "deletedscheduledtask",
+          "title": "DeletedScheduledTask"
+        },
+        {
+          "level": 3,
           "id": "scheduledrun",
           "title": "ScheduledRun"
         },
@@ -1724,6 +1754,11 @@
           "level": 3,
           "id": "mcpserverstatus",
           "title": "McpServerStatus"
+        },
+        {
+          "level": 3,
+          "id": "mcpsessionheaders",
+          "title": "McpSessionHeaders"
         },
         {
           "level": 2,
@@ -6623,6 +6658,11 @@
         },
         {
           "level": 2,
+          "id": "mcpsessionheaders",
+          "title": "McpSessionHeaders"
+        },
+        {
+          "level": 2,
           "id": "plugininfo",
           "title": "PluginInfo"
         },
@@ -7122,6 +7162,11 @@
           "title": "HostWorkflows.cancel()"
         },
         {
+          "level": 3,
+          "id": "hostworkflows-retry",
+          "title": "HostWorkflows.retry()"
+        },
+        {
           "level": 2,
           "id": "hostscheduler",
           "title": "HostScheduler"
@@ -7140,6 +7185,21 @@
           "level": 3,
           "id": "hostscheduler-cancel",
           "title": "HostScheduler.cancel()"
+        },
+        {
+          "level": 3,
+          "id": "hostscheduler-create",
+          "title": "HostScheduler.create()"
+        },
+        {
+          "level": 3,
+          "id": "hostscheduler-update",
+          "title": "HostScheduler.update()"
+        },
+        {
+          "level": 3,
+          "id": "hostscheduler-delete",
+          "title": "HostScheduler.delete()"
         },
         {
           "level": 2,
@@ -7245,6 +7305,11 @@
           "level": 3,
           "id": "hostmcp-set-tool-enabled",
           "title": "HostMcp.set_tool_enabled()"
+        },
+        {
+          "level": 3,
+          "id": "hostmcp-set-session-headers",
+          "title": "HostMcp.set_session_headers()"
         },
         {
           "level": 2,
@@ -8394,11 +8459,21 @@
     },
     {
       "package": "chat-react",
+      "slug": "workflows-schedules-and-files",
+      "title": "Workflows, schedules and files",
+      "description": "Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with @ignite-ember/igni-client).",
+      "category": "guide",
+      "order": 8,
+      "file": "chat-react/workflows-schedules-and-files.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
       "slug": "visualize-react-19",
       "title": "Visualize (React 19)",
       "description": "Visualize cards (charts, tables, cards that igni's visualizer draws) are in their own entry. That is because @json-render/react needs React 19:",
       "category": "guide",
-      "order": 8,
+      "order": 9,
       "file": "chat-react/visualize-react-19.md",
       "sections": []
     },
@@ -8408,7 +8483,7 @@
       "title": "Not included",
       "description": "Parts of igni's app this package leaves out, and why.",
       "category": "guide",
-      "order": 9,
+      "order": 10,
       "file": "chat-react/not-included.md",
       "sections": []
     },
@@ -8418,7 +8493,7 @@
       "title": "License",
       "description": "Apache-2.0",
       "category": "guide",
-      "order": 10,
+      "order": 11,
       "file": "chat-react/license.md",
       "sections": []
     },
@@ -8428,7 +8503,7 @@
       "title": "The chat",
       "description": "Reference: ChatHomeContext, ChatLayout, ChatBarContext, COMPACT_BELOW, ChatProps, Chat… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 11,
+      "order": 12,
       "file": "chat-react/reference-the-chat.md",
       "sections": [
         {
@@ -8507,15 +8582,25 @@
       "package": "chat-react",
       "slug": "reference-the-site-widget",
       "title": "The site widget",
-      "description": "Reference: ChatLauncherPosition, ChatLauncherProps, ChatLauncher — signatures and JSDoc, read from the source.",
+      "description": "Reference: ChatLauncherPosition, ChatLauncherTab, CHAT_TAB, ChatLauncherProps, ChatLauncher — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 12,
+      "order": 13,
       "file": "chat-react/reference-the-site-widget.md",
       "sections": [
         {
           "level": 2,
           "id": "chatlauncherposition",
           "title": "ChatLauncherPosition"
+        },
+        {
+          "level": 2,
+          "id": "chatlaunchertab",
+          "title": "ChatLauncherTab"
+        },
+        {
+          "level": 2,
+          "id": "chat-tab",
+          "title": "CHAT_TAB"
         },
         {
           "level": 2,
@@ -8531,11 +8616,335 @@
     },
     {
       "package": "chat-react",
+      "slug": "reference-the-workflows-screen",
+      "title": "The workflows screen",
+      "description": "Reference: WorkflowsProps, Workflows, WorkflowRunViewProps, WorkflowRunView, StartWorkflowFormProps, readArgs… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 14,
+      "file": "chat-react/reference-the-workflows-screen.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "workflowsprops",
+          "title": "WorkflowsProps"
+        },
+        {
+          "level": 2,
+          "id": "workflows",
+          "title": "Workflows"
+        },
+        {
+          "level": 2,
+          "id": "workflowrunviewprops",
+          "title": "WorkflowRunViewProps"
+        },
+        {
+          "level": 2,
+          "id": "workflowrunview",
+          "title": "WorkflowRunView"
+        },
+        {
+          "level": 2,
+          "id": "startworkflowformprops",
+          "title": "StartWorkflowFormProps"
+        },
+        {
+          "level": 2,
+          "id": "readargs",
+          "title": "readArgs"
+        },
+        {
+          "level": 2,
+          "id": "startworkflowform",
+          "title": "StartWorkflowForm"
+        },
+        {
+          "level": 2,
+          "id": "runagent",
+          "title": "RunAgent"
+        },
+        {
+          "level": 2,
+          "id": "runphase",
+          "title": "RunPhase"
+        },
+        {
+          "level": 2,
+          "id": "runstate",
+          "title": "RunState"
+        },
+        {
+          "level": 2,
+          "id": "isended",
+          "title": "isEnded"
+        },
+        {
+          "level": 2,
+          "id": "isretryable",
+          "title": "isRetryable"
+        },
+        {
+          "level": 2,
+          "id": "fromdetail",
+          "title": "fromDetail"
+        },
+        {
+          "level": 2,
+          "id": "applyevent",
+          "title": "applyEvent"
+        },
+        {
+          "level": 2,
+          "id": "foldapproval",
+          "title": "foldApproval"
+        },
+        {
+          "level": 2,
+          "id": "markanswered",
+          "title": "markAnswered"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-the-schedules-screen",
+      "title": "The schedules screen",
+      "description": "Reference: SchedulesProps, TaskFilter, isActive, visibleTasks, Schedules, ScheduleFormProps… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 15,
+      "file": "chat-react/reference-the-schedules-screen.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "schedulesprops",
+          "title": "SchedulesProps"
+        },
+        {
+          "level": 2,
+          "id": "taskfilter",
+          "title": "TaskFilter"
+        },
+        {
+          "level": 2,
+          "id": "isactive",
+          "title": "isActive"
+        },
+        {
+          "level": 2,
+          "id": "visibletasks",
+          "title": "visibleTasks"
+        },
+        {
+          "level": 2,
+          "id": "schedules",
+          "title": "Schedules"
+        },
+        {
+          "level": 2,
+          "id": "scheduleformprops",
+          "title": "ScheduleFormProps"
+        },
+        {
+          "level": 2,
+          "id": "scheduledraft",
+          "title": "ScheduleDraft"
+        },
+        {
+          "level": 2,
+          "id": "draftof",
+          "title": "draftOf"
+        },
+        {
+          "level": 2,
+          "id": "specof",
+          "title": "specOf"
+        },
+        {
+          "level": 2,
+          "id": "scheduleform",
+          "title": "ScheduleForm"
+        },
+        {
+          "level": 2,
+          "id": "fallback-zones",
+          "title": "FALLBACK_ZONES"
+        },
+        {
+          "level": 2,
+          "id": "current-names",
+          "title": "CURRENT_NAMES"
+        },
+        {
+          "level": 2,
+          "id": "timezones",
+          "title": "timeZones"
+        },
+        {
+          "level": 2,
+          "id": "browserzone",
+          "title": "browserZone"
+        },
+        {
+          "level": 2,
+          "id": "zoneoffset",
+          "title": "zoneOffset"
+        },
+        {
+          "level": 2,
+          "id": "filterzones",
+          "title": "filterZones"
+        },
+        {
+          "level": 2,
+          "id": "timezonepickerprops",
+          "title": "TimeZonePickerProps"
+        },
+        {
+          "level": 2,
+          "id": "timezonepicker",
+          "title": "TimeZonePicker"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-the-files-screen",
+      "title": "The files screen",
+      "description": "Reference: FilesProps, saveBytes, Files, FileKind, baseName, classify… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 16,
+      "file": "chat-react/reference-the-files-screen.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "filesprops",
+          "title": "FilesProps"
+        },
+        {
+          "level": 2,
+          "id": "savebytes",
+          "title": "saveBytes"
+        },
+        {
+          "level": 2,
+          "id": "files",
+          "title": "Files"
+        },
+        {
+          "level": 2,
+          "id": "filekind",
+          "title": "FileKind"
+        },
+        {
+          "level": 2,
+          "id": "basename",
+          "title": "baseName"
+        },
+        {
+          "level": 2,
+          "id": "classify",
+          "title": "classify"
+        },
+        {
+          "level": 2,
+          "id": "looksbinary",
+          "title": "looksBinary"
+        },
+        {
+          "level": 2,
+          "id": "fileentry",
+          "title": "FileEntry"
+        },
+        {
+          "level": 2,
+          "id": "parentdir",
+          "title": "parentDir"
+        },
+        {
+          "level": 2,
+          "id": "browse",
+          "title": "browse"
+        },
+        {
+          "level": 2,
+          "id": "find",
+          "title": "find"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-the-screen-frame",
+      "title": "The screen frame",
+      "description": "Reference: ScreenLayout, SCREEN_COMPACT_BELOW, ScreenLook, useElementWidth, isCompact, ScreenActionsContext… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 17,
+      "file": "chat-react/reference-the-screen-frame.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "screenlayout",
+          "title": "ScreenLayout"
+        },
+        {
+          "level": 2,
+          "id": "screen-compact-below",
+          "title": "SCREEN_COMPACT_BELOW"
+        },
+        {
+          "level": 2,
+          "id": "screenlook",
+          "title": "ScreenLook"
+        },
+        {
+          "level": 2,
+          "id": "useelementwidth",
+          "title": "useElementWidth"
+        },
+        {
+          "level": 2,
+          "id": "iscompact",
+          "title": "isCompact"
+        },
+        {
+          "level": 2,
+          "id": "screenactionscontext",
+          "title": "ScreenActionsContext"
+        },
+        {
+          "level": 2,
+          "id": "screenframeprops",
+          "title": "ScreenFrameProps"
+        },
+        {
+          "level": 2,
+          "id": "screenframe",
+          "title": "ScreenFrame"
+        },
+        {
+          "level": 2,
+          "id": "screentab",
+          "title": "ScreenTab"
+        },
+        {
+          "level": 2,
+          "id": "screentabsprops",
+          "title": "ScreenTabsProps"
+        },
+        {
+          "level": 2,
+          "id": "screentabs",
+          "title": "ScreenTabs"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
       "slug": "reference-the-parts",
       "title": "The parts",
       "description": "Reference: ConversationListProps, ConversationList, ComposerProps, Composer, ThreadListProps, ThreadList… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 13,
+      "order": 18,
       "file": "chat-react/reference-the-parts.md",
       "sections": [
         {
@@ -8591,7 +9000,7 @@
       "title": "Rows",
       "description": "Reference: InterruptedHandlers, AssistantMessage, UserMessage, ThinkingBlock, ToolCardView, ToolCard… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 14,
+      "order": 19,
       "file": "chat-react/reference-rows.md",
       "sections": [
         {
@@ -8722,7 +9131,7 @@
       "title": "Headless",
       "description": "Reference: Fold, ChatController, UseChatOptions, useChat, Unsubscribe, ChatTransport… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 15,
+      "order": 20,
       "file": "chat-react/reference-headless.md",
       "sections": [
         {

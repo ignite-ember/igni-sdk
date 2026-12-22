@@ -409,6 +409,42 @@ print(info.text)
 toggled = await session.mcp.set_tool_enabled(server="github", tool="delete_repo", enabled=False)
 print(toggled.tool, toggled.enabled)
 """,
+    "create_scheduled_task": """
+task = await session.scheduler.create(
+    "Nightly controls check",
+    cron="0 2 * * 1-5",
+    time_zone="Europe/Amsterdam",
+    workflow="nightly",
+    workflow_args={"framework": "ISO 27001"},
+    retries=2,
+)
+print(task.id, task.recurrence)
+""",
+    "update_scheduled_task": """
+for task in await session.scheduler.list(include_done=False):
+    changed = await session.scheduler.update(
+        description=task.description, task_id=task.id, when="every 2 hours"
+    )
+    print(changed.recurrence)
+""",
+    "delete_scheduled_task": """
+for task in await session.scheduler.list(include_done=False):
+    deleted = await session.scheduler.delete(task.id)
+    print(deleted.removed)
+""",
+    "retry_workflow_run": """
+for run in await session.workflows.runs():
+    if run.state == "failed":
+        again = await session.workflows.retry(run.workflow_run_id)
+        print(again.workflow_run_id)
+""",
+    "set_mcp_session_headers": """
+person_token = "tok-from-your-sign-in"
+answer = await session.mcp.set_session_headers(
+    server_name="isora", headers={"Authorization": f"Bearer {person_token}"}
+)
+print(answer.header_names, answer.connected)
+""",
     "set_mcp_approval": """
 for server in await session.mcp.list_approvals():
     if not server.approved:
@@ -846,6 +882,38 @@ console.log(info.text);
     "set_mcp_tool_enabled": """
 const toggled = await session.mcp.set_tool_enabled(false, "github", "delete_repo");
 console.log(toggled.tool, toggled.enabled);
+""",
+    "create_scheduled_task": """
+const task = await session.scheduler.create(
+  "Nightly controls check", "0 2 * * 1-5", "default", 2, "Europe/Amsterdam", "", "nightly",
+  { framework: "ISO 27001" },
+);
+console.log(task.id, task.recurrence);
+""",
+    "update_scheduled_task": """
+for (const task of await session.scheduler.list(false)) {
+  const changed = await session.scheduler.update(task.description, task.id, "", null, 0, "", "every 2 hours");
+  console.log(changed.recurrence);
+}
+""",
+    "delete_scheduled_task": """
+for (const task of await session.scheduler.list(false)) {
+  const deleted = await session.scheduler.delete(task.id);
+  console.log(deleted.removed);
+}
+""",
+    "retry_workflow_run": """
+for (const run of await session.workflows.runs()) {
+  if (run.state === "failed") {
+    const again = await session.workflows.retry(run.workflow_run_id).result();
+    console.log(again.workflow_run_id);
+  }
+}
+""",
+    "set_mcp_session_headers": """
+const personToken = "tok-from-your-sign-in";
+const answer = await session.mcp.set_session_headers({ Authorization: `Bearer ${personToken}` }, "isora");
+console.log(answer.header_names, answer.connected);
 """,
     "set_mcp_approval": """
 for (const server of await session.mcp.list_approvals()) {

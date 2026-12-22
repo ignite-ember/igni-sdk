@@ -473,6 +473,7 @@ RULES: dict[str, Rule] = {
     "approve_plan": PLAN,
     "dismiss_plan": PLAN,
     "run_workflow": RUN_WORKFLOW,
+    "retry_workflow_run": RUN_WORKFLOW,
     "cancel_workflow": CANCEL_WORKFLOW,
     "stop_background_process": STOP_PROCESS,
     "dispatch_visualization_action": VISUALIZATION,

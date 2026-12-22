@@ -17,6 +17,7 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | [`session.mcp.server_details()`](/docs/sdk/igni-client/mcp#session-mcp-server-details) | Describe each of this session's MCP servers in full. |
 | [`session.mcp.servers()`](/docs/sdk/igni-client/mcp#session-mcp-servers) | List this session's configured MCP servers, in configuration order. |
 | [`session.mcp.set_approval()`](/docs/sdk/igni-client/mcp#session-mcp-set-approval) | Approve a configured MCP server, or withdraw its approval. |
+| [`session.mcp.set_session_headers()`](/docs/sdk/igni-client/mcp#session-mcp-set-session-headers) | Set the headers this session sends an `sse` or `http` MCP server. |
 | [`session.mcp.set_tool_enabled()`](/docs/sdk/igni-client/mcp#session-mcp-set-tool-enabled) | Switch one MCP server's tool on or off for this project. |
 | [`session.mcp.status()`](/docs/sdk/igni-client/mcp#session-mcp-status) | List this session's MCP servers and whether each is connected. |
 
@@ -338,6 +339,68 @@ for (const server of await session.mcp.list_approvals()) {
     await session.mcp.set_approval(true, server.name);
   }
 }
+```
+
+## session.mcp.set_session_headers()
+
+Set the headers this session sends an `sse` or `http` MCP server.
+
+```python
+async def set_session_headers(
+    self,
+    *,
+    headers: dict[str, str],
+    server_name: str,
+) -> McpSessionHeaders
+```
+
+```typescript
+set_session_headers(
+  headers: Record<string, string>,
+  server_name: string,
+): Promise<McpSessionHeaders>
+```
+
+`server_name` names the server; `headers` are sent on top of the
+ones its configuration gives, and win over them — the person's own
+token, say. They are held in this session's memory only: never
+written, never logged, and masked wherever a tool's output would
+show them. A connected server is reconnected with them at once;
+another takes them on its next connect. `{}` drops them. Returns
+the header names (never their values), whether the server is
+connected, and why a reconnect failed. Fails for a server not
+configured, and for a stdio server, which carries no headers.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `headers` | `dict[str, str]` | required | Header names and values, sent on top of the server's own and winning over them; `{}` drops what this session added. |
+| `server_name` | `str` | required | The server's name in the MCP configuration. |
+
+**Returns** [`McpSessionHeaders`](/docs/sdk/igni-client/models-reference#mcpsessionheaders).
+
+**How long** `network` — Asks a server — igni server, an MCP server, PyPI — and waits for its answer.
+The client waits up to 60 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `set_mcp_session_headers`, scope `session`, area `mcp`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+person_token = "tok-from-your-sign-in"
+answer = await session.mcp.set_session_headers(
+    server_name="isora", headers={"Authorization": f"Bearer {person_token}"}
+)
+print(answer.header_names, answer.connected)
+```
+
+```typescript
+const personToken = "tok-from-your-sign-in";
+const answer = await session.mcp.set_session_headers({ Authorization: `Bearer ${personToken}` }, "isora");
+console.log(answer.header_names, answer.connected);
 ```
 
 ## session.mcp.set_tool_enabled()

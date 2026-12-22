@@ -131,7 +131,7 @@ PYTHON_AREAS: Mapping[str, list[Area]] = {
 NPM_ENTRIES: Mapping[str, tuple[str, ...]] = {
     "extension-bridge": ("index.ts", "protocol.ts", "tokens.ts"),
     "ui-react": ("index.ts",),
-    "chat-react": ("index.ts",),
+    "chat-react": ("index.ts", "workflows/index.ts", "schedules/index.ts", "files/index.ts"),
 }
 
 #: The npm packages' reference pages: an area each, and the TypeScript
@@ -199,7 +199,53 @@ NPM_AREAS: Mapping[str, list[Area]] = {
             "The site widget",
             ("ChatLauncher.tsx",),
             "`<ChatLauncher>`: a corner button that opens `<Chat>` in a "
-            "small panel on the host's site.",
+            "small panel on the host's site, with the host's own views beside "
+            "it in a ⋯ menu.",
+        ),
+        Area(
+            "the-workflows-screen",
+            "The workflows screen",
+            (
+                "workflows/Workflows.tsx",
+                "workflows/WorkflowRunView.tsx",
+                "workflows/StartWorkflowForm.tsx",
+                "workflows/runModel.ts",
+                "workflows/approvals.ts",
+                "workflows/transport.ts",
+            ),
+            "`<Workflows>` from `@ignite-ember/chat-react/workflows`: start a "
+            "workflow, follow a run live, cancel or retry it, and answer what "
+            "it asks, over the transport the host's backend implements.",
+        ),
+        Area(
+            "the-schedules-screen",
+            "The schedules screen",
+            (
+                "schedules/Schedules.tsx",
+                "schedules/ScheduleForm.tsx",
+                "schedules/transport.ts",
+                "screens/TimeZonePicker.tsx",
+            ),
+            "`<Schedules>` from `@ignite-ember/chat-react/schedules`: list, "
+            "make, change, delete, run now and cancel scheduled tasks, and "
+            "read each task's runs.",
+        ),
+        Area(
+            "the-files-screen",
+            "The files screen",
+            ("files/Files.tsx", "files/fileModel.ts", "files/transport.ts"),
+            "`<Files>` from `@ignite-ember/chat-react/files`: browse, search, "
+            "preview and download the workspace's files, and upload unless "
+            "read-only.",
+        ),
+        Area(
+            "the-screen-frame",
+            "The screen frame",
+            ("screens/ScreenFrame.tsx", "screens/ScreenTabs.tsx"),
+            "The frame the three screens share: the chat's tokens and theme, a "
+            "header with tabs in igni's portal style beside the title, actions "
+            "a host's header can take, and the compact or full layout picked "
+            "from its width.",
         ),
         Area(
             "the-parts",

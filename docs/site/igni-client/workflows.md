@@ -14,6 +14,7 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | [`session.workflows.events()`](/docs/sdk/igni-client/workflows#session-workflows-events) | Read a workflow run's events after a point, oldest first. |
 | [`session.workflows.get()`](/docs/sdk/igni-client/workflows#session-workflows-get) | Read one workflow run of this session, as far as it has gone. |
 | [`session.workflows.list()`](/docs/sdk/igni-client/workflows#session-workflows-list) | List the workflows this session's project can run. |
+| [`session.workflows.retry()`](/docs/sdk/igni-client/workflows#session-workflows-retry) | Run an ended workflow run of this session again, from the top. |
 | [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run) | Start a workflow in this session and return its run id at once. |
 | [`session.workflows.runs()`](/docs/sdk/igni-client/workflows#session-workflows-runs) | List this session's workflow runs, newest first. |
 
@@ -224,6 +225,76 @@ for workflow_list_item in await session.workflows.list():
 ```typescript
 for (const workflow_list_item of await session.workflows.list()) {
   console.log(workflow_list_item.name, workflow_list_item.description);
+}
+```
+
+## session.workflows.retry()
+
+Run an ended workflow run of this session again, from the top.
+
+```python
+def retry(
+    self,
+    workflow_run_id: str,
+    *,
+    approvals: ApprovalsMode | None = None,
+) -> Call[WorkflowRunResponse, RetryWorkflowRunEvent]
+```
+
+```typescript
+retry(
+  workflow_run_id: string,
+  approvals?: ApprovalsMode | null,
+): Call<WorkflowRunResponse, RetryWorkflowRunEvent>
+```
+
+`workflow_run_id` is the run; it must have failed, been cancelled
+or been interrupted. The new run starts with the same workflow and
+input, and its record names the old one (`retry_of`). A run keeps
+no checkpoint: nothing the old run did is skipped or undone.
+`approvals` is the new run's policy, as `session.workflows.run()` takes it.
+Returns the new run's `workflow_run_id` and `name`; its events
+follow as `workflow_event` pushes. Fails when the session has no
+run by that id, the run is still going or completed, or the
+workflow no longer exists.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `approvals` | [`ApprovalsMode`](/docs/sdk/igni-client/models-reference#approvalsmode)` \| None` | `None` | The new run's approvals policy, as `session.workflows.run()` takes it; a run does not keep its own, so omit it to run in the session's mode. |
+| `workflow_run_id` | `str` | required | Id of the run to try again. |
+
+**Returns** a [`Call`](/docs/sdk/igni-client/api-reference#call) — await it for the result, [`WorkflowRunResponse`](/docs/sdk/igni-client/models-reference#workflowrunresponse), or `async with` it to follow its events too.
+
+**Events** `RetryWorkflowRunEvent` is any of [`WorkflowEventPush`](/docs/sdk/igni-client/events-reference#workfloweventpush) (igni streams `workflow_event`).
+
+**How they are told apart** `async with` the call to follow it: it yields every `workflow_event` push carrying the new run's `workflow_run_id` and ends with that run's `workflow_completed` or `workflow_failed`.
+
+**Told apart by** the message's `workflow_run_id` is the `workflow_run_id` the call was answered with — igni's contract says so.
+
+**How long** `io` — Reads or writes the project, the session's database or the disk; a few seconds at most.
+The client waits up to 30 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) · [`RunInterrupted`](/docs/sdk/igni-client/errors-reference#runinterrupted) when the connection moves or drops while the call is followed ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `retry_workflow_run`, scope `session`, area `workflows`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+for run in await session.workflows.runs():
+    if run.state == "failed":
+        again = await session.workflows.retry(run.workflow_run_id)
+        print(again.workflow_run_id)
+```
+
+```typescript
+for (const run of await session.workflows.runs()) {
+  if (run.state === "failed") {
+    const again = await session.workflows.retry(run.workflow_run_id).result();
+    console.log(again.workflow_run_id);
+  }
 }
 ```
 

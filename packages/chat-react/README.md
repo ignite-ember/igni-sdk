@@ -107,6 +107,19 @@ import "@ignite-ember/chat-react/chat.css";
 - **On a phone.** Below 480px the panel is a full-screen sheet: the launcher hides under it, the page behind does not scroll, Tab stays inside it, and it respects the screen's safe areas.
 - **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble; `launcherLabel` and `closeLabel` are its accessible names while shut and open ("Open chat", "Hide chat"; an unread reply adds ", new messages"). `avatar` sits before the title, and over the home page's greeting unless `chat.mark` is given (igni's mark by default).
 
+- **More views, from a ⋯ menu.** `tabs` adds the host's own views beside the chat. A ⋯ button in the header, beside minimise and close, opens a small menu of them (the chat first, `chatTabLabel`, "Chat" by default; the current one checked). Picking one swaps the panel: the header then shows the view's name, with the panel's title under it and a chevron back to the chat on the left, and the thread-drawer toggle shows only on the chat. The menu is an ARIA menu of `menuitemradio`s: Enter or Space (or an arrow) opens it, the arrows, Home and End move, Escape closes it alone and gives the focus back to ⋯, and a press outside closes it. Each view mounts on first visit and keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` there is no ⋯ and the panel is the chat alone.
+
+```tsx
+<ChatLauncher
+  chat={{ transport: chat }}
+  tabs={[
+    { id: "workflows", label: "Workflows", content: <Workflows transport={workflows} layout="compact" /> },
+    { id: "schedules", label: "Schedules", content: <Schedules transport={schedules} layout="compact" /> },
+    { id: "files", label: "Files", content: <Files transport={files} layout="compact" /> },
+  ]}
+/>;
+```
+
 **Narrow places.** `<Chat>` takes a compact form below 640px of its own width (`layout="auto"`, the default), or always with `layout="compact"`: the thread list moves into a drawer (it takes the focus, Escape closes it, and what it covers is inert while it is open) opened from a button on a bar above the conversation (in `<ChatLauncher>`, in the panel's header; a host with its own header provides an element of it in `ChatBarContext`), the margins narrow, and wide tables and code scroll inside their own box. `layout="full"` keeps the wide form.
 
 ## Turning parts off
@@ -161,6 +174,32 @@ The composer takes the host's own controls on either side of the text: `composer
 | `--igni-chat-radius` | `radius` | The corners of cards and the composer; smaller corners scale with it. |
 | `--igni-chat-density` | `density` | Spacing, as a multiplier: `1` is igni's. |
 
+## Workflows, schedules and files
+
+Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
+
+```tsx
+import { Workflows } from "@ignite-ember/chat-react/workflows";
+import { Schedules } from "@ignite-ember/chat-react/schedules";
+import { Files } from "@ignite-ember/chat-react/files";
+import "@ignite-ember/chat-react/chat.css";
+import "@ignite-ember/chat-react/screens.css";
+
+<Workflows transport={workflows} tokens={{ accent: "#0a66ff" }} />;
+<Schedules transport={schedules} workflows={["nightly-review"]} />;
+<Files transport={files} readOnly />;
+```
+
+- **`<Workflows>`** lists the workflows a session can run and its runs, starts one with a JSON input, follows a run live (phases, agent calls, log, result) from `get_workflow_run` and the `workflow_event` pushes after its `last_seq`, cancels it, and retries an ended one (`retry_workflow_run`, igni-core 1.0.30 and later). A workflow's approval questions are answered in place with the chat's `ApprovalCard` when the transport has `subscribeApprovals` and `approve`.
+- **`<Schedules>`** lists scheduled tasks under tabs in the header (Active, All, Done, Failed, Cancelled, with counts; `ScreenTabs`, igni's portal tabs, an ARIA tablist) and a search, shows a task's runs, and makes, changes, deletes, runs now and cancels tasks. A task runs a prompt or starts a workflow, on words igni reads (`daily at 9am`) or a cron expression, in a time zone, with retries. The time zone is picked from every IANA zone the browser knows, with its UTC offset, typed to filter (`TimeZonePicker`), starting at the browser's own. The form offers Ask and Strict only: Auto is the person's to set, in igni's own window. Create, update and delete need igni-core 1.0.30 or later.
+- **`<Files>`** browses the session's workspace by folder (from `complete_files`), searches every path, previews text, Markdown and images (`read_file`, `read_file_bytes`), downloads any file, and uploads files for the session (`upload_attachment`) unless `readOnly`.
+
+A screen's actions sit in its header row beside the title (New and Upload as buttons, Refresh as an icon), never on a row of their own; inside `<ChatLauncher tabs>` they move into the panel's header, through `ScreenActionsContext`, which a host with its own header can provide too.
+
+**Motion.** The screens and the widget move as igni's app does: the ⋯ menu pops in, a view slides in (forward into a view, back to the chat) with its title fading anew, the tab fill slides and counts pop, rows rise in, a running status pulses, a run's progress fills, compact detail slides in from the right and the list back from the left, the workflow fields of a task open with their height, lists shimmer while loading, a preview fades in and an upload shows a running bar. Transform and opacity, 120–180ms, approvals arriving docked at the bottom so nothing above them moves; under `prefers-reduced-motion` every animation and transition stops.
+
+Each transport method names the RPC it stands for; a method marked optional can be left out, and the screen then offers nothing for it.
+
 ## Visualize (React 19)
 
 Visualize cards (charts, tables, cards that igni's visualizer draws) are in their own entry. That is because `@json-render/react` needs React 19:
@@ -188,8 +227,8 @@ Parts of igni's app this package leaves out, and why.
 
 - **Edit before approve.** igni's approval wire format carries a decision, not changed arguments, so a call can only be allowed or rejected.
 - **Modal dialogs.** Approvals are an in-stream card here, and none of the app's dialogs are copied.
-- **Report export, and the app's file viewer.** A tool slot is where a host draws its own preview.
-- **The app's shell.** Slash commands, mentions, permission modes, workflow chips, sub-agent activity groups and the window model are not part of this package.
+- **Report export.** A tool slot is where a host draws its own preview.
+- **The app's shell.** Slash commands, mentions, permission modes, workflow chips in the composer, sub-agent activity groups and the window model are not part of this package.
 
 ## License
 

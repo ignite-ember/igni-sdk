@@ -2053,15 +2053,15 @@ by the token it offers:
 | [`session.history`](#sessionhistory) | `get`, `search`, `search_all`, `truncate` |
 | [`session.hooks`](#sessionhooks) | `list`, `reload` |
 | [`session.loop`](#sessionloop) | `cancel`, `next_iteration`, `pause`, `resume`, `status` |
-| [`session.mcp`](#sessionmcp) | `connect`, `disconnect`, `ensure`, `list_approvals`, `server_details`, `servers`, `set_approval`, `set_tool_enabled`, `status` |
+| [`session.mcp`](#sessionmcp) | `connect`, `disconnect`, `ensure`, `list_approvals`, `server_details`, `servers`, `set_approval`, `set_session_headers`, `set_tool_enabled`, `status` |
 | [`session.models`](#sessionmodels) | `list`, `switch` |
 | [`session.permissions`](#sessionpermissions) | `check`, `save_rule` |
 | [`session.plan`](#sessionplan) | `approve`, `dismiss`, `latest` |
 | [`session.plugins`](#sessionplugins) | `contents`, `install`, `list`, `preview`, `remove`, `set_enabled`, `update` |
 | [`session.runs`](#sessionruns) | `discard_interrupted`, `discard_pending`, `interrupted`, `pending_messages` |
-| [`session.scheduler`](#sessionscheduler) | `cancel`, `execute`, `list`, `runs`, `start` |
+| [`session.scheduler`](#sessionscheduler) | `cancel`, `create`, `delete`, `execute`, `list`, `runs`, `start`, `update` |
 | [`session.skills`](#sessionskills) | `definitions`, `list`, `names` |
-| [`session.workflows`](#sessionworkflows) | `cancel`, `events`, `get`, `list`, `run`, `runs` |
+| [`session.workflows`](#sessionworkflows) | `cancel`, `events`, `get`, `list`, `retry`, `run`, `runs` |
 | [`session.workspace`](#sessionworkspace) | `set_trust`, `trust` |
 
 #### igni
@@ -3397,6 +3397,25 @@ Access: `window`. Through Fleet's gateway every connection stands as igni's wind
 </details>
 
 <details>
+<summary><code>await session.mcp.set_session_headers(*, headers: dict[str, str], server_name: str)</code> → <code>McpSessionHeaders</code></summary>
+
+Wire method `set_mcp_session_headers` · access `client`
+
+Set the headers this session sends an `sse` or `http` MCP server.
+
+`server_name` names the server; `headers` are sent on top of the
+ones its configuration gives, and win over them — the person's own
+token, say. They are held in this session's memory only: never
+written, never logged, and masked wherever a tool's output would
+show them. A connected server is reconnected with them at once;
+another takes them on its next connect. `{}` drops them. Returns
+the header names (never their values), whether the server is
+connected, and why a reconnect failed. Fails for a server not
+configured, and for a stdio server, which carries no headers.
+
+</details>
+
+<details>
 <summary><code>await session.mcp.set_tool_enabled(*, enabled: bool, server: str, tool: str)</code> → <code>McpToolToggleResult</code></summary>
 
 Wire method `set_mcp_tool_enabled` · access `client`
@@ -3755,6 +3774,41 @@ completed, failed or was cancelled, whose record is left as it is.
 </details>
 
 <details>
+<summary><code>await session.scheduler.create(description: str, *, cron: str = '', permission_mode: TaskRunMode = 'default', retries: int = 0, time_zone: str = '', when: str = '', workflow: str = '', workflow_args: dict[str, JsonValue] | None = None)</code> → <code>ScheduledTask</code></summary>
+
+Wire method `create_scheduled_task` · access `client`
+
+Schedule a task in this session's project: a prompt or a workflow, once or repeatedly.
+
+`description` is the prompt the agent runs; with `workflow` set,
+the task starts that workflow (with `workflow_args` as its input)
+instead, and `description` is the name it is listed under. When it
+runs: `when` as `/schedule` reads it (`in 30 minutes`,
+`daily at 9am`, `every 2 hours`…), or `cron` as a five-field
+expression; either is read in `time_zone`, the person's when
+empty. `retries` (0–5) tries a failed run again a minute later,
+as a new occurrence of the same series. `permission_mode` is Ask
+or Strict: Auto is the person's to set, in igni's window. Returns
+the task. Fails when the time cannot be read or Auto is asked for.
+
+</details>
+
+<details>
+<summary><code>await session.scheduler.delete(task_id: str)</code> → <code>DeletedScheduledTask</code></summary>
+
+Wire method `delete_scheduled_task` · access `client`
+
+Delete a scheduled task and every occurrence of its series.
+
+`task_id` is any occurrence's `id`. A run going now is not
+stopped but its occurrence is cancelled, so nothing is scheduled
+after it. The runs' records stay (`get_scheduled_task_runs`).
+Returns how many occurrences were deleted. Fails for an id the
+project has no task for.
+
+</details>
+
+<details>
 <summary><code>session.scheduler.execute(description: str, *, run_id: str = '')</code> → <code>Call[ScheduledTaskRunResult, ExecuteScheduledTaskEvent]</code></summary>
 
 Wire method `execute_scheduled_task` · access `client`
@@ -3823,6 +3877,22 @@ agent: `scheduler_started` when it starts, `scheduler_completed`
 with its result when it ends, and whatever its tools push between.
 
 Followed: `async with` the call to follow it: it yields this session's `scheduler_started` and `scheduler_completed` pushes for as long as the block runs. What a task's tools push meanwhile carries nothing that says which run it came from, so it is not yielded; read it from `igni.events()`.
+
+</details>
+
+<details>
+<summary><code>await session.scheduler.update(*, description: str, task_id: str, cron: str = '', permission_mode: TaskRunMode | None = None, retries: int = 0, time_zone: str = '', when: str = '', workflow: str = '', workflow_args: dict[str, JsonValue] | None = None)</code> → <code>ScheduledTask</code></summary>
+
+Wire method `update_scheduled_task` · access `client`
+
+Change a pending scheduled task: what it runs and when, given in full.
+
+`task_id` is the task; the other arguments are as for
+`create_scheduled_task` and replace what the task had. Its id and
+series stay, and its mode unless `permission_mode` is given (Auto
+cannot be). Returns the task as it now is. Fails for an id the
+project has no task for, and for a task already running, finished
+or cancelled.
 
 </details>
 
@@ -3940,6 +4010,27 @@ Takes no arguments (any it is sent are ignored). Returns each workflow in
 of the same name), sorted by name: its `name`, `description`,
 `whenToUse`, `phases` and `path`. A file whose metadata cannot
 be read is left out.
+
+</details>
+
+<details>
+<summary><code>session.workflows.retry(workflow_run_id: str, *, approvals: ApprovalsMode | None = None)</code> → <code>Call[WorkflowRunResponse, RetryWorkflowRunEvent]</code></summary>
+
+Wire method `retry_workflow_run` · access `client` · streams `workflow_event`
+
+Run an ended workflow run of this session again, from the top.
+
+`workflow_run_id` is the run; it must have failed, been cancelled
+or been interrupted. The new run starts with the same workflow and
+input, and its record names the old one (`retry_of`). A run keeps
+no checkpoint: nothing the old run did is skipped or undone.
+`approvals` is the new run's policy, as `run_workflow` takes it.
+Returns the new run's `workflow_run_id` and `name`; its events
+follow as `workflow_event` pushes. Fails when the session has no
+run by that id, the run is still going or completed, or the
+workflow no longer exists.
+
+Followed: `async with` the call to follow it: it yields every `workflow_event` push carrying the new run's `workflow_run_id` and ends with that run's `workflow_completed` or `workflow_failed`.
 
 </details>
 

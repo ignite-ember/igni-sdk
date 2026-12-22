@@ -495,6 +495,34 @@ export interface ContextBreakdown {
   total: number;
 }
 
+/** Arguments making a scheduled task. */
+export interface CreateScheduledTaskArgs {
+  /** A five-field cron expression (`minute hour day month weekday`, e.g. `0 9 * * 1-5`), read in `time_zone`. Takes the place of `when`. */
+  cron?: string;
+  /** The prompt the agent runs; for a workflow task, the name it is listed under. */
+  description: string;
+  /** `default` (Ask: pause and ask) or `dontAsk` (Strict: refuse what is not allowed). Auto is the person's to set, in igni's window. */
+  permission_mode?: TaskRunMode;
+  /** How many times a failed run is tried again, a minute apart; at most 5. */
+  retries?: number;
+  /** The IANA zone the times are read in; empty for the person's (`set_time_zone`). */
+  time_zone?: string;
+  /** When it runs, as the `/schedule` command reads it: `in 30 minutes`, `at 5pm`, `2026-03-20 14:00`, or a repeat such as `every 2 hours`, `daily at 9am`, `weekly`. Leave empty when `cron` is given. */
+  when?: string;
+  /** A workflow to start instead of a prompt, by name; empty for none. */
+  workflow?: string;
+  /** The input the workflow is started with. */
+  workflow_args?: Record<string, JsonValue>;
+}
+
+/** What deleting a scheduled task removed. */
+export interface DeletedScheduledTask {
+  /** How many of its occurrences were deleted. */
+  removed: number;
+  /** The task asked about. */
+  task_id: string;
+}
+
 /** A dialog on screen: igni's own or an extension's. One at a time. */
 export interface Dialog {
   /** The dialog's own id: two writers cannot collide. */
@@ -1444,6 +1472,26 @@ export interface McpServerStatus {
   connected: boolean;
   /** Name of the MCP server as configured. */
   name: string;
+}
+
+/** The headers this session sends an MCP server on top of its own: their names only. */
+export interface McpSessionHeaders {
+  /** `true` when the server is connected now. */
+  connected: boolean;
+  /** Why the server did not reconnect with them; empty when it did. */
+  error?: string;
+  /** The headers this session adds, by name; their values are never sent back. */
+  header_names: string[];
+  /** The server's name, as configured. */
+  name: string;
+}
+
+/** Arguments setting the headers this session sends an MCP server. */
+export interface McpSessionHeadersArgs {
+  /** Header names and values, sent on top of the server's own and winning over them; `{}` drops what this session added. */
+  headers: Record<string, string>;
+  /** The server's name in the MCP configuration. */
+  server_name: string;
 }
 
 /** Arguments for switching one MCP server tool on or off. */
@@ -2434,6 +2482,8 @@ export interface SavePermissionRuleArgs {
 
 /** One firing of a scheduled task, its session, and how it ended. */
 export interface ScheduledRun {
+  /** 0 for a task's own run; 1 and on for a retry. */
+  attempt?: number;
   /** True when the organisation's policy made the run stricter than its task asked. */
   clamped?: boolean;
   /** Why it failed or gave up, or its answer's opening; for the person. */
@@ -2458,6 +2508,8 @@ export interface ScheduledRun {
   outcome?: RunOutcome;
   /** Tokens the model produced over the run. */
   output_tokens?: number;
+  /** The `run_id` of the failed run this one tried again; empty if none. */
+  retry_of?: string;
   /** The run's id. */
   run_id: string;
   /** True once the run's session was deleted to keep the task's last runs only. */
@@ -2470,18 +2522,23 @@ export interface ScheduledRun {
   title?: string;
   /** Every token the run spent: `input_tokens` plus `output_tokens`. */
   tokens: number;
+  /** For a task that starts a workflow: the run's `workflow_run_id` in its session. */
+  workflow_run_id?: string;
 }
 
 /**
- * A prompt scheduled to run at a later time, once or repeatedly.
+ * A prompt or a workflow scheduled to run at a later time, once or repeatedly.
  *
  * When a recurring task completes, igni schedules its next occurrence
- * as a new task.
+ * as a new task; a failed run is tried again as one more, while it has
+ * retries left.
  */
 export interface ScheduledTask {
+  /** 0 for the task's own run; 1 and on for its retries. */
+  attempt?: number;
   /** When the task was scheduled, in the machine's local time. */
   created_at?: string;
-  /** What the task does: the prompt igni runs when it is due. */
+  /** What the task does: the prompt igni runs when it is due, or the name a workflow task is listed under. */
   description: string;
   /** When the task is due, as a UTC instant: `scheduled_at` read in `time_zone`. */
   due_at?: string | null;
@@ -2491,10 +2548,14 @@ export interface ScheduledTask {
   id: string;
   /** How the task's runs treat approvals: `default` (Ask: pause and ask), `bypassPermissions` (Auto: run without asking), `dontAsk` (Strict: refuse what is not allowed). */
   permission_mode?: TaskRunMode;
-  /** Repeat pattern in the form `every N <minutes|hours|days|weeks>` (e.g. `every 1 days`, `every 7 days`). Empty for a one-time task. */
+  /** Repeat pattern: `every N <minutes|hours|days|weeks>` (e.g. `every 1 days`), or `cron <minute> <hour> <day> <month> <weekday>` read in `time_zone` (e.g. `cron 0 9 * * 1-5`). Empty for a one-time task. */
   recurrence?: string;
   /** Output of the run once it completed. Empty until then. */
   result?: string;
+  /** How many times a failed run is tried again, a minute apart; at most 5. */
+  retries?: number;
+  /** The `run_id` of the failed run this occurrence tries again. */
+  retry_of?: string;
   /** When the task is due to run, as a wall-clock time in its `time_zone`. */
   scheduled_at: string;
   /** The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`. */
@@ -2503,6 +2564,10 @@ export interface ScheduledTask {
   status?: TaskStatus;
   /** The IANA time zone `scheduled_at` is read in, e.g. `Europe/Amsterdam`; empty means the machine's own zone. */
   time_zone?: string;
+  /** The workflow the task starts instead of a prompt, by name; empty for a prompt. */
+  workflow?: string;
+  /** The input the workflow is started with. */
+  workflow_args?: Record<string, JsonValue>;
 }
 
 /** Arguments naming a scheduled task. */
@@ -3535,6 +3600,28 @@ export interface UpdatePluginArgs {
   name: string;
 }
 
+/** Arguments changing a pending scheduled task: what it runs and when, in full. */
+export interface UpdateScheduledTaskArgs {
+  /** A five-field cron expression (`minute hour day month weekday`, e.g. `0 9 * * 1-5`), read in `time_zone`. Takes the place of `when`. */
+  cron?: string;
+  /** The prompt the agent runs; for a workflow task, the name it is listed under. */
+  description: string;
+  /** `default` (Ask) or `dontAsk` (Strict); omit to keep the task's mode. */
+  permission_mode?: TaskRunMode | null;
+  /** How many times a failed run is tried again, a minute apart; at most 5. */
+  retries?: number;
+  /** The task's `id`, as `get_scheduled_tasks` lists it. */
+  task_id: string;
+  /** The IANA zone the times are read in; empty for the person's (`set_time_zone`). */
+  time_zone?: string;
+  /** When it runs, as the `/schedule` command reads it: `in 30 minutes`, `at 5pm`, `2026-03-20 14:00`, or a repeat such as `every 2 hours`, `daily at 9am`, `weekly`. Leave empty when `cron` is given. */
+  when?: string;
+  /** A workflow to start instead of a prompt, by name; empty for none. */
+  workflow?: string;
+  /** The input the workflow is started with. */
+  workflow_args?: Record<string, JsonValue>;
+}
+
 /** Arguments for uploading a file to attach to a message. */
 export interface UploadAttachmentArgs {
   /** The file's bytes, base64-encoded. */
@@ -4011,6 +4098,14 @@ export interface WorkflowPhaseProgress {
   title: string;
 }
 
+/** Arguments for running an ended workflow run again from the top. */
+export interface WorkflowRetryRequest {
+  /** The new run's approvals policy, as `run_workflow` takes it; a run does not keep its own, so omit it to run in the session's mode. */
+  approvals?: ApprovalsMode | null;
+  /** Id of the run to try again. */
+  workflow_run_id: string;
+}
+
 /** One workflow run of the session, as far as it has gone. */
 export interface WorkflowRunDetail {
   /** Its `agent()` calls, in the order they started. */
@@ -4035,6 +4130,8 @@ export interface WorkflowRunDetail {
   phases: WorkflowPhaseProgress[];
   /** What a completed run returned; null otherwise. */
   result?: JsonValue;
+  /** The `workflow_run_id` of the run this one tries again (`retry_workflow_run`); empty for a first run. */
+  retry_of?: string;
   /** When it started, in Unix epoch milliseconds. */
   started_at: number;
   /** Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. */
@@ -4086,6 +4183,8 @@ export interface WorkflowRunSummary {
   last_seq: number;
   /** Name of the workflow. */
   name: string;
+  /** The `workflow_run_id` of the run this one tries again (`retry_workflow_run`); empty for a first run. */
+  retry_of?: string;
   /** When it started, in Unix epoch milliseconds. */
   started_at: number;
   /** Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. */

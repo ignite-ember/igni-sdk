@@ -7,12 +7,25 @@ run summary. Releases before 0.2.2 predate this file.
 
 ## Unreleased
 
+### `igni-client` (Python and TypeScript)
+
+Needs igni-core with these RPCs (host schema 1.16.0).
+
+- **Scheduled tasks made by a program:** `session.scheduler.create/update/delete`. A task takes `when` or a five-field `cron`, may start a `workflow` (with `workflow_args`) instead of a prompt, and `retries` (0–5) a failed run a minute later. Ask or Strict only; Auto stays the person's.
+- **A workflow run tried again:** `session.workflows.retry(workflow_run_id)` runs a failed, cancelled or interrupted run from the top; the new run's `retry_of` names the old.
+- **An MCP server's headers for one session:** `session.mcp.set_session_headers(server_name=, headers=)`, for the person's own token on an HTTP or SSE server.
+
 ### `@ignite-ember/chat-react`
 
 - **A home page of the host's:** `home` is shown while the conversation is empty (a function gets `send` to start it), with `suggestions` a click sends.
 - **Parts a host turns off:** `features={{ attachments: false, thinking: false, … }}` hides threads, attachments, thinking, tool cards (a `renderTool` drawing still shows), copy, retry, stop, plans or highlighting. `composerStart` / `composerEnd` put the host's own controls in the composer.
 - **Theme tokens:** every colour, font, corner and space reads the documented `--igni-chat-*` tokens (accent, bg, surface, raised, text, muted, faint, border, success, danger, warning, font, font-mono, radius, density), set in the host's CSS or with `<Chat tokens>`. The other variables in `chat.css` are internal.
 - **On the site:** chat-react's pages and its full reference are published with the other SDKs.
+- **Workflows, schedules and files screens:** `@ignite-ember/chat-react/workflows`, `/schedules` and `/files` (with `screens.css`) are igni's app screens for a host's own app, each over a transport its backend implements: start, follow, cancel and retry workflow runs and answer their approvals; list, make, change, delete, run now and cancel scheduled tasks (prompt or workflow, words or cron, retries, Ask or Strict — never Auto); browse, search, preview, download and upload workspace files, with a read-only switch. Retry and the schedule create/update/delete RPCs need igni-core 1.0.30 or later.
+- **One corner widget for all four:** `<ChatLauncher tabs>` puts the host's views beside the chat, picked from a ⋯ menu in the panel's header (an ARIA menu; arrows, Home, End, Escape); the header shows the open view's name with a chevron back to the chat. Optional: without `tabs` the panel is unchanged. The screens are drawn first for that panel and phones: one column, list then detail with Back, tap targets of 36px.
+- **Tabs and actions where igni puts them:** the schedules filters are tabs in the header, in igni's portal style (`ScreenTabs`: a raised fill that slides, count pills, an ARIA tablist with the arrow keys; they wrap on a narrow screen). New and Upload sit in the header row and Refresh is an icon; in `<ChatLauncher>` a view's actions move into the panel header (`ScreenActionsContext`).
+- **Motion:** igni's app's timings (120–180ms, transform and opacity) across the widget and the screens — menu, view switches, tabs, rows, status, progress, list-to-detail, collapsing fields, skeletons, previews, uploads — with no layout shift (pending approvals dock at the bottom), and all of it off under reduced motion. The chat rows' `item-in` entrance, named but never defined, now plays.
+- **Time zones from a list:** a scheduled task's zone is picked from every IANA zone, with its UTC offset, typed to filter (`TimeZonePicker`).
 
 ## 0.10.0 — 2026-12-22
 

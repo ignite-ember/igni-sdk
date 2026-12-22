@@ -120,6 +120,7 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`McpPrompt`](#mcpprompt) | interface | `hostModel.generated.ts` | One prompt an MCP server offers. |
 | [`McpInit`](#mcpinit) | interface | `hostModel.generated.ts` | What starting the MCP servers did. |
 | [`McpToolToggle`](#mcptooltoggle) | interface | `hostModel.generated.ts` | One tool of one server, offered or withheld. |
+| [`McpSessionHeaders`](#mcpsessionheaders) | interface | `hostModel.generated.ts` | The headers one session adds to a server's own: their names, never their values. |
 | [`PluginInfo`](#plugininfo) | interface | `hostModel.generated.ts` | One installed plugin. |
 | [`Marketplace`](#marketplace) | interface | `hostModel.generated.ts` | One marketplace of plugins. |
 | [`MarketplacePlugin`](#marketplaceplugin) | interface | `hostModel.generated.ts` | One plugin a marketplace offers. |
@@ -303,7 +304,7 @@ the model their topic strings (`session.switched`, …).
 ## SCHEMA_VERSION
 
 ```typescript
-const SCHEMA_VERSION = "1.15.0"
+const SCHEMA_VERSION = "1.16.0"
 ```
 
 The version of igni's host schema this file was generated from.
@@ -1838,6 +1839,21 @@ One tool of one server, offered or withheld.
 | `tool` | field | `string` | The tool's name. |
 | `enabled` | field | `boolean` | Whether it is offered to the agent. |
 
+## McpSessionHeaders
+
+```typescript
+interface McpSessionHeaders
+```
+
+The headers one session adds to a server's own: their names, never their values.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `name` | field | `string` | The server's name. |
+| `header_names` | field | `string[]` | The headers this session adds, by name. |
+| `connected` | field | `boolean` | Whether the server is connected now. |
+| `error` | field | `string` | Why it did not reconnect with them; empty when it did. |
+
 ## PluginInfo
 
 ```typescript
@@ -2234,6 +2250,11 @@ One scheduled task.
 | `permission_mode` | field | `string` | How its runs treat approvals: `default` (Ask), `bypassPermissions` (Auto), `dontAsk` (Strict). |
 | `time_zone` | field | `string` | The IANA zone `scheduled_at` is read in. |
 | `due_at` | field | `string` | ISO 8601 in UTC, when it is next due. |
+| `workflow` | field | `string` | The workflow it starts instead of a prompt; empty for a prompt. |
+| `workflow_args` | field | `Record<string, JsonValue>` | The input the workflow is started with. |
+| `retries` | field | `number` | How many times a failed run is tried again; at most 5. |
+| `attempt` | field | `number` | 0 for the task's own run; 1 and on for its retries. |
+| `retry_of` | field | `string` | The run this occurrence tries again; empty if none. |
 
 ## ProcessRow
 
@@ -3030,6 +3051,7 @@ Workflows: scripted runs.
 | `constructor` | method | `(link: HostLink, window: string \| null = null, session: string \| null = null)` | The object igni hands a page, bound to a host and to the window or session it was reached through. |
 | `run` | method | `(name: string, input?: Record<string, JsonValue>) => Promise<WorkflowRun>` | Start a workflow. |
 | `cancel` | method | `(workflow_run_id: string) => Promise<boolean>` | Stop a workflow run. |
+| `retry` | method | `(workflow_run_id: string) => Promise<WorkflowRun>` | Run a failed, cancelled or interrupted run again, from the top. |
 
 ### HostWorkflows.constructor()
 
@@ -3052,6 +3074,12 @@ Workflows: scripted runs.
 |---|---|---|---|
 | `workflow_run_id` | `string` | required | The run to stop. |
 
+### HostWorkflows.retry()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `workflow_run_id` | `string` | required | The run to try again. |
+
 ## HostScheduler
 
 ```typescript
@@ -3070,6 +3098,9 @@ Scheduled tasks.
 | `start` | method | `() => Promise<void>` | Start the scheduler. |
 | `run_now` | method | `(task_id: string) => Promise<string>` | Run a scheduled task now. |
 | `cancel` | method | `(task_id: string) => Promise<void>` | Cancel a scheduled task. |
+| `create` | method | `(description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, permission_mode?: string) => Promise<ScheduledTask>` | Schedule a prompt or a workflow, once or repeatedly. |
+| `update` | method | `(task_id: string, description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, permission_mode?: string) => Promise<ScheduledTask>` | Change a pending scheduled task, given in full. |
+| `delete` | method | `(task_id: string) => Promise<number>` | Delete a scheduled task and every occurrence of it. |
 
 ### HostScheduler.constructor()
 
@@ -3090,6 +3121,39 @@ Scheduled tasks.
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `task_id` | `string` | required | The scheduled task to cancel. |
+
+### HostScheduler.create()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `description` | `string` | required | The prompt it runs; for a workflow, its listed name. |
+| `when` | `string` | optional | When it runs, as `/schedule` reads it: `in 30 minutes`, `daily at 9am`, `every 2 hours`. |
+| `cron` | `string` | optional | A five-field cron expression, in place of `when`. |
+| `time_zone` | `string` | optional | The IANA zone; the person's when left out. |
+| `workflow` | `string` | optional | A workflow to start instead of a prompt. |
+| `input` | `Record<string, JsonValue>` | optional | The workflow's input. |
+| `retries` | `number` | optional | Tries again a failed run, up to 5 times. |
+| `permission_mode` | `string` | optional | `default` (Ask) or `dontAsk` (Strict); Auto is the person's. |
+
+### HostScheduler.update()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `task_id` | `string` | required | The scheduled task to change. |
+| `description` | `string` | required | The prompt it runs; for a workflow, its listed name. |
+| `when` | `string` | optional | When it runs, as `/schedule` reads it: `in 30 minutes`, `daily at 9am`, `every 2 hours`. |
+| `cron` | `string` | optional | A five-field cron expression, in place of `when`. |
+| `time_zone` | `string` | optional | The IANA zone; the person's when left out. |
+| `workflow` | `string` | optional | A workflow to start instead of a prompt. |
+| `input` | `Record<string, JsonValue>` | optional | The workflow's input. |
+| `retries` | `number` | optional | Tries again a failed run, up to 5 times. |
+| `permission_mode` | `string` | optional | `default` or `dontAsk`; left out, the task keeps its mode. |
+
+### HostScheduler.delete()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `task_id` | `string` | required | The scheduled task to delete. |
 
 ## HostProcesses
 
@@ -3261,6 +3325,7 @@ MCP servers.
 | `disconnect` | method | `(name: string) => Promise<void>` | Disconnect a server. |
 | `ensure` | method | `() => Promise<McpInit>` | Start the servers that should be running. |
 | `set_tool_enabled` | method | `(server: string, tool: string, on: boolean) => Promise<McpToolToggle>` | Offer or withhold one tool. |
+| `set_session_headers` | method | `(name: string, headers: Record<string, string>) => Promise<McpSessionHeaders>` | Send headers to an HTTP or SSE server in this session only: the person's token. |
 
 ### HostMcp.constructor()
 
@@ -3289,6 +3354,13 @@ MCP servers.
 | `server` | `string` | required | The server the tool belongs to. |
 | `tool` | `string` | required | The tool's name. |
 | `on` | `boolean` | required | True to offer the tool, false to withhold it. |
+
+### HostMcp.set_session_headers()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `name` | `string` | required | The server to send them to. |
+| `headers` | `Record<string, string>` | required | Header names and values, over the server's own; `{}` drops them. |
 
 ## HostPlugins
 
