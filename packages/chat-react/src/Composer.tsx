@@ -1,27 +1,41 @@
 /**
  * Where the person writes: the text, the files attached to it, and Send — or
  * Stop while a run is going. Enter sends, Shift+Enter starts a new line, Esc
- * stops. The minimal part of igni-app's composer (`composer/ComposerBar.tsx`,
+ * stops (unless the host turned Stop off). The host's own controls go
+ * before and after the text (`start`, `end`). The minimal part of igni-app's composer (`composer/ComposerBar.tsx`,
  * `useAttachments.ts`), less slash commands, mentions and permission modes.
  */
 
-import { useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
 
+import { useChatFeatures } from "./features.js";
 import { FileTypeIcon } from "./FileTypeIcon.js";
 import { ArrowUpIcon, CloseIcon, StopIcon } from "./Icons.js";
 import type { Attachment } from "./model.js";
 import { Button } from "./page/Button.js";
 
+/** What the composer sends, stops and attaches with, and the host's own controls in it. */
 export interface ComposerProps {
+  /** A run is going: Stop shows in place of Send. */
   running: boolean;
+  /** Sends the text and the files attached to it. */
   onSend: (text: string, attachments: Attachment[]) => void;
+  /** Stops the run going. */
   onStop: () => void;
   /** Stores a file in the thread; leave it out for a composer without attachments. */
   onUpload?: (file: File) => Promise<Attachment>;
+  /** The text shown while the composer is empty; "Ask anything" by default. */
   placeholder?: string;
+  /** The host's own controls left of the text, after the attach button. */
+  start?: ReactNode;
+  /** The host's own controls right of the text, before Send. */
+  end?: ReactNode;
 }
 
-export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask anything" }: ComposerProps) {
+/** Where the person writes: the text, attached files, and Send or Stop. */
+export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask anything", start, end }: ComposerProps) {
+  const features = useChatFeatures();
+  const upload = features.attachments ? onUpload : undefined;
   const [text, setText] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [uploading, setUploading] = useState(0);
@@ -41,7 +55,7 @@ export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       send();
-    } else if (e.key === "Escape" && running) {
+    } else if (e.key === "Escape" && running && features.stop) {
       e.preventDefault();
       onStop();
     }
@@ -50,12 +64,12 @@ export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask
   const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
     e.target.value = "";
-    if (!onUpload) return;
+    if (!upload) return;
     setFailed("");
     for (const file of files) {
       setUploading((n) => n + 1);
       try {
-        const stored = await onUpload(file);
+        const stored = await upload(file);
         setAttachments((list) => [...list, stored]);
       } catch (error) {
         setFailed(`${file.name} could not be attached: ${error instanceof Error ? error.message : String(error)}`);
@@ -91,7 +105,7 @@ export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask
         </div>
       )}
       <div className="composer-bar">
-        {onUpload && (
+        {upload && (
           <>
             <input ref={fileInput} type="file" multiple hidden onChange={onFiles} data-testid="composer-file" />
             <Button variant="icon" label="Attach files" busy={uploading > 0} onClick={() => fileInput.current?.click()}>
@@ -99,6 +113,7 @@ export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask
             </Button>
           </>
         )}
+        {start}
         <textarea
           className="composer-input"
           rows={1}
@@ -108,7 +123,8 @@ export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
         />
-        {running ? (
+        {end}
+        {running && features.stop ? (
           <Button variant="primary" label="Stop" onClick={onStop}>
             <StopIcon />
           </Button>

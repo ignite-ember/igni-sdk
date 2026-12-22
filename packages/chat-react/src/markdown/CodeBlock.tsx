@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { CopyButton } from "../CopyButton.js";
+import { useChatFeatures } from "../features.js";
 import { ChevronIcon } from "../Icons.js";
 import { Button } from "../page/Button.js";
 import type { FencedBlock } from "./fencedBlock.js";
@@ -21,6 +22,7 @@ const OVERFLOW_TOLERANCE_PX = 4;
  *  over the block or when the keyboard is inside it. The copy reads the
  *  rendered text, highlighting whitespace included. */
 export function CodeBlock({ children }: { children?: ReactNode }) {
+  const { copy } = useChatFeatures();
   const preRef = useRef<HTMLPreElement>(null);
   const [collapsed, setCollapsed] = useState(true);
   const [overflowing, setOverflowing] = useState(false);
@@ -41,11 +43,13 @@ export function CodeBlock({ children }: { children?: ReactNode }) {
           ``CopyButton``, so it keeps the tick it shows for a moment after
           the copy lands. */}
       <div className="code-block-tools">
-        <CopyButton
-          className="code-block-copy"
-          idleLabel="Copy code"
-          text={() => preRef.current?.textContent ?? ""}
-        />
+        {copy && (
+          <CopyButton
+            className="code-block-copy"
+            idleLabel="Copy code"
+            text={() => preRef.current?.textContent ?? ""}
+          />
+        )}
         {overflowing ? (
           <Button
             variant="icon"

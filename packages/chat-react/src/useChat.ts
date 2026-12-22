@@ -66,11 +66,13 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** How `useChat` folds events. */
 export interface UseChatOptions {
   /** Folds events the package does not draw itself into the chat. */
   fold?: Fold;
 }
 
+/** The conversation over one transport: its state and every action on it. */
 export function useChat(transport: ChatTransport, options: UseChatOptions = {}): ChatController {
   const { fold } = options;
   const reducer = useCallback((state: ChatState, action: Action) => chatReducer(state, action, fold), [fold]);

@@ -1,5 +1,7 @@
 # `@ignite-ember/chat-react`
 
+**Full documentation:** [igni.sh/docs/sdk/chat-react](https://igni.sh/docs/sdk/chat-react) — guides and the complete API reference, a page per topic.
+
 This package is igni's chat window as React components, for a host's own app. It draws the conversation from igni's run events, which the host's backend relays. The page never connects to igni, and there is no igni shell or iframe.
 
 It is a copy of the chat part of igni's desktop app: the same messages, tool cards, approval card, plan card, markdown and code blocks. App-only parts are left out (the window model, slash commands, dialogs). In their place are props and slots.
@@ -45,11 +47,14 @@ interface ChatTransport {
 
 `<Chat>` puts together parts that are also exported on their own:
 
+- `useChatFeatures()`. The parts the nearest `<Chat features>` turned on, for a host's own rows.
 - `useChat(transport, { fold? })`. Returns the `state` (`items`, `running`), `threads`, `threadId`, and `send`, `stop`, `retry`, `approve`, `upload`, `openThread`, `refreshThreads`, `decidePlan`.
 - `reduce(state, event)`, `fromHistory(turns)`, `sent`, `answered`, `interrupted`. These are the pure reducer, adapted from the app's message reducer.
 - `ConversationList`, `Composer`, `ThreadList`, `ChatItemView`, and each row (`AssistantMessage`, `ToolCard`, `ApprovalCard`, `PlanCard`, …).
 
 ## Slots
+
+A host draws parts of the conversation its own way: a tool's result by the tool's name, and the approval card.
 
 ```tsx
 <Chat
@@ -64,13 +69,71 @@ interface ChatTransport {
 - `renderTool` draws a tool call your own way. It gets the call: `name`, `args`, `status`, `result`, `isError`, `diffRows`. If it returns `null`, the default card is drawn.
 - `renderApproval` replaces the approval card. The default steps through each waiting call, offering Allow once, Always allow, Allow similar, or Reject. It then sends every answer at once. `onDecide(decisions)` answers through the transport and marks the card answered.
 
+## The home page
+
+While the conversation is empty, `<Chat>` shows the host's own page. `home` is any React node, or a function handed `send` to start the conversation from it. `suggestions` are prompts offered under it; a click sends one.
+
+```tsx
+<Chat
+  transport={t}
+  home={({ send }) => (
+    <div>
+      <h2>Ask about your assessments</h2>
+      <button onClick={() => send("What is overdue this week?")}>What is overdue?</button>
+    </div>
+  )}
+  suggestions={["Summarise the open findings", "Which vendors are high risk?"]}
+/>
+```
+
+## Turning parts off
+
+Every part is on by default. `features` turns parts off:
+
+```tsx
+<Chat transport={t} features={{ attachments: false, thinking: false, retry: false }} />
+```
+
+| Switch | What it hides |
+|---|---|
+| `threads` | The thread list (shown only when the transport lists threads). |
+| `attachments` | The composer's attach button. |
+| `thinking` | The model's thinking blocks. |
+| `toolCards` | The default card of each tool call. A `renderTool` drawing still shows. |
+| `copy` | The copy button on code blocks. |
+| `retry` | Retry on a reply whose run was cut off. |
+| `stop` | Stop while a run is going, the button and Esc. |
+| `plans` | Submitted plans, with their approve and dismiss. |
+| `highlight` | Syntax highlighting in code blocks. |
+
+The composer takes the host's own controls on either side of the text: `composerStart` (after the attach button) and `composerEnd` (before Send). A host laying out the parts itself wraps them in `<ChatFeaturesContext.Provider value={chatFeatures({...})}>`.
+
 ## Theming
 
 `chat.css` is the app's chat styles, scoped under `.igni-chat`. It resets nothing outside it.
 
-- **Tokens.** Colours, fonts and radii are CSS variables set on `.igni-chat` (`--bg`, `--fg`, `--accent`, `--bg-raised`, …). Override any of them there.
-- **Light and dark.** Dark by default. For light, set `data-theme="light"` on `.igni-chat` or any ancestor, or pass `<Chat theme="light">`.
+- **Tokens.** The theme is the `--igni-chat-*` custom properties below. Set them in the host's CSS, on `.igni-chat` or any ancestor, or pass `<Chat tokens={{ accent: "#0a66ff", font: "Inter, sans-serif" }}>`. A token left out keeps igni's value for the theme in use, light or dark. Other variables in `chat.css` are internal and may change.
+- **Light and dark.** Dark by default. For light, set `data-theme="light"` on `.igni-chat` or any ancestor, or pass `<Chat theme="light">`. Tokens set by the host win in both.
 - **Code highlighting.** This takes a highlight.js theme, which the host imports.
+
+| Token | `tokens` key | What it colours or sets |
+|---|---|---|
+| `--igni-chat-accent` | `accent` | Buttons, links, the focus ring and the accents. |
+| `--igni-chat-accent-hover` | `accentHover` | The accent under the pointer. |
+| `--igni-chat-bg` | `bg` | The page behind the conversation. |
+| `--igni-chat-surface` | `surface` | Cards, the composer, the person's own messages. |
+| `--igni-chat-raised` | `raised` | Hovers, menus, code. |
+| `--igni-chat-text` | `text` | Body text. |
+| `--igni-chat-muted` | `muted` | Labels, timestamps, placeholders. |
+| `--igni-chat-faint` | `faint` | Hints and disabled states. |
+| `--igni-chat-border` | `border` | Lines and outlines. |
+| `--igni-chat-success` | `success` | Done and allowed. |
+| `--igni-chat-danger` | `danger` | Errors and refusals. |
+| `--igni-chat-warning` | `warning` | Warnings, and waiting on someone. |
+| `--igni-chat-font` | `font` | The interface font. |
+| `--igni-chat-font-mono` | `fontMono` | Code and tool arguments. |
+| `--igni-chat-radius` | `radius` | The corners of cards and the composer; smaller corners scale with it. |
+| `--igni-chat-density` | `density` | Spacing, as a multiplier: `1` is igni's. |
 
 ## Visualize (React 19)
 
@@ -94,6 +157,8 @@ import "@ignite-ember/chat-react/visualize.css";
 Its component catalog is the app's, byte for byte, because the catalog is what igni's visualizer agent is told it may draw. A test pins the copy to the app's file.
 
 ## Not included
+
+Parts of igni's app this package leaves out, and why.
 
 - **Edit before approve.** igni's approval wire format carries a decision, not changed arguments, so a call can only be allowed or rejected.
 - **Modal dialogs.** Approvals are an in-stream card here, and none of the app's dialogs are copied.

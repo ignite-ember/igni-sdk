@@ -1,4 +1,4 @@
-"""The six published packages the site documents, and what each says of itself."""
+"""The seven published packages the site documents, and what each says of itself."""
 
 from __future__ import annotations
 
@@ -134,6 +134,15 @@ PACKAGES = (
         slug="ui-react",
         registry="npm",
         readme_title="`@ignite-ember/ui-react`",
+    ),
+    Package(
+        "@ignite-ember/chat-react",
+        "@ignite-ember/chat-react",
+        "packages/chat-react",
+        kind="npm",
+        slug="chat-react",
+        registry="npm",
+        readme_title="`@ignite-ember/chat-react`",
     ),
     Package(
         "@ignite-ember/ui-css",

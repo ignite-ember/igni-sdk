@@ -131,6 +131,7 @@ PYTHON_AREAS: Mapping[str, list[Area]] = {
 NPM_ENTRIES: Mapping[str, tuple[str, ...]] = {
     "extension-bridge": ("index.ts", "protocol.ts", "tokens.ts"),
     "ui-react": ("index.ts",),
+    "chat-react": ("index.ts",),
 }
 
 #: The npm packages' reference pages: an area each, and the TypeScript
@@ -183,6 +184,48 @@ NPM_AREAS: Mapping[str, list[Area]] = {
             ("tokens.ts",),
             "The tokens under the compatibility floor: the ones an "
             "extension may rely on, and the ones that may be read live.",
+        ),
+    ],
+    "chat-react": [
+        Area(
+            "the-chat",
+            "The chat",
+            ("Chat.tsx", "features.ts", "tokens.ts"),
+            "`<Chat>` over one transport, the parts a host turns off, and "
+            "the theme tokens it is drawn with.",
+        ),
+        Area(
+            "the-parts",
+            "The parts",
+            ("ConversationList.tsx", "Composer.tsx", "ThreadList.tsx", "ChatItemView.tsx"),
+            "What `<Chat>` is made of, for a host that lays it out itself.",
+        ),
+        Area(
+            "rows",
+            "Rows",
+            (
+                "items/AssistantMessage.tsx",
+                "items/UserMessage.tsx",
+                "items/ThinkingBlock.tsx",
+                "items/ToolCardView.tsx",
+                "items/ApprovalCard.tsx",
+                "items/HitlArgsView.tsx",
+                "items/InterruptedBanner.tsx",
+                "items/PlanCard.tsx",
+                "items/SimpleItems.tsx",
+                "markdown/ChatMarkdown.tsx",
+                "markdown/PlainMarkdown.tsx",
+                "markdown/CodeBlock.tsx",
+                "planTasks.ts",
+            ),
+            "Each kind of row in the conversation, and the Markdown it is written in.",
+        ),
+        Area(
+            "headless",
+            "Headless",
+            ("useChat.ts", "transport.ts", "reducer.ts", "events.ts", "model.ts"),
+            "The transport a host writes, the hook and the pure reducer "
+            "under `<Chat>`, and the events and rows they work with.",
         ),
     ],
     "ui-react": [

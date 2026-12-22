@@ -4,6 +4,7 @@
 import { CategoryIcon } from "../Icons.js";
 import type { ErrorItem, InfoItem } from "../model.js";
 
+/** A notice from igni, one line in the conversation. */
 export function InfoLine({ item }: { item: InfoItem }) {
   return <div className="msg-info">{item.text}</div>;
 }

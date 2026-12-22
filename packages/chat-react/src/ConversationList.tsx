@@ -10,12 +10,27 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 
 import { ChatItemView, type ChatSlots } from "./ChatItemView.js";
+import { useChatFeatures, type ChatFeatures } from "./features.js";
 import { ArrowDownIcon } from "./Icons.js";
 import type { ChatItem } from "./model.js";
 import { Button } from "./page/Button.js";
 
 /** How far past the viewport Virtuoso renders, each way. */
 const OVERSCAN = { top: 400, bottom: 800 } as const;
+
+/** Whether a row draws anything with these parts turned off, so a hidden one takes no row. */
+function shown(item: ChatItem, features: Readonly<ChatFeatures>, slots?: ChatSlots): boolean {
+  switch (item.kind) {
+    case "thinking":
+      return features.thinking;
+    case "plan":
+      return features.plans;
+    case "tool":
+      return features.toolCards || Boolean(slots?.renderTool?.[item.name]);
+    default:
+      return true;
+  }
+}
 
 function TypingFooter({ running }: { running: boolean }) {
   if (!running) return null;
@@ -33,15 +48,22 @@ function TypingFooter({ running }: { running: boolean }) {
   );
 }
 
+/** The rows to draw, whether a run is going, and the slots they are drawn with. */
 export interface ConversationListProps {
+  /** The rows, oldest first. */
   items: readonly ChatItem[];
+  /** A run is going: the typing indicator shows under the last row. */
   running: boolean;
+  /** The host's slots and the actions the rows answer with. */
   slots?: ChatSlots;
   /** Shown while there is nothing yet. */
   empty?: React.ReactNode;
 }
 
-export function ConversationList({ items, running, slots, empty }: ConversationListProps) {
+/** The conversation as a list that follows its end while the run streams. */
+export function ConversationList({ items: all, running, slots, empty }: ConversationListProps) {
+  const features = useChatFeatures();
+  const items = useMemo(() => all.filter((item) => shown(item, features, slots)), [all, features, slots]);
   const listRef = useRef<VirtuosoHandle>(null);
   const [atBottom, setAtBottom] = useState(true);
   const components = useMemo(() => ({ Footer: () => <TypingFooter running={running} /> }), [running]);

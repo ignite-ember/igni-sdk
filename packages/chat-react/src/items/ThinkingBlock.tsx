@@ -5,6 +5,7 @@ import { memo, useState } from "react";
 
 import { ChevronIcon } from "../Icons.js";
 
+/** The model's thinking, collapsed to one line until the person opens it. */
 export const ThinkingBlock = memo(function ThinkingBlock({ text }: { text: string }) {
   const [thinkingOpen, setThinkingOpen] = useState(false);
   return (

@@ -5,6 +5,7 @@ import { memo } from "react";
 import { FileTypeIcon } from "../FileTypeIcon.js";
 import type { UserItem } from "../model.js";
 
+/** The person's own message, with the files attached to it. */
 export const UserMessage = memo(function UserMessage({ item }: { item: UserItem }) {
   return (
     <div className="msg-user">

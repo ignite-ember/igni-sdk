@@ -32,6 +32,7 @@ function MarkdownPre({ children }: { children?: ReactNode }) {
 
 const ASSISTANT_MD_COMPONENTS: Components = { pre: MarkdownPre };
 
+/** A reply's Markdown, repaired while it streams, with igni's code blocks. */
 export function ChatMarkdown({ text }: { text: string }) {
   return (
     <PlainMarkdown text={MarkdownRepair.standard.apply(text)} components={ASSISTANT_MD_COMPONENTS} />

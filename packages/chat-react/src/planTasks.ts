@@ -15,7 +15,9 @@ export interface PlanTask {
 
 const STATUSES = ["pending", "in_progress", "completed"] as const;
 
+/** The tasks of a plan, read from the plan's todo events. */
 export class PlanTaskList {
+  /** A list over these tasks, in order. */
   constructor(readonly tasks: PlanTask[]) {}
 
   /** One untrusted task, or ``null`` when it has no content. An

@@ -5,9 +5,13 @@
 
 import type { Thread } from "./events.js";
 
+/** What the thread list draws and what a click opens. */
 export interface ThreadListProps {
+  /** The threads to list, as the transport returned them. */
   threads: readonly Thread[];
+  /** The open thread's id, marked in the list; `null` for a new one. */
   current: string | null;
+  /** Opens the thread clicked. */
   onOpen: (threadId: string) => void;
 }
 
@@ -15,6 +19,7 @@ function label(thread: Thread): string {
   return thread.name || thread.summary || "Untitled";
 }
 
+/** The threads the transport lists; a click opens one. */
 export function ThreadList({ threads, current, onOpen }: ThreadListProps) {
   if (threads.length === 0) return <div className="thread-list thread-list--empty">No conversations yet</div>;
   return (
