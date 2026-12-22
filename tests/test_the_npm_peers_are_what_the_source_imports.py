@@ -38,6 +38,17 @@ def _published_sources(package: Path) -> list[Path]:
     ]
 
 
+def _own_entries(package: Path, manifest: dict) -> set[str]:
+    """The package's entries of their own: a subpath export (`"./visualize"`) whose source is a folder, `src/<it>/`."""
+    return {
+        key.removeprefix("./")
+        for key in manifest.get("exports", {})
+        if key.count("/") == 1
+        and "." not in key[2:]
+        and (package / "src" / key.removeprefix("./")).is_dir()
+    }
+
+
 @pytest.mark.parametrize("package", PACKAGES, ids=lambda p: p.name)
 def test_a_statically_imported_module_is_a_dependency_or_a_required_peer(package: Path) -> None:
     manifest = json.loads((package / "package.json").read_text(encoding="utf-8"))
@@ -49,11 +60,17 @@ def test_a_statically_imported_module_is_a_dependency_or_a_required_peer(package
     required = (
         set(manifest.get("dependencies", {})) | set(manifest.get("peerDependencies", {})) - optional
     )
+    # An entry of its own (`"./visualize"` → `src/visualize/`) may need what the package's main entry does not: its
+    # optional peers, which only a consumer importing that entry installs.
+    entries = _own_entries(package, manifest)
     imported: dict[str, str] = {}
     for source in _published_sources(package):
+        own_entry = source.relative_to(package / "src").parts[0] in entries
         for specifier in _STATIC.findall(source.read_text(encoding="utf-8")):
             name = _package_name(specifier)
             if name.startswith("node:") or name == manifest["name"]:
+                continue
+            if own_entry and name in optional:
                 continue
             imported.setdefault(name, source.name)
 
@@ -77,3 +94,20 @@ def test_ui_react_s_readme_names_the_type_packages_its_declarations_need() -> No
     assert any(re.search(r'from "react(/[\w-]+)?"', d) for d in declarations)
 
     assert "npm install --save-dev typescript @types/react @types/react-dom" in readme
+
+
+@pytest.mark.parametrize("package", PACKAGES, ids=lambda p: p.name)
+def test_the_main_entry_never_reaches_into_an_entry_of_its_own(package: Path) -> None:
+    """What a separate entry needs stays out of the main one: no file outside `src/<entry>/` imports from it."""
+    manifest = json.loads((package / "package.json").read_text(encoding="utf-8"))
+    entries = _own_entries(package, manifest)
+    reaching = sorted(
+        str(source.relative_to(package))
+        for source in _published_sources(package)
+        if source.relative_to(package / "src").parts[0] not in entries
+        for specifier in re.findall(
+            r"""from\s+['"]([^'"]+)['"]""", source.read_text(encoding="utf-8")
+        )
+        if any(specifier.startswith((f"./{entry}", f"../{entry}")) for entry in entries)
+    )
+    assert not reaching, f"{manifest['name']}'s main entry imports a separate entry: {reaching}"

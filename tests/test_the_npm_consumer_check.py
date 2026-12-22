@@ -280,7 +280,7 @@ def trace(*lines: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def test_a_consumer_that_reads_both_packages_from_the_build_passes(
+def test_a_consumer_that_reads_every_package_from_the_build_passes(
     root: Path, tmp_path: Path
 ) -> None:
     program(
@@ -289,6 +289,7 @@ def test_a_consumer_that_reads_both_packages_from_the_build_passes(
         stdout=trace(
             resolved("extension-bridge", "/c/node_modules/pkg/dist/index.d.ts"),
             resolved("ui-react", "/c/node_modules/pkg/dist/index.d.ts"),
+            resolved("chat-react", "/c/node_modules/pkg/dist/index.d.ts"),
         ),
     )
     cnc.typecheck(tmp_path)
@@ -302,13 +303,13 @@ def test_a_consumer_that_does_not_type_check_fails_with_the_compiler_s_words(
         cnc.typecheck(tmp_path)
 
 
-@pytest.mark.parametrize("missing", ["extension-bridge", "ui-react"])
+@pytest.mark.parametrize("missing", ["extension-bridge", "ui-react", "chat-react"])
 def test_a_package_that_did_not_resolve_at_all_fails(
     root: Path, tmp_path: Path, missing: str
 ) -> None:
     lines = [
         resolved(package, "/c/dist/index.d.ts")
-        for package in ("extension-bridge", "ui-react")
+        for package in ("extension-bridge", "ui-react", "chat-react")
         if package != missing
     ]
     program(root / "node_modules" / ".bin", "tsc", stdout=trace(*lines))
@@ -316,7 +317,7 @@ def test_a_package_that_did_not_resolve_at_all_fails(
         cnc.typecheck(tmp_path)
 
 
-@pytest.mark.parametrize("source", ["extension-bridge", "ui-react"])
+@pytest.mark.parametrize("source", ["extension-bridge", "ui-react", "chat-react"])
 def test_types_read_from_the_source_fail_even_though_the_compiler_passed(
     root: Path, tmp_path: Path, source: str
 ) -> None:
@@ -324,7 +325,7 @@ def test_types_read_from_the_source_fail_even_though_the_compiler_passed(
         resolved(package, "/c/node_modules/pkg/src/index.ts")
         if package == source
         else resolved(package, "/c/node_modules/pkg/dist/index.d.ts")
-        for package in ("extension-bridge", "ui-react")
+        for package in ("extension-bridge", "ui-react", "chat-react")
     ]
     program(root / "node_modules" / ".bin", "tsc", stdout=trace(*lines))
     with pytest.raises(cnc.ConsumerError, match=f"{SCOPE}/{source} from the source"):
@@ -352,6 +353,10 @@ GOOD = {
     "extension-bridge/protocol": "export const BRIDGE_VERSION = 1;",
     "extension-bridge/tokens": "export const applyThemeTokens = () => {};",
     "ui-react": "export const Button = () => null;",
+    "chat-react": (
+        "export const Chat = () => null; export const EMPTY = { items: [] };"
+        " export const reduce = (state, event) => ({ items: [...state.items, event] });"
+    ),
 }
 
 
@@ -392,6 +397,16 @@ def test_packages_that_export_what_a_consumer_needs_run(tmp_path: Path) -> None:
         ("extension-bridge/protocol", "export {}", "no wire version"),
         ("extension-bridge/tokens", "export const applyThemeTokens = 1;", "no tokens"),
         ("ui-react", "export const Button = {};", "no components"),
+        (
+            "chat-react",
+            "export const Chat = {}; export const EMPTY = {}; export const reduce = () => ({});",
+            "no chat",
+        ),
+        (
+            "chat-react",
+            "export const Chat = () => null; export const EMPTY = { items: [] }; export const reduce = (s) => s;",
+            "no reducer",
+        ),
     ],
 )
 def test_a_package_missing_or_mistyping_an_export_fails_the_run(
