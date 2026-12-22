@@ -7,6 +7,14 @@ run summary. Releases before 0.2.2 predate this file.
 
 ## Unreleased
 
+### `igni-client` (Python and TypeScript)
+
+Needs igni-core with these RPCs (host schema 1.16.0).
+
+- **Scheduled tasks made by a program:** `session.scheduler.create/update/delete`. A task takes `when` or a five-field `cron`, may start a `workflow` (with `workflow_args`) instead of a prompt, and `retries` (0–5) a failed run a minute later. Ask or Strict only; Auto stays the person's.
+- **A workflow run tried again:** `session.workflows.retry(workflow_run_id)` runs a failed, cancelled or interrupted run from the top; the new run's `retry_of` names the old.
+- **An MCP server's headers for one session:** `session.mcp.set_session_headers(server_name=, headers=)`, for the person's own token on an HTTP or SSE server.
+
 ### `@ignite-ember/chat-react`
 
 - **A home page of the host's:** `home` is shown while the conversation is empty (a function gets `send` to start it), with `suggestions` a click sends.

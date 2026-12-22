@@ -56,7 +56,7 @@ clients (the reason is in the row)
 
 | | Total | Done |
 |---|---|---|
-| RPC methods | 108 (4 not for clients) | 104 of 104 |
+| RPC methods | 113 (4 not for clients) | 109 of 109 |
 | Messages | 45 | 45 |
 | Push channels | 26 | 26 |
 | PyPI documentation | 3 packages | 3 |
@@ -196,6 +196,9 @@ clients (the reason is in the row)
 | 62 | `start_scheduler` | `session.scheduler.start(…)` → `Call` | client | ✅ NoArgs | ✅ `None` | yes | ✅ done | followed: `scheduler_*` by session |
 | 63 | `execute_scheduled_task` | `session.scheduler.execute(…)` → `Call` | client | ✅ ExecuteScheduledTaskArgs | ✅ `ScheduledTaskRunResult` | yes | ✅ done | followed: the pushes of the run it starts, by the `run_id` given (igni-client makes one when the caller gives none) |
 | 64 | `cancel_scheduled_task` | `await session.scheduler.cancel(…)` | client | ✅ ScheduledTaskArgs | ✅ `InfoMessage` |  | ✅ done |  |
+| 64a | `create_scheduled_task` | `await session.scheduler.create(…)` | client | ✅ CreateScheduledTaskArgs | ✅ `ScheduledTask` |  | ✅ done | `when` or `cron`, a `workflow` instead of a prompt, `retries`; Ask or Strict only |
+| 64b | `update_scheduled_task` | `await session.scheduler.update(…)` | client | ✅ UpdateScheduledTaskArgs | ✅ `ScheduledTask` |  | ✅ done | a pending task, given in full; keeps its mode unless given |
+| 64c | `delete_scheduled_task` | `await session.scheduler.delete(…)` | client | ✅ ScheduledTaskArgs | ✅ `DeletedScheduledTask` |  | ✅ done | the whole series; a running occurrence is cancelled |
 | 65 | `get_scheduled_tasks` | `await session.scheduler.list(…)` | client | ✅ ScheduledTasksArgs | ✅ `list[ScheduledTask]` |  | ✅ done |  |
 
 ### Workflows
@@ -208,6 +211,7 @@ clients (the reason is in the row)
 | 68a | `get_workflow_run` | `await session.workflows.get(…)` | client | ✅ WorkflowRunGetRequest | ✅ `WorkflowRunDetail` |  | ✅ done |  |
 | 68b | `list_workflow_runs` | `await session.workflows.runs(…)` | client | ✅ WorkflowRunListRequest | ✅ `list[WorkflowRunSummary]` |  | ✅ done |  |
 | 68c | `list_workflow_events` | `await session.workflows.events(…)` | client | ✅ WorkflowEventsRequest | ✅ `WorkflowEventsPage` |  | ✅ done | `session.workflows.follow(id, since=)` reads it, then the run's `workflow_event` pushes by `run_seq` |
+| 68d | `retry_workflow_run` | `async with session.workflows.retry(…)` | client | ✅ WorkflowRetryRequest | ✅ `WorkflowRunResponse` | `workflow_event` | ✅ done | a failed, cancelled or interrupted run, from the top; the new run's `retry_of` names the old |
 
 ### MCP
 
@@ -220,6 +224,7 @@ clients (the reason is in the row)
 | 73 | `mcp_connect` | `await session.mcp.connect(…)` | client | ✅ McpServerArgs | ✅ `InfoMessage` |  | ✅ done |  |
 | 74 | `mcp_disconnect` | `await session.mcp.disconnect(…)` | client | ✅ McpServerArgs | ✅ `InfoMessage` |  | ✅ done |  |
 | 75 | `set_mcp_tool_enabled` | `await session.mcp.set_tool_enabled(…)` | client | ✅ McpToolEnabledArgs | ✅ `McpToolToggleResult` |  | ✅ done |  |
+| 75a | `set_mcp_session_headers` | `await session.mcp.set_session_headers(…)` | client | ✅ McpSessionHeadersArgs | ✅ `McpSessionHeaders` |  | ✅ done | this session's headers for an HTTP/SSE server (the person's token); names come back, never values |
 
 ### Plugins
 

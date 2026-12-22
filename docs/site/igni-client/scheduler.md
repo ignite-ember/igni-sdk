@@ -12,10 +12,13 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | Method | What it does |
 |---|---|
 | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel) | Cancel a scheduled task of this session's project. |
+| [`session.scheduler.create()`](/docs/sdk/igni-client/scheduler#session-scheduler-create) | Schedule a task in this session's project: a prompt or a workflow, once or repeatedly. |
+| [`session.scheduler.delete()`](/docs/sdk/igni-client/scheduler#session-scheduler-delete) | Delete a scheduled task and every occurrence of its series. |
 | [`session.scheduler.execute()`](/docs/sdk/igni-client/scheduler#session-scheduler-execute) | Run a scheduled task's work now, in this session, and wait for the answer. |
 | [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list) | List the scheduled tasks of this session's project. |
 | [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs) | List the runs of a scheduled task of this session's project, newest first. |
 | [`session.scheduler.start()`](/docs/sdk/igni-client/scheduler#session-scheduler-start) | Start running this project's scheduled tasks as they fall due. |
+| [`session.scheduler.update()`](/docs/sdk/igni-client/scheduler#session-scheduler-update) | Change a pending scheduled task: what it runs and when, given in full. |
 | [`igni.scheduler.set_time_zone()`](/docs/sdk/igni-client/scheduler#igni-scheduler-set-time-zone) | Tell igni the person's time zone: new scheduled tasks are read in it. |
 
 ## session.scheduler.cancel()
@@ -64,6 +67,141 @@ for task in await session.scheduler.list(include_done=False):
 for (const task of await session.scheduler.list(false)) {
   const info = await session.scheduler.cancel(task.id);
   console.log(info.text);
+}
+```
+
+## session.scheduler.create()
+
+Schedule a task in this session's project: a prompt or a workflow, once or repeatedly.
+
+```python
+async def create(
+    self,
+    description: str,
+    *,
+    cron: str = '',
+    permission_mode: TaskRunMode = 'default',
+    retries: int = 0,
+    time_zone: str = '',
+    when: str = '',
+    workflow: str = '',
+    workflow_args: dict[str, JsonValue] | None = None,
+) -> ScheduledTask
+```
+
+```typescript
+create(
+  description: string,
+  cron?: string,
+  permission_mode?: TaskRunMode,
+  retries?: number,
+  time_zone?: string,
+  when?: string,
+  workflow?: string,
+  workflow_args?: Record<string, JsonValue>,
+): Promise<ScheduledTask>
+```
+
+`description` is the prompt the agent runs; with `workflow` set,
+the task starts that workflow (with `workflow_args` as its input)
+instead, and `description` is the name it is listed under. When it
+runs: `when` as `/schedule` reads it (`in 30 minutes`,
+`daily at 9am`, `every 2 hours`…), or `cron` as a five-field
+expression; either is read in `time_zone`, the person's when
+empty. `retries` (0–5) tries a failed run again a minute later,
+as a new occurrence of the same series. `permission_mode` is Ask
+or Strict: Auto is the person's to set, in igni's window. Returns
+the task. Fails when the time cannot be read or Auto is asked for.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `cron` | `str` | `''` | A five-field cron expression (`minute hour day month weekday`, e.g. `0 9 * * 1-5`), read in `time_zone`. Takes the place of `when`. |
+| `description` | `str` | required | The prompt the agent runs; for a workflow task, the name it is listed under. |
+| `permission_mode` | [`TaskRunMode`](/docs/sdk/igni-client/models-reference#taskrunmode) | `'default'` | `default` (Ask: pause and ask) or `dontAsk` (Strict: refuse what is not allowed). Auto is the person's to set, in igni's window. |
+| `retries` | `int` | `0` | How many times a failed run is tried again, a minute apart; at most 5. |
+| `time_zone` | `str` | `''` | The IANA zone the times are read in; empty for the person's (`igni.scheduler.set_time_zone()`). |
+| `when` | `str` | `''` | When it runs, as the `/schedule` command reads it: `in 30 minutes`, `at 5pm`, `2026-03-20 14:00`, or a repeat such as `every 2 hours`, `daily at 9am`, `weekly`. Leave empty when `cron` is given. |
+| `workflow` | `str` | `''` | A workflow to start instead of a prompt, by name; empty for none. |
+| `workflow_args` | `dict[str, JsonValue] \| None` | `None` | The input the workflow is started with. |
+
+**Returns** [`ScheduledTask`](/docs/sdk/igni-client/models-reference#scheduledtask).
+
+**How long** `io` — Reads or writes the project, the session's database or the disk; a few seconds at most.
+The client waits up to 30 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `create_scheduled_task`, scope `session`, area `scheduler`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+task = await session.scheduler.create(
+    "Nightly controls check",
+    cron="0 2 * * 1-5",
+    time_zone="Europe/Amsterdam",
+    workflow="nightly",
+    workflow_args={"framework": "ISO 27001"},
+    retries=2,
+)
+print(task.id, task.recurrence)
+```
+
+```typescript
+const task = await session.scheduler.create(
+  "Nightly controls check", "0 2 * * 1-5", "default", 2, "Europe/Amsterdam", "", "nightly",
+  { framework: "ISO 27001" },
+);
+console.log(task.id, task.recurrence);
+```
+
+## session.scheduler.delete()
+
+Delete a scheduled task and every occurrence of its series.
+
+```python
+async def delete(self, task_id: str) -> DeletedScheduledTask
+```
+
+```typescript
+delete(task_id: string): Promise<DeletedScheduledTask>
+```
+
+`task_id` is any occurrence's `id`. A run going now is not
+stopped but its occurrence is cancelled, so nothing is scheduled
+after it. The runs' records stay (`session.scheduler.runs()`).
+Returns how many occurrences were deleted. Fails for an id the
+project has no task for.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `task_id` | `str` | required | The task's `id`, as `session.scheduler.list()` lists it. |
+
+**Returns** [`DeletedScheduledTask`](/docs/sdk/igni-client/models-reference#deletedscheduledtask).
+
+**How long** `io` — Reads or writes the project, the session's database or the disk; a few seconds at most.
+The client waits up to 30 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `delete_scheduled_task`, scope `session`, area `scheduler`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+for task in await session.scheduler.list(include_done=False):
+    deleted = await session.scheduler.delete(task.id)
+    print(deleted.removed)
+```
+
+```typescript
+for (const task of await session.scheduler.list(false)) {
+  const deleted = await session.scheduler.delete(task.id);
+  console.log(deleted.removed);
 }
 ```
 
@@ -295,6 +433,87 @@ for await (const event of scheduler) {
   } else if (event.channel === "scheduler_completed") {
     console.log("done", event.payload.task_id, event.payload.result);
   }
+}
+```
+
+## session.scheduler.update()
+
+Change a pending scheduled task: what it runs and when, given in full.
+
+```python
+async def update(
+    self,
+    *,
+    description: str,
+    task_id: str,
+    cron: str = '',
+    permission_mode: TaskRunMode | None = None,
+    retries: int = 0,
+    time_zone: str = '',
+    when: str = '',
+    workflow: str = '',
+    workflow_args: dict[str, JsonValue] | None = None,
+) -> ScheduledTask
+```
+
+```typescript
+update(
+  description: string,
+  task_id: string,
+  cron?: string,
+  permission_mode?: TaskRunMode | null,
+  retries?: number,
+  time_zone?: string,
+  when?: string,
+  workflow?: string,
+  workflow_args?: Record<string, JsonValue>,
+): Promise<ScheduledTask>
+```
+
+`task_id` is the task; the other arguments are as for
+`session.scheduler.create()` and replace what the task had. Its id and
+series stay, and its mode unless `permission_mode` is given (Auto
+cannot be). Returns the task as it now is. Fails for an id the
+project has no task for, and for a task already running, finished
+or cancelled.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `cron` | `str` | `''` | A five-field cron expression (`minute hour day month weekday`, e.g. `0 9 * * 1-5`), read in `time_zone`. Takes the place of `when`. |
+| `description` | `str` | required | The prompt the agent runs; for a workflow task, the name it is listed under. |
+| `permission_mode` | [`TaskRunMode`](/docs/sdk/igni-client/models-reference#taskrunmode)` \| None` | `None` | `default` (Ask) or `dontAsk` (Strict); omit to keep the task's mode. |
+| `retries` | `int` | `0` | How many times a failed run is tried again, a minute apart; at most 5. |
+| `task_id` | `str` | required | The task's `id`, as `session.scheduler.list()` lists it. |
+| `time_zone` | `str` | `''` | The IANA zone the times are read in; empty for the person's (`igni.scheduler.set_time_zone()`). |
+| `when` | `str` | `''` | When it runs, as the `/schedule` command reads it: `in 30 minutes`, `at 5pm`, `2026-03-20 14:00`, or a repeat such as `every 2 hours`, `daily at 9am`, `weekly`. Leave empty when `cron` is given. |
+| `workflow` | `str` | `''` | A workflow to start instead of a prompt, by name; empty for none. |
+| `workflow_args` | `dict[str, JsonValue] \| None` | `None` | The input the workflow is started with. |
+
+**Returns** [`ScheduledTask`](/docs/sdk/igni-client/models-reference#scheduledtask).
+
+**How long** `io` — Reads or writes the project, the session's database or the disk; a few seconds at most.
+The client waits up to 30 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `update_scheduled_task`, scope `session`, area `scheduler`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+for task in await session.scheduler.list(include_done=False):
+    changed = await session.scheduler.update(
+        description=task.description, task_id=task.id, when="every 2 hours"
+    )
+    print(changed.recurrence)
+```
+
+```typescript
+for (const task of await session.scheduler.list(false)) {
+  const changed = await session.scheduler.update(task.description, task.id, "", null, 0, "", "every 2 hours");
+  console.log(changed.recurrence);
 }
 ```
 

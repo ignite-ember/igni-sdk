@@ -1019,12 +1019,24 @@ empty, e.g. `command` on an HTTP hook or `url` on a command hook.
 
 ## Scheduled tasks
 
+### DeletedScheduledTask
+
+What deleting a scheduled task removed.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `removed` | `int` | required | How many of its occurrences were deleted. |
+| `task_id` | `str` | required | The task asked about. |
+
+**Returned by** [`session.scheduler.delete()`](/docs/sdk/igni-client/scheduler#session-scheduler-delete).
+
 ### ScheduledRun
 
 One firing of a scheduled task, its session, and how it ended.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `attempt` | `int` | `0` | 0 for a task's own run; 1 and on for a retry. |
 | `clamped` | `bool` | `False` | True when the organisation's policy made the run stricter than its task asked. |
 | `detail` | `str` | `''` | Why it failed or gave up, or its answer's opening; for the person. |
 | `duration_seconds` | `float` | required | How long the run took, in seconds; so far, while it has not ended. |
@@ -1037,38 +1049,46 @@ One firing of a scheduled task, its session, and how it ended.
 | `occurrence_id` | `str` | required | The `id` of the occurrence that fired. |
 | `outcome` | [`RunOutcome`](/docs/sdk/igni-client/models-reference#runoutcome) | `'running'` | Where the run stands. |
 | `output_tokens` | `int` | `0` | Tokens the model produced over the run. |
+| `retry_of` | `str` | `''` | The `run_id` of the failed run this one tried again; empty if none. |
 | `run_id` | `str` | required | The run's id. |
 | `session_deleted` | `bool` | `False` | True once the run's session was deleted to keep the task's last runs only. |
 | `session_id` | `str` | required | The session the run ran in; open it to watch the run. |
 | `task_id` | `str` | required | The task the run belongs to: its `series_id`, shared by every occurrence. |
 | `title` | `str` | `''` | The run session's title. |
 | `tokens` | `int` | required | Every token the run spent: `input_tokens` plus `output_tokens`. |
+| `workflow_run_id` | `str` | `''` | For a task that starts a workflow: the run's `workflow_run_id` in its session. |
 
 **Returned by** [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs).
 
 ### ScheduledTask
 
-A prompt scheduled to run at a later time, once or repeatedly.
+A prompt or a workflow scheduled to run at a later time, once or repeatedly.
 
 When a recurring task completes, igni schedules its next occurrence
-as a new task.
+as a new task; a failed run is tried again as one more, while it has
+retries left.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `attempt` | `int` | `0` | 0 for the task's own run; 1 and on for its retries. |
 | `created_at` | `datetime \| None` | `None` | When the task was scheduled, in the machine's local time. |
-| `description` | `str` | required | What the task does: the prompt igni runs when it is due. |
+| `description` | `str` | required | What the task does: the prompt igni runs when it is due, or the name a workflow task is listed under. |
 | `due_at` | `datetime \| None` | `None` | When the task is due, as a UTC instant: `scheduled_at` read in `time_zone`. |
 | `error` | `str` | `''` | Error message when the run failed. Empty otherwise. |
 | `id` | `str` | required | Short identifier of the task (8 hex characters). |
 | `permission_mode` | [`TaskRunMode`](/docs/sdk/igni-client/models-reference#taskrunmode) | `'default'` | How the task's runs treat approvals: `default` (Ask: pause and ask), `bypassPermissions` (Auto: run without asking), `dontAsk` (Strict: refuse what is not allowed). |
-| `recurrence` | `str` | `''` | Repeat pattern in the form `every N <minutes\|hours\|days\|weeks>` (e.g. `every 1 days`, `every 7 days`). Empty for a one-time task. |
+| `recurrence` | `str` | `''` | Repeat pattern: `every N <minutes\|hours\|days\|weeks>` (e.g. `every 1 days`), or `cron <minute> <hour> <day> <month> <weekday>` read in `time_zone` (e.g. `cron 0 9 * * 1-5`). Empty for a one-time task. |
 | `result` | `str` | `''` | Output of the run once it completed. Empty until then. |
+| `retries` | `int` | `0` | How many times a failed run is tried again, a minute apart; at most 5. |
+| `retry_of` | `str` | `''` | The `run_id` of the failed run this occurrence tries again. |
 | `scheduled_at` | `datetime` | required | When the task is due to run, as a wall-clock time in its `time_zone`. |
 | `series_id` | `str` | `''` | The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`. |
 | `status` | [`TaskStatus`](/docs/sdk/igni-client/models-reference#taskstatus) | `'pending'` | Where the task is in its lifecycle. |
 | `time_zone` | `str` | `''` | The IANA time zone `scheduled_at` is read in, e.g. `Europe/Amsterdam`; empty means the machine's own zone. |
+| `workflow` | `str` | `''` | The workflow the task starts instead of a prompt, by name; empty for a prompt. |
+| `workflow_args` | `dict[str, JsonValue]` | `{}` | The input the workflow is started with. |
 
-**Returned by** [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list).
+**Returned by** [`session.scheduler.create()`](/docs/sdk/igni-client/scheduler#session-scheduler-create), [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list), [`session.scheduler.update()`](/docs/sdk/igni-client/scheduler#session-scheduler-update).
 
 ### ScheduledTaskRunResult
 
@@ -1225,6 +1245,7 @@ One workflow run of the session, as far as it has gone.
 | `name` | `str` | required | Name of the workflow. |
 | `phases` | `list[`[`WorkflowPhaseProgress`](/docs/sdk/igni-client/models-reference#workflowphaseprogress)`]` | required | The phases it entered, in order. |
 | `result` | `JsonValue` | `None` | What a completed run returned; null otherwise. |
+| `retry_of` | `str` | `''` | The `workflow_run_id` of the run this one tries again (`retry_workflow_run`); empty for a first run. |
 | `started_at` | `int` | required | When it started, in Unix epoch milliseconds. |
 | `state` | `Literal['running', 'cancelling', 'completed', 'failed', 'cancelled', 'interrupted']` | required | Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. |
 | `workflow_run_id` | `str` | required | Id of the run. |
@@ -1243,7 +1264,7 @@ Returned as soon as the run starts; its progress then arrives as
 | `name` | `str` | required | Name of the workflow that was started. |
 | `workflow_run_id` | `str` | required | Id of the new run; use it to match events and to cancel the run. |
 
-**Returned by** [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run).
+**Returned by** [`session.workflows.retry()`](/docs/sdk/igni-client/workflows#session-workflows-retry), [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run).
 
 ### WorkflowRunSummary
 
@@ -1255,6 +1276,7 @@ One workflow run of the session, in brief.
 | `ended_at` | `int \| None` | `None` | When it ended, in Unix epoch milliseconds; null while it runs or when it was interrupted. |
 | `last_seq` | `int` | required | `run_seq` of the run's latest event: follow from here for what comes next. |
 | `name` | `str` | required | Name of the workflow. |
+| `retry_of` | `str` | `''` | The `workflow_run_id` of the run this one tries again (`retry_workflow_run`); empty for a first run. |
 | `started_at` | `int` | required | When it started, in Unix epoch milliseconds. |
 | `state` | `Literal['running', 'cancelling', 'completed', 'failed', 'cancelled', 'interrupted']` | required | Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. |
 | `workflow_run_id` | `str` | required | Id of the run. |
@@ -1376,6 +1398,19 @@ Connection state of one configured MCP server.
 | `name` | `str` | required | Name of the MCP server as configured. |
 
 **Returned by** [`session.mcp.status()`](/docs/sdk/igni-client/mcp#session-mcp-status).
+
+### McpSessionHeaders
+
+The headers this session sends an MCP server on top of its own: their names only.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `connected` | `bool` | required | `true` when the server is connected now. |
+| `error` | `str` | `''` | Why the server did not reconnect with them; empty when it did. |
+| `header_names` | `list[str]` | required | The headers this session adds, by name; their values are never sent back. |
+| `name` | `str` | required | The server's name, as configured. |
+
+**Returned by** [`session.mcp.set_session_headers()`](/docs/sdk/igni-client/mcp#session-mcp-set-session-headers).
 
 ## Plugins and marketplaces
 
@@ -1601,7 +1636,7 @@ pages are served, and what it contributes.
 | `dropped` | `list[`[`ExtensionSwitchedOff`](/docs/sdk/igni-client/models-reference#extensionswitchedoff)`]` | `[]` | Its prompt edits that have no effect, because another extension replaces that prompt and has no section the edit names. |
 | `faulty` | `str` | `''` | Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers. |
 | `host` | `list[str]` | `[]` | The host permissions it was granted, for display. |
-| `host_schema_version` | `str` | `'1.15.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
+| `host_schema_version` | `str` | `'1.16.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
 | `id` | `str` | required | The extension's id, a reverse-DNS name. |
 | `indicators` | `list[`[`ExtensionIndicator`](/docs/sdk/igni-client/models-reference#extensionindicator)`]` | `[]` | Status indicators it contributes. |
 | `menu` | `list[`[`ExtensionMenuEntry`](/docs/sdk/igni-client/models-reference#extensionmenuentry)`]` | `[]` | Entries it adds to the tools menu. |
@@ -2612,7 +2647,7 @@ How tool calls are approved without a client: ask, by the rules, or in the sandb
 
 One of `'ask'`, `'rules'`, `'sandbox'`.
 
-**Part of** [`WorkflowRunRequest`](/docs/sdk/igni-client/workflows#session-workflows-run).
+**Part of** [`WorkflowRetryRequest`](/docs/sdk/igni-client/workflows#session-workflows-retry), [`WorkflowRunRequest`](/docs/sdk/igni-client/workflows#session-workflows-run).
 
 ### CommandAction
 
@@ -2722,7 +2757,7 @@ The permission mode a scheduled task's run sessions start in.
 
 One of `'default'`, `'bypassPermissions'`, `'dontAsk'`.
 
-**Part of** [`ScheduledRun`](/docs/sdk/igni-client/models-reference#scheduledrun), [`ScheduledTask`](/docs/sdk/igni-client/models-reference#scheduledtask).
+**Part of** [`CreateScheduledTaskArgs`](/docs/sdk/igni-client/scheduler#session-scheduler-create), [`ScheduledRun`](/docs/sdk/igni-client/models-reference#scheduledrun), [`ScheduledTask`](/docs/sdk/igni-client/models-reference#scheduledtask), [`UpdateScheduledTaskArgs`](/docs/sdk/igni-client/scheduler#session-scheduler-update).
 
 ### TaskStatus
 
@@ -2748,6 +2783,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `CheckPermissionArgs` | [`session.permissions.check()`](/docs/sdk/igni-client/permissions#session-permissions-check) |
 | `CompactIfNeededArgs` | [`session.context.compact()`](/docs/sdk/igni-client/history-and-context#session-context-compact) |
 | `CompleteFilesArgs` | [`session.files.complete()`](/docs/sdk/igni-client/files#session-files-complete) |
+| `CreateScheduledTaskArgs` | [`session.scheduler.create()`](/docs/sdk/igni-client/scheduler#session-scheduler-create) |
 | `DiscoverServerArgs` | [`igni.auth.discover_server()`](/docs/sdk/igni-client/sign-in-and-server#igni-auth-discover-server) |
 | `ExecuteScheduledTaskArgs` | [`session.scheduler.execute()`](/docs/sdk/igni-client/scheduler#session-scheduler-execute) |
 | `ExtractLearningsArgs` | [`session.extract_learnings()`](/docs/sdk/igni-client/sessions#session-extract-learnings) |
@@ -2760,6 +2796,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `MarketplaceUrlArgs` | [`igni.marketplaces.add()`](/docs/sdk/igni-client/plugins#igni-marketplaces-add) |
 | `McpApprovalArgs` | [`session.mcp.set_approval()`](/docs/sdk/igni-client/mcp#session-mcp-set-approval) |
 | `McpServerArgs` | [`session.mcp.connect()`](/docs/sdk/igni-client/mcp#session-mcp-connect), [`session.mcp.disconnect()`](/docs/sdk/igni-client/mcp#session-mcp-disconnect) |
+| `McpSessionHeadersArgs` | [`session.mcp.set_session_headers()`](/docs/sdk/igni-client/mcp#session-mcp-set-session-headers) |
 | `McpToolEnabledArgs` | [`session.mcp.set_tool_enabled()`](/docs/sdk/igni-client/mcp#session-mcp-set-tool-enabled) |
 | `NoArgs` | every method that takes no arguments |
 | `PendingMessageArgs` | [`session.runs.discard_pending()`](/docs/sdk/igni-client/runs#session-runs-discard-pending) |
@@ -2776,7 +2813,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `RefreshMarketplacesArgs` | [`igni.marketplaces.refresh()`](/docs/sdk/igni-client/plugins#igni-marketplaces-refresh) |
 | `RunShellArgs` | [`session.run_shell()`](/docs/sdk/igni-client/shell-and-processes#session-run-shell) |
 | `SavePermissionRuleArgs` | [`session.permissions.save_rule()`](/docs/sdk/igni-client/permissions#session-permissions-save-rule) |
-| `ScheduledTaskArgs` | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel), [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs) |
+| `ScheduledTaskArgs` | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel), [`session.scheduler.delete()`](/docs/sdk/igni-client/scheduler#session-scheduler-delete), [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs) |
 | `ScheduledTasksArgs` | [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list) |
 | `SearchAllChatsArgs` | [`session.history.search_all()`](/docs/sdk/igni-client/history-and-context#session-history-search-all) |
 | `SearchChatArgs` | [`session.history.search()`](/docs/sdk/igni-client/history-and-context#session-history-search) |
@@ -2789,6 +2826,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `TruncateHistoryArgs` | [`session.history.truncate()`](/docs/sdk/igni-client/history-and-context#session-history-truncate) |
 | `TrustDecisionArgs` | [`session.workspace.set_trust()`](/docs/sdk/igni-client/workspace#session-workspace-set-trust) |
 | `UpdatePluginArgs` | [`session.plugins.update()`](/docs/sdk/igni-client/plugins#session-plugins-update) |
+| `UpdateScheduledTaskArgs` | [`session.scheduler.update()`](/docs/sdk/igni-client/scheduler#session-scheduler-update) |
 | `UploadAttachmentArgs` | [`session.upload_attachment()`](/docs/sdk/igni-client/sessions#session-upload-attachment) |
 | `VisualizationActionArgs` | [`session.visualization_action()`](/docs/sdk/igni-client/sessions#session-visualization-action) |
 | `VisualizationVerdictArgs` | [`session.visualization_verdict()`](/docs/sdk/igni-client/sessions#session-visualization-verdict) |
@@ -2796,6 +2834,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `WorkflowCancelRequest` | [`session.workflows.cancel()`](/docs/sdk/igni-client/workflows#session-workflows-cancel) |
 | `WorkflowEventsRequest` | [`session.workflows.events()`](/docs/sdk/igni-client/workflows#session-workflows-events) |
 | `WorkflowListRequest` | [`session.workflows.list()`](/docs/sdk/igni-client/workflows#session-workflows-list) |
+| `WorkflowRetryRequest` | [`session.workflows.retry()`](/docs/sdk/igni-client/workflows#session-workflows-retry) |
 | `WorkflowRunGetRequest` | [`session.workflows.get()`](/docs/sdk/igni-client/workflows#session-workflows-get) |
 | `WorkflowRunListRequest` | [`session.workflows.runs()`](/docs/sdk/igni-client/workflows#session-workflows-runs) |
 | `WorkflowRunRequest` | [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run) |

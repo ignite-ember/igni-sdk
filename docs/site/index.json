@@ -862,6 +862,16 @@
         },
         {
           "level": 2,
+          "id": "session-scheduler-create",
+          "title": "session.scheduler.create()"
+        },
+        {
+          "level": 2,
+          "id": "session-scheduler-delete",
+          "title": "session.scheduler.delete()"
+        },
+        {
+          "level": 2,
           "id": "session-scheduler-execute",
           "title": "session.scheduler.execute()"
         },
@@ -879,6 +889,11 @@
           "level": 2,
           "id": "session-scheduler-start",
           "title": "session.scheduler.start()"
+        },
+        {
+          "level": 2,
+          "id": "session-scheduler-update",
+          "title": "session.scheduler.update()"
         },
         {
           "level": 2,
@@ -915,6 +930,11 @@
           "level": 2,
           "id": "session-workflows-list",
           "title": "session.workflows.list()"
+        },
+        {
+          "level": 2,
+          "id": "session-workflows-retry",
+          "title": "session.workflows.retry()"
         },
         {
           "level": 2,
@@ -971,6 +991,11 @@
           "level": 2,
           "id": "session-mcp-set-approval",
           "title": "session.mcp.set_approval()"
+        },
+        {
+          "level": 2,
+          "id": "session-mcp-set-session-headers",
+          "title": "session.mcp.set_session_headers()"
         },
         {
           "level": 2,
@@ -1602,6 +1627,11 @@
         },
         {
           "level": 3,
+          "id": "deletedscheduledtask",
+          "title": "DeletedScheduledTask"
+        },
+        {
+          "level": 3,
           "id": "scheduledrun",
           "title": "ScheduledRun"
         },
@@ -1724,6 +1754,11 @@
           "level": 3,
           "id": "mcpserverstatus",
           "title": "McpServerStatus"
+        },
+        {
+          "level": 3,
+          "id": "mcpsessionheaders",
+          "title": "McpSessionHeaders"
         },
         {
           "level": 2,
@@ -6623,6 +6658,11 @@
         },
         {
           "level": 2,
+          "id": "mcpsessionheaders",
+          "title": "McpSessionHeaders"
+        },
+        {
+          "level": 2,
           "id": "plugininfo",
           "title": "PluginInfo"
         },
@@ -7122,6 +7162,11 @@
           "title": "HostWorkflows.cancel()"
         },
         {
+          "level": 3,
+          "id": "hostworkflows-retry",
+          "title": "HostWorkflows.retry()"
+        },
+        {
           "level": 2,
           "id": "hostscheduler",
           "title": "HostScheduler"
@@ -7140,6 +7185,21 @@
           "level": 3,
           "id": "hostscheduler-cancel",
           "title": "HostScheduler.cancel()"
+        },
+        {
+          "level": 3,
+          "id": "hostscheduler-create",
+          "title": "HostScheduler.create()"
+        },
+        {
+          "level": 3,
+          "id": "hostscheduler-update",
+          "title": "HostScheduler.update()"
+        },
+        {
+          "level": 3,
+          "id": "hostscheduler-delete",
+          "title": "HostScheduler.delete()"
         },
         {
           "level": 2,
@@ -7245,6 +7305,11 @@
           "level": 3,
           "id": "hostmcp-set-tool-enabled",
           "title": "HostMcp.set_tool_enabled()"
+        },
+        {
+          "level": 3,
+          "id": "hostmcp-set-session-headers",
+          "title": "HostMcp.set_session_headers()"
         },
         {
           "level": 2,

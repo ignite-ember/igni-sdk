@@ -40,6 +40,8 @@ from igni_client.models import (
     CompleteFilesArgs,
     ContentDelta,
     ContextBreakdown,
+    CreateScheduledTaskArgs,
+    DeletedScheduledTask,
     DirListResult,
     DiscardEphemeralResult,
     DiscardInterruptedRunResult,
@@ -81,6 +83,8 @@ from igni_client.models import (
     McpServerSnapshot,
     McpServerStatus,
     McpServerSummary,
+    McpSessionHeaders,
+    McpSessionHeadersArgs,
     McpToolEnabledArgs,
     McpToolToggleResult,
     ModelCompleted,
@@ -159,6 +163,7 @@ from igni_client.models import (
     SwitchModelArgs,
     TaskCreated,
     TaskIteration,
+    TaskRunMode,
     TaskStateUpdated,
     TaskUpdated,
     TimeZoneArgs,
@@ -175,6 +180,7 @@ from igni_client.models import (
     Typing,
     UpdateAvailable,
     UpdatePluginArgs,
+    UpdateScheduledTaskArgs,
     UploadAttachmentArgs,
     UploadAttachmentResult,
     VisualizationActionArgs,
@@ -192,6 +198,7 @@ from igni_client.models import (
     WorkflowEventsRequest,
     WorkflowListItem,
     WorkflowListRequest,
+    WorkflowRetryRequest,
     WorkflowRunDetail,
     WorkflowRunGetRequest,
     WorkflowRunListRequest,
@@ -219,6 +226,8 @@ _CLEAR_CLOUD_CREDENTIALS: TypeAdapter[StatusUpdate] = TypeAdapter(StatusUpdate)
 _COMPACT_IF_NEEDED: TypeAdapter[CompactionOutcome] = TypeAdapter(CompactionOutcome)
 _COMPLETE_FILES: TypeAdapter[FileCompletion] = TypeAdapter(FileCompletion)
 _COUNT_CONTEXT_TOKENS: TypeAdapter[int] = TypeAdapter(int)
+_CREATE_SCHEDULED_TASK: TypeAdapter[ScheduledTask] = TypeAdapter(ScheduledTask)
+_DELETE_SCHEDULED_TASK: TypeAdapter[DeletedScheduledTask] = TypeAdapter(DeletedScheduledTask)
 _DISCARD_EPHEMERAL_AGENT: TypeAdapter[DiscardEphemeralResult] = TypeAdapter(DiscardEphemeralResult)
 _DISCARD_INTERRUPTED_RUN: TypeAdapter[DiscardInterruptedRunResult] = TypeAdapter(
     DiscardInterruptedRunResult
@@ -305,6 +314,7 @@ _REMOVE_PLUGIN: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
 _REPORT_VISUALIZATION_VERDICT: TypeAdapter[VisualizationVerdictResult] = TypeAdapter(
     VisualizationVerdictResult
 )
+_RETRY_WORKFLOW_RUN: TypeAdapter[WorkflowRunResponse] = TypeAdapter(WorkflowRunResponse)
 _REVOKE_APPROVER_TOKENS: TypeAdapter[ApproverTokensRevoked] = TypeAdapter(ApproverTokensRevoked)
 _RUN_SHELL: TypeAdapter[RunShellResult] = TypeAdapter(RunShellResult)
 _RUN_WORKFLOW: TypeAdapter[WorkflowRunResponse] = TypeAdapter(WorkflowRunResponse)
@@ -314,6 +324,7 @@ _SEARCH_CHAT: TypeAdapter[list[ChatSearchHit]] = TypeAdapter(list[ChatSearchHit]
 _SEARCH_CODE: TypeAdapter[SearchCodeResult] = TypeAdapter(SearchCodeResult)
 _SET_EXTENSION_SETTINGS: TypeAdapter[ExtensionListResult] = TypeAdapter(ExtensionListResult)
 _SET_MCP_APPROVAL: TypeAdapter[McpApproval] = TypeAdapter(McpApproval)
+_SET_MCP_SESSION_HEADERS: TypeAdapter[McpSessionHeaders] = TypeAdapter(McpSessionHeaders)
 _SET_MCP_TOOL_ENABLED: TypeAdapter[McpToolToggleResult] = TypeAdapter(McpToolToggleResult)
 _SET_PLUGIN_ENABLED: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
 _SET_SERVER: TypeAdapter[ServerChoice] = TypeAdapter(ServerChoice)
@@ -327,6 +338,7 @@ _SWITCH_SESSION: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
 _TOGGLE_VERBOSE: TypeAdapter[bool] = TypeAdapter(bool)
 _TRUNCATE_HISTORY: TypeAdapter[TruncateHistoryResult] = TypeAdapter(TruncateHistoryResult)
 _UPDATE_PLUGIN: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
+_UPDATE_SCHEDULED_TASK: TypeAdapter[ScheduledTask] = TypeAdapter(ScheduledTask)
 _UPLOAD_ATTACHMENT: TypeAdapter[UploadAttachmentResult] = TypeAdapter(UploadAttachmentResult)
 _WINDOW_MODEL: TypeAdapter[WindowModelResult] = TypeAdapter(WindowModelResult)
 _COMMAND: TypeAdapter[CommandResult] = TypeAdapter(CommandResult)
@@ -388,6 +400,7 @@ type LoginEvent = LoginResultPush | LoginStatusPush | NotificationsChangedPush
 type MarkSessionSeenEvent = SessionStatesChangedPush
 type NotificationsListEvent = NotificationsChangedPush
 type NotificationsMarkReadEvent = NotificationsChangedPush
+type RetryWorkflowRunEvent = WorkflowEventPush
 type RunShellEvent = (
     BackgroundProcessDonePush | ProcessExitedPush | ProcessLinePush | ProcessStartedPush
 )
@@ -624,6 +637,32 @@ METHODS: dict[str, MethodSpec] = {
     "count_context_tokens": MethodSpec(
         wire="count_context_tokens",
         python="session.context.tokens",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
+    "create_scheduled_task": MethodSpec(
+        wire="create_scheduled_task",
+        python="session.scheduler.create",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
+    "delete_scheduled_task": MethodSpec(
+        wire="delete_scheduled_task",
+        python="session.scheduler.delete",
         scope="session",
         access="client",
         reply="rpc_response",
@@ -1638,6 +1677,19 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "retry_workflow_run": MethodSpec(
+        wire="retry_workflow_run",
+        python="session.workflows.retry",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=("push_notification:workflow_event",),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
+        correlate=Correlation(by="payload.workflow_run_id", source="result.workflow_run_id"),
+        followed=True,
+    ),
     "revoke_approver_tokens": MethodSpec(
         wire="revoke_approver_tokens",
         python="igni.approvers.revoke_tokens",
@@ -1757,6 +1809,19 @@ METHODS: dict[str, MethodSpec] = {
         may_stream=(),
         duration="io",
         timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
+    "set_mcp_session_headers": MethodSpec(
+        wire="set_mcp_session_headers",
+        python="session.mcp.set_session_headers",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="network",
+        timeout_seconds=60,
         correlate=None,
         followed=False,
     ),
@@ -1945,6 +2010,19 @@ METHODS: dict[str, MethodSpec] = {
         may_stream=(),
         duration="long",
         timeout_seconds=600,
+        correlate=None,
+        followed=False,
+    ),
+    "update_scheduled_task": MethodSpec(
+        wire="update_scheduled_task",
+        python="session.scheduler.update",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
         correlate=None,
         followed=False,
     ),
@@ -2923,6 +3001,28 @@ class SessionMcp:
             _SET_MCP_APPROVAL,
         )
 
+    async def set_session_headers(
+        self, *, headers: dict[str, str], server_name: str
+    ) -> McpSessionHeaders:
+        """Set the headers this session sends an `sse` or `http` MCP server.
+
+        `server_name` names the server; `headers` are sent on top of the
+        ones its configuration gives, and win over them — the person's own
+        token, say. They are held in this session's memory only: never
+        written, never logged, and masked wherever a tool's output would
+        show them. A connected server is reconnected with them at once;
+        another takes them on its next connect. `{}` drops them. Returns
+        the header names (never their values), whether the server is
+        connected, and why a reconnect failed. Fails for a server not
+        configured, and for a stdio server, which carries no headers.
+        """
+        return await self._caller.rpc(
+            "set_mcp_session_headers",
+            McpSessionHeadersArgs,
+            {"headers": headers, "server_name": server_name},
+            _SET_MCP_SESSION_HEADERS,
+        )
+
     async def set_tool_enabled(
         self, *, enabled: bool, server: str, tool: str
     ) -> McpToolToggleResult:
@@ -3284,6 +3384,60 @@ class SessionScheduler:
             "cancel_scheduled_task", ScheduledTaskArgs, {"task_id": task_id}, _CANCEL_SCHEDULED_TASK
         )
 
+    async def create(
+        self,
+        description: str,
+        *,
+        cron: str = "",
+        permission_mode: TaskRunMode = "default",
+        retries: int = 0,
+        time_zone: str = "",
+        when: str = "",
+        workflow: str = "",
+        workflow_args: dict[str, JsonValue] | None = None,
+    ) -> ScheduledTask:
+        """Schedule a task in this session's project: a prompt or a workflow, once or repeatedly.
+
+        `description` is the prompt the agent runs; with `workflow` set,
+        the task starts that workflow (with `workflow_args` as its input)
+        instead, and `description` is the name it is listed under. When it
+        runs: `when` as `/schedule` reads it (`in 30 minutes`,
+        `daily at 9am`, `every 2 hours`…), or `cron` as a five-field
+        expression; either is read in `time_zone`, the person's when
+        empty. `retries` (0–5) tries a failed run again a minute later,
+        as a new occurrence of the same series. `permission_mode` is Ask
+        or Strict: Auto is the person's to set, in igni's window. Returns
+        the task. Fails when the time cannot be read or Auto is asked for.
+        """
+        return await self._caller.rpc(
+            "create_scheduled_task",
+            CreateScheduledTaskArgs,
+            {
+                "cron": cron,
+                "description": description,
+                "permission_mode": permission_mode,
+                "retries": retries,
+                "time_zone": time_zone,
+                "when": when,
+                "workflow": workflow,
+                "workflow_args": ({} if workflow_args is None else workflow_args),
+            },
+            _CREATE_SCHEDULED_TASK,
+        )
+
+    async def delete(self, task_id: str) -> DeletedScheduledTask:
+        """Delete a scheduled task and every occurrence of its series.
+
+        `task_id` is any occurrence's `id`. A run going now is not
+        stopped but its occurrence is cancelled, so nothing is scheduled
+        after it. The runs' records stay (`get_scheduled_task_runs`).
+        Returns how many occurrences were deleted. Fails for an id the
+        project has no task for.
+        """
+        return await self._caller.rpc(
+            "delete_scheduled_task", ScheduledTaskArgs, {"task_id": task_id}, _DELETE_SCHEDULED_TASK
+        )
+
     def execute(
         self, description: str, *, run_id: str = ""
     ) -> Call[ScheduledTaskRunResult, ExecuteScheduledTaskEvent]:
@@ -3356,6 +3510,45 @@ class SessionScheduler:
         ``async with`` the call to follow it: it yields this session's ``scheduler_started`` and ``scheduler_completed`` pushes for as long as the block runs. What a task's tools push meanwhile carries nothing that says which run it came from, so it is not yielded; read it from ``igni.events()``.
         """
         return self._caller.follow("start_scheduler", NoArgs, {}, _START_SCHEDULER)
+
+    async def update(
+        self,
+        *,
+        description: str,
+        task_id: str,
+        cron: str = "",
+        permission_mode: TaskRunMode | None = None,
+        retries: int = 0,
+        time_zone: str = "",
+        when: str = "",
+        workflow: str = "",
+        workflow_args: dict[str, JsonValue] | None = None,
+    ) -> ScheduledTask:
+        """Change a pending scheduled task: what it runs and when, given in full.
+
+        `task_id` is the task; the other arguments are as for
+        `create_scheduled_task` and replace what the task had. Its id and
+        series stay, and its mode unless `permission_mode` is given (Auto
+        cannot be). Returns the task as it now is. Fails for an id the
+        project has no task for, and for a task already running, finished
+        or cancelled.
+        """
+        return await self._caller.rpc(
+            "update_scheduled_task",
+            UpdateScheduledTaskArgs,
+            {
+                "cron": cron,
+                "description": description,
+                "permission_mode": permission_mode,
+                "retries": retries,
+                "task_id": task_id,
+                "time_zone": time_zone,
+                "when": when,
+                "workflow": workflow,
+                "workflow_args": ({} if workflow_args is None else workflow_args),
+            },
+            _UPDATE_SCHEDULED_TASK,
+        )
 
 
 class SessionSkills:
@@ -3466,6 +3659,30 @@ class SessionWorkflows:
         be read is left out.
         """
         return await self._caller.rpc("list_workflows", WorkflowListRequest, {}, _LIST_WORKFLOWS)
+
+    def retry(
+        self, workflow_run_id: str, *, approvals: ApprovalsMode | None = None
+    ) -> Call[WorkflowRunResponse, RetryWorkflowRunEvent]:
+        """Run an ended workflow run of this session again, from the top.
+
+        `workflow_run_id` is the run; it must have failed, been cancelled
+        or been interrupted. The new run starts with the same workflow and
+        input, and its record names the old one (`retry_of`). A run keeps
+        no checkpoint: nothing the old run did is skipped or undone.
+        `approvals` is the new run's policy, as `run_workflow` takes it.
+        Returns the new run's `workflow_run_id` and `name`; its events
+        follow as `workflow_event` pushes. Fails when the session has no
+        run by that id, the run is still going or completed, or the
+        workflow no longer exists.
+
+        ``async with`` the call to follow it: it yields every ``workflow_event`` push carrying the new run's ``workflow_run_id`` and ends with that run's ``workflow_completed`` or ``workflow_failed``.
+        """
+        return self._caller.follow(
+            "retry_workflow_run",
+            WorkflowRetryRequest,
+            {"approvals": approvals, "workflow_run_id": workflow_run_id},
+            _RETRY_WORKFLOW_RUN,
+        )
 
     def run(
         self,

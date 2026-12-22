@@ -25,6 +25,7 @@ import type {
   CompactionOutcome,
   ContentDelta,
   ContextBreakdown,
+  DeletedScheduledTask,
   DialogAnswered,
   DialogShown,
   DirListResult,
@@ -60,6 +61,7 @@ import type {
   McpServerSnapshot,
   McpServerStatus,
   McpServerSummary,
+  McpSessionHeaders,
   McpToolToggleResult,
   ModelCompleted,
   ModelRegistryResult,
@@ -117,6 +119,7 @@ import type {
   StreamingDone,
   TaskCreated,
   TaskIteration,
+  TaskRunMode,
   TaskStateUpdated,
   TaskUpdated,
   TeamTurn,
@@ -167,6 +170,7 @@ export type LoginEvent = LoginResultPush | LoginStatusPush | NotificationsChange
 export type MarkSessionSeenEvent = SessionStatesChangedPush;
 export type NotificationsListEvent = NotificationsChangedPush;
 export type NotificationsMarkReadEvent = NotificationsChangedPush;
+export type RetryWorkflowRunEvent = WorkflowEventPush;
 export type RunShellEvent = BackgroundProcessDonePush | ProcessExitedPush | ProcessLinePush | ProcessStartedPush;
 export type RunWorkflowEvent = WorkflowEventPush;
 export type SetWorkspaceTrustEvent = WorkspaceTrustRequiredPush;
@@ -193,6 +197,8 @@ export const METHODS: Record<string, MethodSpec> = {
   "compact_if_needed": { wire: "compact_if_needed", python: "session.context.compact", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: null, followed: false },
   "complete_files": { wire: "complete_files", python: "session.files.complete", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "count_context_tokens": { wire: "count_context_tokens", python: "session.context.tokens", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "create_scheduled_task": { wire: "create_scheduled_task", python: "session.scheduler.create", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "delete_scheduled_task": { wire: "delete_scheduled_task", python: "session.scheduler.delete", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "discard_ephemeral_agent": { wire: "discard_ephemeral_agent", python: "session.agents.discard", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "discard_interrupted_run": { wire: "discard_interrupted_run", python: "session.runs.discard_interrupted", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "discard_pending_message": { wire: "discard_pending_message", python: "session.runs.discard_pending", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
@@ -269,6 +275,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "remove_marketplace": { wire: "remove_marketplace", python: "igni.marketplaces.remove", scope: "igni", access: "window", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "remove_plugin": { wire: "remove_plugin", python: "session.plugins.remove", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "report_visualization_verdict": { wire: "report_visualization_verdict", python: "session.visualization_verdict", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "retry_workflow_run": { wire: "retry_workflow_run", python: "session.workflows.retry", scope: "session", access: "client", reply: "rpc_response", streams: ["push_notification:workflow_event"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.workflow_run_id", source: "result.workflow_run_id" }, followed: true },
   "revoke_approver_tokens": { wire: "revoke_approver_tokens", python: "igni.approvers.revoke_tokens", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "run_shell": { wire: "run_shell", python: "session.run_shell", scope: "session", access: "window", reply: "rpc_response", streams: ["push_notification:background_process_done", "push_notification:process_exited", "push_notification:process_line", "push_notification:process_started"], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: { by: "payload.pid", source: "result.pid" }, followed: true },
   "run_workflow": { wire: "run_workflow", python: "session.workflows.run", scope: "session", access: "client", reply: "rpc_response", streams: ["push_notification:workflow_event"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.workflow_run_id", source: "result.workflow_run_id" }, followed: true },
@@ -278,6 +285,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "search_code": { wire: "search_code", python: "session.files.search", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_extension_settings": { wire: "set_extension_settings", python: "igni.extensions.set_settings", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_mcp_approval": { wire: "set_mcp_approval", python: "session.mcp.set_approval", scope: "session", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "set_mcp_session_headers": { wire: "set_mcp_session_headers", python: "session.mcp.set_session_headers", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "network", timeoutSeconds: 60, correlate: null, followed: false },
   "set_mcp_tool_enabled": { wire: "set_mcp_tool_enabled", python: "session.mcp.set_tool_enabled", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_plugin_enabled": { wire: "set_plugin_enabled", python: "session.plugins.set_enabled", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_server": { wire: "set_server", python: "igni.auth.set_server", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
@@ -291,6 +299,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "toggle_verbose": { wire: "toggle_verbose", python: "session.toggle_verbose", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "truncate_history": { wire: "truncate_history", python: "session.history.truncate", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "update_plugin": { wire: "update_plugin", python: "session.plugins.update", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: null, followed: false },
+  "update_scheduled_task": { wire: "update_scheduled_task", python: "session.scheduler.update", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "upload_attachment": { wire: "upload_attachment", python: "session.upload_attachment", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "window_model": { wire: "window_model", python: "igni.window.model", scope: "igni", access: "window", reply: "rpc_response", streams: ["push_notification:window_model_changed"], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: { by: "payload.token", source: "args.token" }, followed: true },
 };
@@ -1188,6 +1197,23 @@ export class SessionMcp {
   }
 
   /**
+   * Set the headers this session sends an `sse` or `http` MCP server.
+   *
+   * `server_name` names the server; `headers` are sent on top of the
+   * ones its configuration gives, and win over them — the person's own
+   * token, say. They are held in this session's memory only: never
+   * written, never logged, and masked wherever a tool's output would
+   * show them. A connected server is reconnected with them at once;
+   * another takes them on its next connect. `{}` drops them. Returns
+   * the header names (never their values), whether the server is
+   * connected, and why a reconnect failed. Fails for a server not
+   * configured, and for a stdio server, which carries no headers.
+   */
+  set_session_headers(headers: Record<string, string>, server_name: string): Promise<McpSessionHeaders> {
+    return this.caller.rpc<McpSessionHeaders>("set_mcp_session_headers", { headers: headers, server_name: server_name });
+  }
+
+  /**
    * Switch one MCP server's tool on or off for this project.
    *
    * `server` and `tool` name the tool; `enabled` is its new state.
@@ -1510,6 +1536,37 @@ export class SessionScheduler {
   }
 
   /**
+   * Schedule a task in this session's project: a prompt or a workflow, once or repeatedly.
+   *
+   * `description` is the prompt the agent runs; with `workflow` set,
+   * the task starts that workflow (with `workflow_args` as its input)
+   * instead, and `description` is the name it is listed under. When it
+   * runs: `when` as `/schedule` reads it (`in 30 minutes`,
+   * `daily at 9am`, `every 2 hours`…), or `cron` as a five-field
+   * expression; either is read in `time_zone`, the person's when
+   * empty. `retries` (0–5) tries a failed run again a minute later,
+   * as a new occurrence of the same series. `permission_mode` is Ask
+   * or Strict: Auto is the person's to set, in igni's window. Returns
+   * the task. Fails when the time cannot be read or Auto is asked for.
+   */
+  create(description: string, cron?: string, permission_mode?: TaskRunMode, retries?: number, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
+    return this.caller.rpc<ScheduledTask>("create_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
+  }
+
+  /**
+   * Delete a scheduled task and every occurrence of its series.
+   *
+   * `task_id` is any occurrence's `id`. A run going now is not
+   * stopped but its occurrence is cancelled, so nothing is scheduled
+   * after it. The runs' records stay (`get_scheduled_task_runs`).
+   * Returns how many occurrences were deleted. Fails for an id the
+   * project has no task for.
+   */
+  delete(task_id: string): Promise<DeletedScheduledTask> {
+    return this.caller.rpc<DeletedScheduledTask>("delete_scheduled_task", { task_id: task_id });
+  }
+
+  /**
    * Run a scheduled task's work now, in this session, and wait for the answer.
    *
    * `description` is what the task asks the agent to do (a scheduled
@@ -1571,6 +1628,20 @@ export class SessionScheduler {
    */
   start(): Call<null, StartSchedulerEvent> {
     return this.caller.follow<null, StartSchedulerEvent>("start_scheduler", {});
+  }
+
+  /**
+   * Change a pending scheduled task: what it runs and when, given in full.
+   *
+   * `task_id` is the task; the other arguments are as for
+   * `create_scheduled_task` and replace what the task had. Its id and
+   * series stay, and its mode unless `permission_mode` is given (Auto
+   * cannot be). Returns the task as it now is. Fails for an id the
+   * project has no task for, and for a task already running, finished
+   * or cancelled.
+   */
+  update(description: string, task_id: string, cron?: string, permission_mode?: TaskRunMode | null, retries?: number, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
+    return this.caller.rpc<ScheduledTask>("update_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, task_id: task_id, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
   }
 }
 
@@ -1676,6 +1747,25 @@ export class SessionWorkflows {
    */
   list(): Promise<WorkflowListItem[]> {
     return this.caller.rpc<WorkflowListItem[]>("list_workflows", {});
+  }
+
+  /**
+   * Run an ended workflow run of this session again, from the top.
+   *
+   * `workflow_run_id` is the run; it must have failed, been cancelled
+   * or been interrupted. The new run starts with the same workflow and
+   * input, and its record names the old one (`retry_of`). A run keeps
+   * no checkpoint: nothing the old run did is skipped or undone.
+   * `approvals` is the new run's policy, as `run_workflow` takes it.
+   * Returns the new run's `workflow_run_id` and `name`; its events
+   * follow as `workflow_event` pushes. Fails when the session has no
+   * run by that id, the run is still going or completed, or the
+   * workflow no longer exists.
+   *
+   * ``async with`` the call to follow it: it yields every ``workflow_event`` push carrying the new run's ``workflow_run_id`` and ends with that run's ``workflow_completed`` or ``workflow_failed``.
+   */
+  retry(workflow_run_id: string, approvals?: ApprovalsMode | null): Call<WorkflowRunResponse, RetryWorkflowRunEvent> {
+    return this.caller.follow<WorkflowRunResponse, RetryWorkflowRunEvent>("retry_workflow_run", { approvals: approvals, workflow_run_id: workflow_run_id });
   }
 
   /**

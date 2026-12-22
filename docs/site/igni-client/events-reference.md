@@ -984,7 +984,7 @@ Channel `workflow_event`; `payload` is [`WorkflowEventRecord`](/docs/sdk/igni-cl
 | `type` | `str` | required | Event kind, e.g. `workflow_meta`, `phase_*`, `agent_*`, `parallel_*`, `pipeline_*`, `log`, and the final `workflow_completed` or `workflow_failed`. |
 | `workflow_run_id` | `str` | required | Id of the workflow run the event belongs to. |
 
-**Streamed by** [`session.workflows.cancel()`](/docs/sdk/igni-client/workflows#session-workflows-cancel), [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run).
+**Streamed by** [`session.workflows.cancel()`](/docs/sdk/igni-client/workflows#session-workflows-cancel), [`session.workflows.retry()`](/docs/sdk/igni-client/workflows#session-workflows-retry), [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run).
 
 ### WorkspaceTrustRequiredPush
 
