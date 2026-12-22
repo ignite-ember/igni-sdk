@@ -18,6 +18,15 @@ export {
   type ChatFeatures,
 } from "./features.js";
 export { TOKEN_PROPERTIES, tokenStyle, type ChatTokens } from "./tokens.js";
+export {
+  SCREEN_COMPACT_BELOW,
+  ScreenFrame,
+  isCompact,
+  useElementWidth,
+  type ScreenFrameProps,
+  type ScreenLayout,
+  type ScreenLook,
+} from "./screens/ScreenFrame.js";
 export { ConversationList, type ConversationListProps } from "./ConversationList.js";
 export { Composer, type ComposerProps } from "./Composer.js";
 export { ThreadList, type ThreadListProps } from "./ThreadList.js";

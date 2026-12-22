@@ -35,14 +35,31 @@
       "node": "./dist/visualize/index.js",
       "default": "./src/visualize/index.ts"
     },
+    "./workflows": {
+      "types": "./dist/workflows/index.d.ts",
+      "node": "./dist/workflows/index.js",
+      "default": "./src/workflows/index.ts"
+    },
+    "./schedules": {
+      "types": "./dist/schedules/index.d.ts",
+      "node": "./dist/schedules/index.js",
+      "default": "./src/schedules/index.ts"
+    },
+    "./files": {
+      "types": "./dist/files/index.d.ts",
+      "node": "./dist/files/index.js",
+      "default": "./src/files/index.ts"
+    },
     "./chat.css": "./chat.css",
-    "./visualize.css": "./visualize.css"
+    "./visualize.css": "./visualize.css",
+    "./screens.css": "./screens.css"
   },
   "files": [
     "src",
     "dist",
     "chat.css",
     "visualize.css",
+    "screens.css",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
     "README.md",

@@ -1,0 +1,133 @@
+// @vitest-environment jsdom
+/**
+ * What the three screens share: the frame's layout from its own width, the
+ * status tones and time formats, client-module markers, and a stylesheet that
+ * reads only the chat's variables.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { formatDuration, formatWhen, messageOf, StatusPill, toneOf } from "./parts.js";
+import { isCompact, ScreenFrame, SCREEN_COMPACT_BELOW } from "./ScreenFrame.js";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("the frame", () => {
+  it("is compact when told, or when measured narrower than the cut", () => {
+    expect(isCompact("compact", 0)).toBe(true);
+    expect(isCompact("full", 100)).toBe(false);
+    expect(isCompact("auto", 0)).toBe(false);
+    expect(isCompact("auto", SCREEN_COMPACT_BELOW - 1)).toBe(true);
+    expect(isCompact("auto", SCREEN_COMPACT_BELOW)).toBe(false);
+  });
+
+  it("follows its own width, and lets the observer go when it unmounts", () => {
+    let report: (width: number) => void = () => undefined;
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: (entries: Array<{ contentRect: { width: number } }>) => void) {
+          report = (width) => cb([{ contentRect: { width } }]);
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    const { unmount } = render(<ScreenFrame title="Files">{(compact) => <p>{compact ? "narrow" : "wide"}</p>}</ScreenFrame>);
+    const root = screen.getByRole("region", { name: "Files" });
+    expect(screen.getByText("wide")).toBeTruthy();
+    act(() => report(400));
+    expect(screen.getByText("narrow")).toBeTruthy();
+    expect(root.getAttribute("data-layout")).toBe("compact");
+    act(() => report(900));
+    expect(root.getAttribute("data-layout")).toBe("full");
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("has a heading, its actions and the host's class", () => {
+    render(
+      <ScreenFrame title="Runs" className="mine" actions={<button>Go</button>}>
+        {() => null}
+      </ScreenFrame>,
+    );
+    expect(screen.getByRole("heading", { name: "Runs" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Go" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Runs" }).className).toBe("igni-chat igni-screen mine");
+  });
+});
+
+describe("the parts", () => {
+  it("tint a status by its tone", () => {
+    expect(toneOf("running")).toBe("running");
+    expect(toneOf("succeeded")).toBe("good");
+    expect(toneOf("gave_up")).toBe("bad");
+    expect(toneOf("interrupted")).toBe("warn");
+    expect(toneOf("whatever")).toBe("muted");
+    render(<StatusPill status="gave_up" />);
+    expect(screen.getByText("gave up").getAttribute("data-tone")).toBe("bad");
+  });
+
+  it("read durations and moments as people do", () => {
+    expect(formatDuration(undefined)).toBe("—");
+    expect(formatDuration(-1)).toBe("—");
+    expect(formatDuration(Number.NaN)).toBe("—");
+    expect(formatDuration(850)).toBe("850ms");
+    expect(formatDuration(4200)).toBe("4.2s");
+    expect(formatDuration(192_000)).toBe("3m12s");
+    expect(formatWhen(null)).toBe("—");
+    expect(formatWhen("")).toBe("—");
+    expect(formatWhen("not a date")).toBe("not a date");
+    expect(formatWhen(0)).not.toBe("—");
+    expect(messageOf(new Error("x"))).toBe("x");
+    expect(messageOf("y")).toBe("y");
+  });
+});
+
+describe("the modules and the stylesheet", () => {
+  it("mark the entries and components as client modules", () => {
+    for (const file of [
+      "../workflows/index.ts",
+      "../schedules/index.ts",
+      "../files/index.ts",
+      "../workflows/Workflows.tsx",
+      "../workflows/WorkflowRunView.tsx",
+      "../workflows/StartWorkflowForm.tsx",
+      "../schedules/Schedules.tsx",
+      "../schedules/ScheduleForm.tsx",
+      "../files/Files.tsx",
+      "ScreenFrame.tsx",
+      "parts.tsx",
+    ]) {
+      expect(readFileSync(resolve(__dirname, file), "utf-8").startsWith('"use client";\n'), file).toBe(true);
+    }
+  });
+
+  it("draw every colour from the chat's variables, scoped under the screen", () => {
+    const css = readFileSync(resolve(__dirname, "../../screens.css"), "utf-8");
+    const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(body).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(body).not.toMatch(/rgba?\(/);
+    expect(body).not.toMatch(/(^|\})\s*(html|body|:root|\*)\s*[{,]/);
+    const pkg = JSON.parse(readFileSync(resolve(__dirname, "../../package.json"), "utf-8")) as {
+      exports: Record<string, unknown>;
+      files: string[];
+    };
+    expect(pkg.exports["./screens.css"]).toBe("./screens.css");
+    expect(pkg.files).toContain("screens.css");
+    for (const entry of ["workflows", "schedules", "files"]) {
+      expect(pkg.exports[`./${entry}`]).toEqual({
+        types: `./dist/${entry}/index.d.ts`,
+        node: `./dist/${entry}/index.js`,
+        default: `./src/${entry}/index.ts`,
+      });
+    }
+  });
+});

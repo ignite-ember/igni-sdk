@@ -21,6 +21,7 @@ Needs igni-core with these RPCs (host schema 1.16.0).
 - **Parts a host turns off:** `features={{ attachments: false, thinking: false, … }}` hides threads, attachments, thinking, tool cards (a `renderTool` drawing still shows), copy, retry, stop, plans or highlighting. `composerStart` / `composerEnd` put the host's own controls in the composer.
 - **Theme tokens:** every colour, font, corner and space reads the documented `--igni-chat-*` tokens (accent, bg, surface, raised, text, muted, faint, border, success, danger, warning, font, font-mono, radius, density), set in the host's CSS or with `<Chat tokens>`. The other variables in `chat.css` are internal.
 - **On the site:** chat-react's pages and its full reference are published with the other SDKs.
+- **Workflows, schedules and files screens:** `@ignite-ember/chat-react/workflows`, `/schedules` and `/files` (with `screens.css`) are igni's app screens for a host's own app, each over a transport its backend implements: start, follow, cancel and retry workflow runs and answer their approvals; list, make, change, delete, run now and cancel scheduled tasks (prompt or workflow, words or cron, retries, Ask or Strict — never Auto); browse, search, preview, download and upload workspace files, with a read-only switch. Retry and the schedule create/update/delete RPCs need igni-core 1.0.30 or later.
 
 ## 0.10.0 — 2026-12-22
 
