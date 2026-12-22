@@ -12,7 +12,7 @@
 // nothing for a client that was away, so what it streamed in that gap is not seen.
 
 import * as access from "./access.js";
-import { ApprovalRequested, ApprovalWithdrawn } from "./approvals.js";
+import { ApprovalRequested, ApprovalWithdrawn, EditRefused } from "./approvals.js";
 import { AsyncQueue } from "./asyncQueue.js";
 import type { Connection } from "./connection.js";
 import { IgniClientError, NotAllowed, RunInterrupted } from "./errors.js";
@@ -22,10 +22,12 @@ import { Interruption, Resumption, Suspension } from "./routing.js";
 import type { StreamItem } from "./routing.js";
 import type { WireMessage } from "./wire.js";
 
-export type RunItem = Event | ApprovalRequested | ApprovalWithdrawn;
+export type RunItem = Event | ApprovalRequested | ApprovalWithdrawn | EditRefused;
 
 /** The `code` of igni's `error` refusing an answer to an approval no longer waiting. */
 export const UNKNOWN_REQUIREMENT = "unknown_requirement";
+/** The `error` code igni answers when it refuses an answer's edited arguments. */
+export const EDIT_REFUSED = "edit_refused";
 /** How an igni that sends no code words the same refusal. */
 const UNKNOWN_REQUIREMENT_TEXT = "Unknown requirement:";
 /** Why an answer was not sent: igni had said the approval stopped waiting. */
@@ -97,6 +99,13 @@ export class Run {
           const error = item as { code?: unknown; text?: unknown };
           if (namesAGoneApproval(error)) {
             yield new ApprovalWithdrawn(this.answers.get(item.id) ?? [], String(error.text ?? ""));
+            continue;
+          }
+          if (error.code === EDIT_REFUSED && this.pending) {
+            // Nothing was answered: the same approval waits for another answer.
+            this.answers.delete(item.id);
+            this.pending.answered = false;
+            yield new EditRefused(this.pending, String(error.text ?? ""));
             continue;
           }
           throw new NotAllowed(String(error.text ?? "") || "igni refused the approval");

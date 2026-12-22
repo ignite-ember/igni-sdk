@@ -5,6 +5,7 @@
 Where these methods are:
 
 - `session.permissions` — `Session.permissions`, a `SessionPermissions`
+- `session.mode` — `Session.mode`, a `SessionMode`
 
 Every method here is generated from igni-core's RPC contract; its documentation is igni's own. The examples run inside an `async` function with `igni` an open `IgniClient` and `session` one of its sessions ([Quick start](/docs/sdk/igni-client/quick-start)).
 
@@ -12,6 +13,8 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 |---|---|
 | [`session.permissions.check()`](/docs/sdk/igni-client/permissions#session-permissions-check) | Look up the saved permission level for one tool call. |
 | [`session.permissions.save_rule()`](/docs/sdk/igni-client/permissions#session-permissions-save-rule) | Save a permission rule for this session's project. |
+| [`session.mode.get()`](/docs/sdk/igni-client/permissions#session-mode-get) | This session's permission mode, the mode it started in, and the modes it may take. |
+| [`session.mode.set()`](/docs/sdk/igni-client/permissions#session-mode-set) | Switch this session's permission mode, as the window's mode chip does. |
 
 ## session.permissions.check()
 
@@ -120,4 +123,103 @@ await session.permissions.save_rule(rule="Bash(git status:*)", level="allow")
 
 ```typescript
 await session.permissions.save_rule("allow", "Bash(git status:*)");
+```
+
+## session.mode.get()
+
+This session's permission mode, the mode it started in, and the modes it may take.
+
+```python
+async def get(self) -> PermissionModeState
+```
+
+```typescript
+get(): Promise<PermissionModeState>
+```
+
+`allowed` lists the modes the organisation's managed settings, its
+group policy and the VM's approvals policy let it switch to now;
+`locked_by` says who limits them (`organisation`, `group` or
+null). `label` is the name igni's window shows. Takes no arguments.
+
+Takes no arguments.
+
+**Returns** [`PermissionModeState`](/docs/sdk/igni-client/models-reference#permissionmodestate).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `get_permission_mode`, scope `session`, area `models`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+state = await session.mode.get()
+print(state.label, state.allowed, state.locked_by)
+```
+
+```typescript
+const state = await session.mode.get();
+console.log(state.label, state.allowed, state.locked_by);
+```
+
+## session.mode.set()
+
+Switch this session's permission mode, as the window's mode chip does.
+
+```python
+async def set(self, mode: str) -> PermissionModeState
+```
+
+```typescript
+set(mode: string): Promise<PermissionModeState>
+```
+
+`mode` is a wire value (`default`, `plan`, `acceptEdits`,
+`bypassPermissions`, `dontAsk`, `unchecked`). The policy is
+never loosened: a mode it does not allow fails with
+`mode_refused` and the reason. On a change every window gets the
+`permission_mode_changed` push. Returns the session's mode state.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `mode` | `str` | required | The mode to switch to, by its wire value. |
+
+**Returns** [`PermissionModeState`](/docs/sdk/igni-client/models-reference#permissionmodestate).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `set_permission_mode`, scope `session`, area `models`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+from igni_client import ModeRefused
+
+try:
+    state = await session.mode.set("dontAsk")
+    print(state.label)
+except ModeRefused as refused:
+    print("not allowed:", refused.message)
+```
+
+```typescript
+import { ModeRefused } from "@ignite-ember/igni-client";
+
+try {
+  const state = await session.mode.set("dontAsk");
+  console.log(state.label);
+} catch (error) {
+  if (error instanceof ModeRefused) console.log("not allowed:", error.detail);
+  else throw error;
+}
 ```

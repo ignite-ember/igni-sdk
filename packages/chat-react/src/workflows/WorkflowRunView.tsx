@@ -104,6 +104,11 @@ export function WorkflowRunView({ run, onCancel, onRetry, now = Date.now() }: Wo
         </div>
       )}
       {run.retryOf && <p className="igni-screen-note">Retry of run {run.retryOf}</p>}
+      {run.secrets && (
+        <p className="igni-screen-note igni-wf-secrets">
+          {run.secrets.length ? `Secrets: ${run.secrets.join(", ")}` : "No secrets"}
+        </p>
+      )}
       {run.status === "failed" && run.error && (
         <p className="igni-screen-error" role="alert">
           Run failed: {run.error}

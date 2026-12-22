@@ -35,13 +35,16 @@ interface ChatTransport {
   listThreads?(): Promise<Thread[]>;
   openThread?(threadId: string): Promise<HistoryTurn[]>;
   decidePlan?(runId: string, decision: "approve" | "dismiss"): Promise<void>;
+  getMode?(): Promise<ModeState>; // the permission mode; without it there is no switcher
+  setMode?(mode: string): Promise<ModeState>; // rejects with igni's reason when the policy refuses
+  onMode?(onState: (state: ModeState) => void): () => void; // changes made elsewhere
 }
 ```
 
 - **Events in.** These are igni's `ServerEvent` shapes from `@ignite-ember/igni-client`, as JSON: `content_delta`, `tool_started` / `tool_completed` / `tool_error`, `run_started` / `run_completed` / `run_error`, `run_paused`, `requirement_details` / `requirement_resolved`, `info` / `error`, and `push_notification` (plans, todos, Visualize). Any other type is ignored. `events.ts` writes them out so the browser needs no Node package, and a type test keeps them assignable from igni-client's own types.
 - **Commands out.** Each one is a promise. A rejected `send` shows its message in the conversation. The relay in igni-client takes these commands as JSON (`RelayCommand`) and carries them out on the session.
 
-`relay(session, sink, { sessions, mayApprove })` forwards every run item to `sink.send(event)`. `chat.apply(command)` carries out one command and resolves with what the page reads back. Approvals answer only when `mayApprove` says the person may. Left out, the relay never answers one. That is on top of igni's own rule: through Fleet every connection may answer, while a program on the desktop needs an approver token from igni's window (`/programs`). See igni-client's README, "Who may call what".
+`relay(session, sink, { sessions, mayApprove, mayChangeMode })` forwards every run item to `sink.send(event)`. `chat.apply(command)` carries out one command and resolves with what the page reads back. Approvals answer only when `mayApprove` says the person may. Left out, the relay never answers one. That is on top of igni's own rule: through Fleet every connection may answer, while a program on the desktop needs an approver token from igni's window (`/programs`). See igni-client's README, "Who may call what".
 
 ## Headless
 
@@ -141,8 +144,30 @@ Every part is on by default. `features` turns parts off:
 | `stop` | Stop while a run is going, the button and Esc. |
 | `plans` | Submitted plans, with their approve and dismiss. |
 | `highlight` | Syntax highlighting in code blocks. |
+| `modeSwitch` | The permission mode switcher (shown only when the transport reads modes). |
 
 The composer takes the host's own controls on either side of the text: `composerStart` (after the attach button) and `composerEnd` (before Send). A host laying out the parts itself wraps them in `<ChatFeaturesContext.Provider value={chatFeatures({...})}>`.
+
+## The permission mode
+
+With `getMode` on the transport, a chip under the composer shows the thread's permission mode and changes it from a small menu. It offers **Ask** (`default`) and **Strict** (`dontAsk`) unless the host lists more in `allowedModes`: **Auto** (`bypassPermissions`), **Plan** (`plan`) or **Accept edits** (`acceptEdits`). Unchecked is never offered. igni's policy decides which of those can be picked, and is never loosened: a mode the host offers but the policy refuses is listed as "Not available here". The words never name an organisation, since the people using a host's app are not igni's members.
+
+```tsx
+<Chat
+  transport={t}
+  allowedModes={["default", "bypassPermissions", "dontAsk"]} // offer Auto too
+  defaultMode="dontAsk" // set once when a thread opens, if igni allows it
+  labels={{ modeLocked: "Not on your plan", modeRefused: (mode, reason) => `Could not switch: ${reason}` }}
+/>
+```
+
+- `defaultMode` is set once per thread, when the host offers it and igni allows it. A mode the person picks afterwards is kept.
+- `mode` and `onModeChange` let the host hold the mode: the chip shows `mode`, a pick calls `onModeChange`, and igni is asked to follow each new `mode` (once; a refusal is said, not retried).
+- A refused change is said under the chip as "Auto is not available here." igni's own reason (which may name its organisation) is shown only when the host's `labels.modeRefused` function uses it.
+- The mode is read again on igni's `permission_mode_changed` push and on the transport's `onMode`.
+- `<ChatLauncher chat={{ ... }}>` passes all of these through. The schedules screen's form takes `allowedModes` too, for a task's Approvals (Ask or Strict; Auto is never offered to a program).
+
+On the backend, `relay` answers `{ type: "get_mode" }` and `{ type: "set_mode", mode }`; it switches the mode only when `mayChangeMode(mode)` says the person may, and says a `ModeRefused` from igni as a refusal.
 
 ## Theming
 
@@ -225,10 +250,9 @@ Its component catalog is the app's, byte for byte, because the catalog is what i
 
 Parts of igni's app this package leaves out, and why.
 
-- **Edit before approve.** igni's approval wire format carries a decision, not changed arguments, so a call can only be allowed or rejected.
 - **Modal dialogs.** Approvals are an in-stream card here, and none of the app's dialogs are copied.
 - **Report export.** A tool slot is where a host draws its own preview.
-- **The app's shell.** Slash commands, mentions, permission modes, workflow chips in the composer, sub-agent activity groups and the window model are not part of this package.
+- **The app's shell.** Slash commands, mentions, workflow chips in the composer, sub-agent activity groups and the window model are not part of this package.
 
 ## License
 

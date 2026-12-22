@@ -10,9 +10,9 @@ what `Session` adds for one session. A method that streams returns a
 from __future__ import annotations
 
 import builtins
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import JsonValue, TypeAdapter
+from pydantic import Field, JsonValue, TypeAdapter
 
 from igni_client.calls import Call, Caller, MethodSpec
 from igni_client.follow import Correlation
@@ -100,6 +100,7 @@ from igni_client.models import (
     PendingMessage,
     PendingMessageArgs,
     PermissionModeChangedPush,
+    PermissionModeState,
     PickDirArgs,
     PickDirResult,
     PlanDecidedPush,
@@ -145,6 +146,7 @@ from igni_client.models import (
     SearchChatArgs,
     SearchCodeArgs,
     SearchCodeResult,
+    SecretNames,
     ServerChoice,
     ServerFound,
     SessionIdArgs,
@@ -152,6 +154,7 @@ from igni_client.models import (
     SessionStates,
     SessionStatesChangedPush,
     SetExtensionSettingsArgs,
+    SetPermissionModeArgs,
     SetServerArgs,
     SkillDefinition,
     SkillInfo,
@@ -260,6 +263,7 @@ _GET_MCP_STATUS: TypeAdapter[list[McpServerStatus]] = TypeAdapter(list[McpServer
 _GET_MODEL_REGISTRY: TypeAdapter[ModelRegistryResult] = TypeAdapter(ModelRegistryResult)
 _GET_OUTPUT_STYLES: TypeAdapter[OutputStylesResult] = TypeAdapter(OutputStylesResult)
 _GET_PENDING_MESSAGES: TypeAdapter[list[PendingMessage]] = TypeAdapter(list[PendingMessage])
+_GET_PERMISSION_MODE: TypeAdapter[PermissionModeState] = TypeAdapter(PermissionModeState)
 _GET_PLUGIN_CONTENTS: TypeAdapter[PluginContents] = TypeAdapter(PluginContents)
 _GET_PLUGIN_DETAILS: TypeAdapter[list[PluginInfo]] = TypeAdapter(list[PluginInfo])
 _GET_PROCESSING: TypeAdapter[bool] = TypeAdapter(bool)
@@ -281,6 +285,7 @@ _LIST_BACKGROUND_PROCESSES: TypeAdapter[list[ProcessRow]] = TypeAdapter(list[Pro
 _LIST_DIRS: TypeAdapter[DirListResult] = TypeAdapter(DirListResult)
 _LIST_EXTENSIONS: TypeAdapter[ExtensionListResult] = TypeAdapter(ExtensionListResult)
 _LIST_MCP_APPROVALS: TypeAdapter[list[McpApproval]] = TypeAdapter(list[McpApproval])
+_LIST_SECRET_NAMES: TypeAdapter[SecretNames] = TypeAdapter(SecretNames)
 _LIST_SESSION_STATES: TypeAdapter[SessionStates] = TypeAdapter(SessionStates)
 _LIST_SESSIONS: TypeAdapter[SessionListResult] = TypeAdapter(SessionListResult)
 _LIST_WORKFLOW_EVENTS: TypeAdapter[WorkflowEventsPage] = TypeAdapter(WorkflowEventsPage)
@@ -326,6 +331,7 @@ _SET_EXTENSION_SETTINGS: TypeAdapter[ExtensionListResult] = TypeAdapter(Extensio
 _SET_MCP_APPROVAL: TypeAdapter[McpApproval] = TypeAdapter(McpApproval)
 _SET_MCP_SESSION_HEADERS: TypeAdapter[McpSessionHeaders] = TypeAdapter(McpSessionHeaders)
 _SET_MCP_TOOL_ENABLED: TypeAdapter[McpToolToggleResult] = TypeAdapter(McpToolToggleResult)
+_SET_PERMISSION_MODE: TypeAdapter[PermissionModeState] = TypeAdapter(PermissionModeState)
 _SET_PLUGIN_ENABLED: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
 _SET_SERVER: TypeAdapter[ServerChoice] = TypeAdapter(ServerChoice)
 _SET_TIME_ZONE: TypeAdapter[TimeZoneResult] = TypeAdapter(TimeZoneResult)
@@ -1023,6 +1029,19 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "get_permission_mode": MethodSpec(
+        wire="get_permission_mode",
+        python="session.mode.get",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
     "get_plugin_contents": MethodSpec(
         wire="get_plugin_contents",
         python="session.plugins.contents",
@@ -1286,6 +1305,19 @@ METHODS: dict[str, MethodSpec] = {
     "list_mcp_approvals": MethodSpec(
         wire="list_mcp_approvals",
         python="session.mcp.list_approvals",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
+    "list_secret_names": MethodSpec(
+        wire="list_secret_names",
+        python="session.secret_names",
         scope="session",
         access="client",
         reply="rpc_response",
@@ -1835,6 +1867,19 @@ METHODS: dict[str, MethodSpec] = {
         may_stream=(),
         duration="io",
         timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
+    "set_permission_mode": MethodSpec(
+        wire="set_permission_mode",
+        python="session.mode.set",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
         correlate=None,
         followed=False,
     ),
@@ -3050,6 +3095,36 @@ class SessionMcp:
         return await self._caller.rpc("get_mcp_status", NoArgs, {}, _GET_MCP_STATUS)
 
 
+class SessionMode:
+    """This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows."""
+
+    def __init__(self, caller: Caller) -> None:
+        self._caller = caller
+
+    async def get(self) -> PermissionModeState:
+        """This session's permission mode, the mode it started in, and the modes it may take.
+
+        `allowed` lists the modes the organisation's managed settings, its
+        group policy and the VM's approvals policy let it switch to now;
+        `locked_by` says who limits them (`organisation`, `group` or
+        null). `label` is the name igni's window shows. Takes no arguments.
+        """
+        return await self._caller.rpc("get_permission_mode", NoArgs, {}, _GET_PERMISSION_MODE)
+
+    async def set(self, mode: str) -> PermissionModeState:
+        """Switch this session's permission mode, as the window's mode chip does.
+
+        `mode` is a wire value (`default`, `plan`, `acceptEdits`,
+        `bypassPermissions`, `dontAsk`, `unchecked`). The policy is
+        never loosened: a mode it does not allow fails with
+        `mode_refused` and the reason. On a change every window gets the
+        `permission_mode_changed` push. Returns the session's mode state.
+        """
+        return await self._caller.rpc(
+            "set_permission_mode", SetPermissionModeArgs, {"mode": mode}, _SET_PERMISSION_MODE
+        )
+
+
 class SessionModels:
     """The models this session can use, and switching between them."""
 
@@ -3391,6 +3466,8 @@ class SessionScheduler:
         cron: str = "",
         permission_mode: TaskRunMode = "default",
         retries: int = 0,
+        secrets: builtins.list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]]
+        | None = None,
         time_zone: str = "",
         when: str = "",
         workflow: str = "",
@@ -3405,7 +3482,9 @@ class SessionScheduler:
         `daily at 9am`, `every 2 hours`…), or `cron` as a five-field
         expression; either is read in `time_zone`, the person's when
         empty. `retries` (0–5) tries a failed run again a minute later,
-        as a new occurrence of the same series. `permission_mode` is Ask
+        as a new occurrence of the same series. `secrets` holds every
+        run's shell commands to the named secrets only (left out: all the
+        VM holds; a name it does not hold fails the run). `permission_mode` is Ask
         or Strict: Auto is the person's to set, in igni's window. Returns
         the task. Fails when the time cannot be read or Auto is asked for.
         """
@@ -3417,6 +3496,7 @@ class SessionScheduler:
                 "description": description,
                 "permission_mode": permission_mode,
                 "retries": retries,
+                "secrets": secrets,
                 "time_zone": time_zone,
                 "when": when,
                 "workflow": workflow,
@@ -3519,6 +3599,8 @@ class SessionScheduler:
         cron: str = "",
         permission_mode: TaskRunMode | None = None,
         retries: int = 0,
+        secrets: builtins.list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]]
+        | None = None,
         time_zone: str = "",
         when: str = "",
         workflow: str = "",
@@ -3541,6 +3623,7 @@ class SessionScheduler:
                 "description": description,
                 "permission_mode": permission_mode,
                 "retries": retries,
+                "secrets": secrets,
                 "task_id": task_id,
                 "time_zone": time_zone,
                 "when": when,
@@ -3690,6 +3773,8 @@ class SessionWorkflows:
         *,
         approvals: ApprovalsMode | None = None,
         args: dict[str, JsonValue] | None = None,
+        secrets: builtins.list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]]
+        | None = None,
     ) -> Call[WorkflowRunResponse, RunWorkflowEvent]:
         """Start a workflow in this session and return its run id at once.
 
@@ -3698,15 +3783,22 @@ class SessionWorkflows:
         `workflow_run_id` and `name`. The run goes on in the
         background: each step it takes is pushed as `workflow_event`
         carrying that id, ending with `workflow_completed` or
-        `workflow_failed`. Fails when there is no such workflow or the
-        workflow runtime is missing.
+        `workflow_failed`. `secrets` holds the run's shell commands to
+        the named secrets only (the workflow's `meta.secrets` when left
+        out). Fails when there is no such workflow, the workflow runtime is
+        missing, or a named secret is not held.
 
         ``async with`` the call to follow it: it yields every ``workflow_event`` push carrying the ``workflow_run_id`` igni answered with — those that came before the answer too — and ends with the run's ``workflow_completed`` or ``workflow_failed``.
         """
         return self._caller.follow(
             "run_workflow",
             WorkflowRunRequest,
-            {"approvals": approvals, "args": ({} if args is None else args), "name": name},
+            {
+                "approvals": approvals,
+                "args": ({} if args is None else args),
+                "name": name,
+                "secrets": secrets,
+            },
             _RUN_WORKFLOW,
         )
 
@@ -3842,6 +3934,8 @@ class SessionApi:
     """This session's loop: a task the agent repeats until it is done."""
     mcp: SessionMcp
     """MCP servers this session connects to, and their tools."""
+    mode: SessionMode
+    """This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows."""
     models: SessionModels
     """The models this session can use, and switching between them."""
     permissions: SessionPermissions
@@ -3871,6 +3965,7 @@ class SessionApi:
         self.hooks = SessionHooks(caller)
         self.loop = SessionLoop(caller)
         self.mcp = SessionMcp(caller)
+        self.mode = SessionMode(caller)
         self.models = SessionModels(caller)
         self.permissions = SessionPermissions(caller)
         self.plan = SessionPlan(caller)
@@ -4015,6 +4110,15 @@ class SessionApi:
         does not stop a run at it, the client decides what to do.
         """
         return await self._caller.rpc("get_run_timeout", NoArgs, {}, _GET_RUN_TIMEOUT)
+
+    async def secret_names(self) -> SecretNames:
+        """The names of the secrets this VM holds, sorted; never a value.
+
+        The organisation gives a VM its secrets (by group, app, profile and
+        space). A scheduled task's or a workflow run's `secrets` names some
+        of them to hold its shell commands to those only.
+        """
+        return await self._caller.rpc("list_secret_names", NoArgs, {}, _LIST_SECRET_NAMES)
 
     async def shutdown(self) -> None:
         """Wind this session down: its hooks, its agents, its MCP servers, its scheduler.

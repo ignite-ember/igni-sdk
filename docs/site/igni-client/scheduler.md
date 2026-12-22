@@ -82,6 +82,7 @@ async def create(
     cron: str = '',
     permission_mode: TaskRunMode = 'default',
     retries: int = 0,
+    secrets: list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] | None = None,
     time_zone: str = '',
     when: str = '',
     workflow: str = '',
@@ -95,6 +96,7 @@ create(
   cron?: string,
   permission_mode?: TaskRunMode,
   retries?: number,
+  secrets?: string[] | null,
   time_zone?: string,
   when?: string,
   workflow?: string,
@@ -109,7 +111,9 @@ runs: `when` as `/schedule` reads it (`in 30 minutes`,
 `daily at 9am`, `every 2 hours`…), or `cron` as a five-field
 expression; either is read in `time_zone`, the person's when
 empty. `retries` (0–5) tries a failed run again a minute later,
-as a new occurrence of the same series. `permission_mode` is Ask
+as a new occurrence of the same series. `secrets` holds every
+run's shell commands to the named secrets only (left out: all the
+VM holds; a name it does not hold fails the run). `permission_mode` is Ask
 or Strict: Auto is the person's to set, in igni's window. Returns
 the task. Fails when the time cannot be read or Auto is asked for.
 
@@ -119,6 +123,7 @@ the task. Fails when the time cannot be read or Auto is asked for.
 | `description` | `str` | required | The prompt the agent runs; for a workflow task, the name it is listed under. |
 | `permission_mode` | [`TaskRunMode`](/docs/sdk/igni-client/models-reference#taskrunmode) | `'default'` | `default` (Ask: pause and ask) or `dontAsk` (Strict: refuse what is not allowed). Auto is the person's to set, in igni's window. |
 | `retries` | `int` | `0` | How many times a failed run is tried again, a minute apart; at most 5. |
+| `secrets` | `list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] \| None` | `None` | The only named secrets the task's runs' shell commands get, by name; omit or null for every secret the VM holds, `[]` for none. A name the VM does not hold fails the run. |
 | `time_zone` | `str` | `''` | The IANA zone the times are read in; empty for the person's (`igni.scheduler.set_time_zone()`). |
 | `when` | `str` | `''` | When it runs, as the `/schedule` command reads it: `in 30 minutes`, `at 5pm`, `2026-03-20 14:00`, or a repeat such as `every 2 hours`, `daily at 9am`, `weekly`. Leave empty when `cron` is given. |
 | `workflow` | `str` | `''` | A workflow to start instead of a prompt, by name; empty for none. |
@@ -145,13 +150,14 @@ task = await session.scheduler.create(
     workflow="nightly",
     workflow_args={"framework": "ISO 27001"},
     retries=2,
+    secrets=["ISORA_TOKEN"],
 )
 print(task.id, task.recurrence)
 ```
 
 ```typescript
 const task = await session.scheduler.create(
-  "Nightly controls check", "0 2 * * 1-5", "default", 2, "Europe/Amsterdam", "", "nightly",
+  "Nightly controls check", "0 2 * * 1-5", "default", 2, ["ISORA_TOKEN"], "Europe/Amsterdam", "", "nightly",
   { framework: "ISO 27001" },
 );
 console.log(task.id, task.recurrence);
@@ -449,6 +455,7 @@ async def update(
     cron: str = '',
     permission_mode: TaskRunMode | None = None,
     retries: int = 0,
+    secrets: list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] | None = None,
     time_zone: str = '',
     when: str = '',
     workflow: str = '',
@@ -463,6 +470,7 @@ update(
   cron?: string,
   permission_mode?: TaskRunMode | null,
   retries?: number,
+  secrets?: string[] | null,
   time_zone?: string,
   when?: string,
   workflow?: string,
@@ -483,6 +491,7 @@ or cancelled.
 | `description` | `str` | required | The prompt the agent runs; for a workflow task, the name it is listed under. |
 | `permission_mode` | [`TaskRunMode`](/docs/sdk/igni-client/models-reference#taskrunmode)` \| None` | `None` | `default` (Ask) or `dontAsk` (Strict); omit to keep the task's mode. |
 | `retries` | `int` | `0` | How many times a failed run is tried again, a minute apart; at most 5. |
+| `secrets` | `list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] \| None` | `None` | The only named secrets the task's runs' shell commands get, by name; omit or null for every secret the VM holds, `[]` for none. A name the VM does not hold fails the run. |
 | `task_id` | `str` | required | The task's `id`, as `session.scheduler.list()` lists it. |
 | `time_zone` | `str` | `''` | The IANA zone the times are read in; empty for the person's (`igni.scheduler.set_time_zone()`). |
 | `when` | `str` | `''` | When it runs, as the `/schedule` command reads it: `in 30 minutes`, `at 5pm`, `2026-03-20 14:00`, or a repeat such as `every 2 hours`, `daily at 9am`, `weekly`. Leave empty when `cron` is given. |
@@ -512,7 +521,7 @@ for task in await session.scheduler.list(include_done=False):
 
 ```typescript
 for (const task of await session.scheduler.list(false)) {
-  const changed = await session.scheduler.update(task.description, task.id, "", null, 0, "", "every 2 hours");
+  const changed = await session.scheduler.update(task.description, task.id, "", null, 0, null, "", "every 2 hours");
   console.log(changed.recurrence);
 }
 ```

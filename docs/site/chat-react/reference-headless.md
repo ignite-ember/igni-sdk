@@ -44,19 +44,20 @@ The chat's commands. Each resolves; one the backend refused is said in
  the conversation as an error, and changes nothing else. `upload` alone
  rejects, for the composer to say which file it could not attach.
 
-| Member | Kind | Type |
-|---|---|---|
-| `state` | field | `ChatState` |
-| `threads` | field | `Thread[]` |
-| `threadId` | field | `string \| null` |
-| `send` | method | `(text: string, attachments?: Attachment[]) => Promise<void>` |
-| `approve` | method | `(itemId: number, runId: string, decisions: ApprovalDecision[]) => Promise<void>` |
-| `stop` | method | `() => Promise<void>` |
-| `retry` | method | `() => Promise<void>` |
-| `upload` | method | `(file: File) => Promise<Attachment>` |
-| `openThread` | method | `(threadId: string) => Promise<void>` |
-| `refreshThreads` | method | `() => Promise<void>` |
-| `decidePlan` | method | `(runId: string, decision: "approve" \| "dismiss") => Promise<void>` |
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `state` | field | `ChatState` | The conversation as drawn: its items, and whether a run is going. |
+| `threads` | field | `Thread[]` | The threads the person may open, as `refreshThreads` last read them. |
+| `threadId` | field | `string \| null` | The open thread; null before one is opened. |
+| `send` | method | `(text: string, attachments?: Attachment[]) => Promise<void>` | Send a prompt with files `upload` stored. |
+| `approve` | method | `(itemId: number, runId: string, decisions: ApprovalDecision[]) => Promise<void>` | Answer the approval card `itemId` of run `runId`. |
+| `stop` | method | `() => Promise<void>` | Stop the run going. |
+| `retry` | method | `() => Promise<void>` | Send the last prompt again, superseding the run that was cut off. |
+| `upload` | method | `(file: File) => Promise<Attachment>` | Store a file for the next prompt; rejects when it cannot. |
+| `openThread` | method | `(threadId: string) => Promise<void>` | Open `threadId` and show its past turns. |
+| `refreshThreads` | method | `() => Promise<void>` | Read the thread list again. |
+| `decidePlan` | method | `(runId: string, decision: "approve" \| "dismiss") => Promise<void>` | Approve or dismiss the plan run `runId` submitted. |
+| `modeChanges` | field | `number` | Counts igni's `permission_mode_changed` pushes in the stream: the mode is read again on each. |
 
 ### ChatController.send()
 
@@ -146,6 +147,9 @@ How the page reaches the host's backend: igni's events in, commands out (README,
 | `listThreads?` | method | `() => Promise<Thread[]>` | The threads the person may open, newest first. Optional: a chat without a thread list leaves it out. |
 | `openThread?` | method | `(threadId: string) => Promise<HistoryTurn[]>` | Make `threadId` the open thread, and answer its past turns. |
 | `decidePlan?` | method | `(runId: string, decision: "approve" \| "dismiss") => Promise<void>` | Approve or refine a submitted plan. Optional. |
+| `getMode?` | method | `() => Promise<ModeState>` | The open thread's permission mode and what the policy allows (`get_permission_mode`). Optional: without it the chat shows no mode switcher. |
+| `setMode?` | method | `(mode: string) => Promise<ModeState>` | Switch the open thread's mode (`set_permission_mode`); rejects with igni's reason when the policy refuses it. |
+| `onMode?` | method | `(onState: (state: ModeState) => void) => Unsubscribe` | Every change of the mode made elsewhere (another window, plan approval), as it happens. Optional. |
 
 ### ChatTransport.subscribe()
 
@@ -191,6 +195,18 @@ How the page reaches the host's backend: igni's events in, commands out (README,
 |---|---|---|---|
 | `runId` | `string` | required | Not documented yet. |
 | `decision` | `"approve" \| "dismiss"` | required | Not documented yet. |
+
+### ChatTransport.setMode()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `mode` | `string` | required | Not documented yet. |
+
+### ChatTransport.onMode()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `onState` | `(state: ModeState) => void` | required | Not documented yet. |
 
 ## ChatState
 
@@ -247,14 +263,14 @@ The person's own message, as the chat shows it before igni answers.
 ## answered
 
 ```typescript
-function answered(state: ChatState, itemId: number, _decisions: ApprovalDecision[]): ChatState
+function answered(state: ChatState, itemId: number, decisions: ApprovalDecision[]): ChatState
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `state` | `ChatState` | required | Not documented yet. |
 | `itemId` | `number` | required | Not documented yet. |
-| `_decisions` | `ApprovalDecision[]` | required | Not documented yet. |
+| `decisions` | `ApprovalDecision[]` | required | Not documented yet. |
 
 The approval card answered here: it shows the answer was given and waits no more.
 

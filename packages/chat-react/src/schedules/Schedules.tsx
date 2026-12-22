@@ -26,6 +26,8 @@ export interface SchedulesProps extends ScreenLook {
   refreshEveryMs?: number;
   /** The screen's heading; "Scheduled tasks" by default. */
   title?: string;
+  /** The approvals modes the form offers a task (`default` Ask, `dontAsk` Strict); never Auto. */
+  allowedModes?: readonly string[];
 }
 
 /** Which tasks the list shows. */
@@ -60,7 +62,7 @@ function modeLabel(mode: ScheduledTaskInfo["permission_mode"]): string {
 }
 
 /** igni's scheduled tasks: list, make, change, delete, run now, cancel, and each task's runs. */
-export function Schedules({ transport, workflows, refreshEveryMs = 5000, title = "Scheduled tasks", ...look }: SchedulesProps) {
+export function Schedules({ transport, workflows, refreshEveryMs = 5000, title = "Scheduled tasks", allowedModes, ...look }: SchedulesProps) {
   const [tasks, setTasks] = useState<ScheduledTaskInfo[] | null>(null);
   const [runs, setRuns] = useState<ScheduledRunInfo[] | null>(null);
   const [filter, setFilter] = useState<TaskFilter>("active");
@@ -75,6 +77,20 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
   const listId = useId();
+  const [secretNames, setSecretNames] = useState<string[] | undefined>(undefined);
+
+  // The VM's secret names, once: a run's secrets choice is offered only when the host lists them.
+  useEffect(() => {
+    if (!transport.listSecretNames) return;
+    let live = true;
+    transport.listSecretNames().then(
+      (names) => live && setSecretNames(names),
+      () => live && setSecretNames(undefined),
+    );
+    return () => {
+      live = false;
+    };
+  }, [transport]);
 
   const refresh = useCallback(async () => {
     try {
@@ -173,6 +189,8 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           key={view.kind === "edit" ? view.id : "new"}
           task={view.kind === "edit" ? open : undefined}
           workflows={workflows}
+          secretNames={secretNames}
+          allowedModes={allowedModes}
           onSave={save}
           onCancel={view.kind === "edit" ? () => setView({ kind: "task", id: view.id }) : back}
         />
@@ -260,6 +278,11 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
               <StatusPill status={r.outcome} />
               <span className="igni-screen-item-sub">{formatWhen(r.fired_at)}</span>
               {r.detail && <span className="igni-screen-item-sub">{r.detail}</span>}
+              {r.secrets && (
+                <span className="igni-screen-item-sub">
+                  {r.secrets.length ? `Secrets: ${r.secrets.join(", ")}` : "No secrets"}
+                </span>
+              )}
             </li>
           ))}
         </ul>

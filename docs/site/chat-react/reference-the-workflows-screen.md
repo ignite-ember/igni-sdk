@@ -23,7 +23,7 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`fromDetail`](#fromdetail) | function | `workflows/runModel.ts` | The run a `get_workflow_run` report describes. |
 | [`applyEvent`](#applyevent) | function | `workflows/runModel.ts` | The run with one push folded in; a push of another run, or one already folded, changes nothing. |
 | [`foldApproval`](#foldapproval) | function | `workflows/approvals.ts` | The questions with one approval event folded in; ids count up from 1. |
-| [`markAnswered`](#markanswered) | function | `workflows/approvals.ts` | The questions with one marked answered here. |
+| [`markAnswered`](#markanswered) | function | `workflows/approvals.ts` | The questions with one marked answered here; changed arguments wait for igni's word. |
 
 ## WorkflowsProps
 
@@ -99,7 +99,8 @@ A start form's props: the workflow, and what starting it does.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `workflow` | field | `WorkflowInfo` | The workflow to start, as `list_workflows` lists it. |
-| `onStart` | field | `(args: Record<string, unknown>) => Promise<void> \| void` | Start it with this input; a rejection is shown under the form. |
+| `onStart` | field | `(args: Record<string, unknown>, secrets?: string[] \| null) => Promise<void> \| void` | Start it with this input (and, with a secrets choice, the secrets it gets); a rejection is shown under the form. |
+| `secretNames?` | field | `readonly string[]` | The secret names the VM holds; left out, there is no secrets choice and the workflow's own default applies. |
 | `onBack?` | field | `() => void` | Leave the form; left out, there is no Back. |
 
 ## readArgs
@@ -117,14 +118,15 @@ The input as an object, or why it is not one.
 ## StartWorkflowForm
 
 ```typescript
-function StartWorkflowForm({ workflow, onStart, onBack }: StartWorkflowFormProps)
+function StartWorkflowForm({ workflow, onStart, onBack, secretNames }: StartWorkflowFormProps)
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `workflow` | `WorkflowInfo` | required | Not documented yet. |
-| `onStart` | `(args: Record<string, unknown>) => Promise<void> \| void` | required | Not documented yet. |
+| `onStart` | `(args: Record<string, unknown>, secrets?: string[] \| null) => Promise<void> \| void` | required | Not documented yet. |
 | `onBack` | `() => void` | optional | Not documented yet. |
+| `secretNames` | `readonly string[]` | optional | Not documented yet. |
 
 The form that starts a workflow.
 
@@ -186,6 +188,7 @@ The run, folded.
 | `result?` | field | `unknown` | What it returned, once it completed. |
 | `error?` | field | `string` | Why it failed, once it failed. |
 | `retryOf?` | field | `string` | The run this one tries again, when it is a retry. |
+| `secrets?` | field | `string[]` | The only secrets the run got; absent: every secret the VM holds. |
 | `lastSeq` | field | `number` | `run_seq` of the last event folded in. |
 
 ## isEnded
@@ -257,12 +260,13 @@ The questions with one approval event folded in; ids count up from 1.
 ## markAnswered
 
 ```typescript
-function markAnswered(items: readonly ApprovalItem[], id: number): ApprovalItem[]
+function markAnswered(items: readonly ApprovalItem[], id: number, decisions: readonly ApprovalDecision[] = []): ApprovalItem[]
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `items` | `readonly ApprovalItem[]` | required | Not documented yet. |
 | `id` | `number` | required | Not documented yet. |
+| `decisions` | `readonly ApprovalDecision[]` | `[]` | Not documented yet. |
 
-The questions with one marked answered here.
+The questions with one marked answered here; changed arguments wait for igni's word.

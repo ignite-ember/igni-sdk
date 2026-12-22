@@ -409,6 +409,19 @@ print(info.text)
 toggled = await session.mcp.set_tool_enabled(server="github", tool="delete_repo", enabled=False)
 print(toggled.tool, toggled.enabled)
 """,
+    "get_permission_mode": """
+state = await session.mode.get()
+print(state.label, state.allowed, state.locked_by)
+""",
+    "set_permission_mode": """
+from igni_client import ModeRefused
+
+try:
+    state = await session.mode.set("dontAsk")
+    print(state.label)
+except ModeRefused as refused:
+    print("not allowed:", refused.message)
+""",
     "create_scheduled_task": """
 task = await session.scheduler.create(
     "Nightly controls check",
@@ -417,6 +430,7 @@ task = await session.scheduler.create(
     workflow="nightly",
     workflow_args={"framework": "ISO 27001"},
     retries=2,
+    secrets=["ISORA_TOKEN"],
 )
 print(task.id, task.recurrence)
 """,
@@ -883,16 +897,31 @@ console.log(info.text);
 const toggled = await session.mcp.set_tool_enabled(false, "github", "delete_repo");
 console.log(toggled.tool, toggled.enabled);
 """,
+    "get_permission_mode": """
+const state = await session.mode.get();
+console.log(state.label, state.allowed, state.locked_by);
+""",
+    "set_permission_mode": """
+import { ModeRefused } from "@ignite-ember/igni-client";
+
+try {
+  const state = await session.mode.set("dontAsk");
+  console.log(state.label);
+} catch (error) {
+  if (error instanceof ModeRefused) console.log("not allowed:", error.detail);
+  else throw error;
+}
+""",
     "create_scheduled_task": """
 const task = await session.scheduler.create(
-  "Nightly controls check", "0 2 * * 1-5", "default", 2, "Europe/Amsterdam", "", "nightly",
+  "Nightly controls check", "0 2 * * 1-5", "default", 2, ["ISORA_TOKEN"], "Europe/Amsterdam", "", "nightly",
   { framework: "ISO 27001" },
 );
 console.log(task.id, task.recurrence);
 """,
     "update_scheduled_task": """
 for (const task of await session.scheduler.list(false)) {
-  const changed = await session.scheduler.update(task.description, task.id, "", null, 0, "", "every 2 hours");
+  const changed = await session.scheduler.update(task.description, task.id, "", null, 0, null, "", "every 2 hours");
   console.log(changed.recurrence);
 }
 """,

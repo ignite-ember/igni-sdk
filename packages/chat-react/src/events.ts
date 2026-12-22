@@ -85,6 +85,8 @@ export interface Requirement extends Envelope {
   details?: string;
   details_pending?: boolean;
   agent_path?: string[];
+  /** Whether the person may change the call's arguments before allowing it once. */
+  editable?: boolean;
 }
 
 export interface RunPaused extends Envelope {
@@ -103,6 +105,12 @@ export interface RequirementDetails extends Envelope {
 export interface RequirementResolved extends Envelope {
   type?: "requirement_resolved";
   requirement_id?: string;
+  /** The call ran with arguments the person changed. */
+  edited?: boolean;
+  /** For an edited call: the arguments the model asked for. */
+  original_args?: Record<string, JsonValue> | null;
+  /** For an edited call: the arguments it ran with. */
+  edited_args?: Record<string, JsonValue> | null;
 }
 
 export interface InfoMessage extends Envelope {
@@ -150,6 +158,8 @@ export interface ApprovalDecision {
   action: "confirm" | "reject";
   /** `once`, `always` or `similar` with `confirm`; `once` or `deny` with `reject`. */
   choice: "once" | "always" | "similar" | "deny";
+  /** With `confirm` and `once` on an `editable` call: the arguments to run it with instead. */
+  edited_args?: Record<string, JsonValue> | null;
 }
 
 /** One past turn, as `get_chat_history` answers it (its common fields). */

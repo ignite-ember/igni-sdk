@@ -19,7 +19,7 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 
 from igni_client import access
-from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn
+from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn, EditRefused
 from igni_client.connection import Connection
 from igni_client.errors import IgniClientError, NotAllowed, RunInterrupted
 from igni_client.models import (
@@ -41,6 +41,8 @@ STILL_GOING = frozenset({"running", "waiting"})
 
 #: The `code` of igni's `error` refusing an answer to an approval no longer waiting.
 UNKNOWN_REQUIREMENT = "unknown_requirement"
+#: The `error` code igni answers when it refuses an answer's edited arguments.
+EDIT_REFUSED = "edit_refused"
 #: How an igni that sends no code words the same refusal.
 _UNKNOWN_REQUIREMENT_TEXT = "Unknown requirement:"
 #: Why an answer was not sent: igni had said the approval stopped waiting.
@@ -50,7 +52,7 @@ _NOT_SENT = (
 )
 
 #: What a run's loop yields: igni's events, its approvals, and approvals withdrawn.
-RunItem = Event | ApprovalRequested | ApprovalWithdrawn
+RunItem = Event | ApprovalRequested | ApprovalWithdrawn | EditRefused
 
 
 def names_a_gone_approval(error: ErrorMessage) -> bool:
@@ -114,6 +116,12 @@ class Run:
                 if isinstance(item, ErrorMessage) and item.id in self._answers:
                     if names_a_gone_approval(item):
                         yield ApprovalWithdrawn(self._answers[item.id], item.text)
+                        continue
+                    if item.code == EDIT_REFUSED and self._pending is not None:
+                        # Nothing was answered: the same approval waits for another answer.
+                        self._answers.pop(item.id, None)
+                        self._pending.answered = False
+                        yield EditRefused(self._pending, item.text)
                         continue
                     # igni refused the answer: this program may not approve.
                     raise NotAllowed(item.text or "igni refused the approval")

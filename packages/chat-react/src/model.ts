@@ -6,7 +6,7 @@
  */
 
 import type { PlanTask } from "./planTasks.js";
-import type { Requirement } from "./events.js";
+import type { JsonValue, Requirement } from "./events.js";
 
 /** A row of a file edit's diff, as `tool_completed.diff_rows` carries it. */
 export type DiffRow = [string, string];
@@ -85,6 +85,18 @@ export interface ApprovalItem {
   state: "pending" | "answered" | "withdrawn";
   /** The requirement ids igni says are resolved. */
   resolved: string[];
+  /** Calls answered here with changed arguments, until igni accepts or refuses them. */
+  editsSent?: string[];
+  /** Why igni refused the last changed arguments; the card waits again. */
+  refusal?: string;
+  /** The calls that ran with changed arguments: what the model asked, and what ran. */
+  changes?: Record<string, ApprovalChange>;
+}
+
+/** One call the person changed before allowing it. */
+export interface ApprovalChange {
+  before: Record<string, JsonValue> | null;
+  after: Record<string, JsonValue> | null;
 }
 
 /** A plan submitted through `exit_plan_mode` (`plan_submitted` push). */

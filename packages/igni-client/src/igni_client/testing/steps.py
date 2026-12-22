@@ -69,6 +69,14 @@ class Steps:
         )
 
     @staticmethod
+    def editable_approval(tool_name: str, *, requirement_id: str = "", **tool_args: Any) -> Pause:
+        """A step that pauses the run until a call to `tool_name` is answered; its arguments may be changed."""
+        pause = Steps.approval(tool_name, requirement_id=requirement_id, **tool_args)
+        for requirement in pause.requirements:
+            requirement.editable = True
+        return pause
+
+    @staticmethod
     def rejected() -> list[Step]:
         """How a run resumes when its call was refused: the call never ran, and it says so.
 

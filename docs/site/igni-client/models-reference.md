@@ -636,6 +636,22 @@ What a successful `switch_model` answers.
 
 **Returned by** [`session.models.switch()`](/docs/sdk/igni-client/models#session-models-switch).
 
+## Permissions
+
+### PermissionModeState
+
+The mode a session is in, where it started, and which modes the policy allows now.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `allowed` | `list[str]` | required | The modes the organisation's policy lets this session switch to now. |
+| `label` | `str` | required | The mode's name as igni's window shows it, e.g. `Auto`. |
+| `locked_by` | `Literal['organisation', 'group'] \| None` | required | Who limits the modes: the organisation's managed settings, its group policy, or nobody (null). |
+| `mode` | `str` | required | The mode now: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`. |
+| `started_in` | `str` | required | The mode the session started in. |
+
+**Returned by** [`session.mode.get()`](/docs/sdk/igni-client/permissions#session-mode-get), [`session.mode.set()`](/docs/sdk/igni-client/permissions#session-mode-set).
+
 ## Workspace trust
 
 ### WorkspaceTrustStatus
@@ -805,6 +821,16 @@ the id its `process_*` pushes carry.
 | `pid` | `int \| None` | `None` | The process's id, once it started; `null` when it could not start. |
 
 **Returned by** [`session.run_shell()`](/docs/sdk/igni-client/shell-and-processes#session-run-shell).
+
+### SecretNames
+
+The names of the secrets this VM holds; never a value.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `names` | `list[str]` | required | Each held secret's name, sorted: what a run's `secrets` may name. |
+
+**Returned by** [`session.secret_names()`](/docs/sdk/igni-client/shell-and-processes#session-secret-names).
 
 ### StopProcessResult
 
@@ -1051,6 +1077,7 @@ One firing of a scheduled task, its session, and how it ended.
 | `output_tokens` | `int` | `0` | Tokens the model produced over the run. |
 | `retry_of` | `str` | `''` | The `run_id` of the failed run this one tried again; empty if none. |
 | `run_id` | `str` | required | The run's id. |
+| `secrets` | `list[str] \| None` | `None` | The names of the only secrets the run's shell commands got; null for all the VM held. Never a value. |
 | `session_deleted` | `bool` | `False` | True once the run's session was deleted to keep the task's last runs only. |
 | `session_id` | `str` | required | The session the run ran in; open it to watch the run. |
 | `task_id` | `str` | required | The task the run belongs to: its `series_id`, shared by every occurrence. |
@@ -1082,6 +1109,7 @@ retries left.
 | `retries` | `int` | `0` | How many times a failed run is tried again, a minute apart; at most 5. |
 | `retry_of` | `str` | `''` | The `run_id` of the failed run this occurrence tries again. |
 | `scheduled_at` | `datetime` | required | When the task is due to run, as a wall-clock time in its `time_zone`. |
+| `secrets` | `list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] \| None` | `None` | The only named secrets the task's runs' shell commands get; null for all the VM holds, `[]` for none. |
 | `series_id` | `str` | `''` | The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`. |
 | `status` | [`TaskStatus`](/docs/sdk/igni-client/models-reference#taskstatus) | `'pending'` | Where the task is in its lifecycle. |
 | `time_zone` | `str` | `''` | The IANA time zone `scheduled_at` is read in, e.g. `Europe/Amsterdam`; empty means the machine's own zone. |
@@ -1186,6 +1214,7 @@ A workflow script available to run in this project.
 | `name` | `str` | required | The workflow's name; pass it to run the workflow. |
 | `path` | `str` | required | Where the workflow file is: relative to the project root, or absolute for a workflow outside the project (e.g. in the user's home). |
 | `phases` | `list[`[`WorkflowPhase`](/docs/sdk/igni-client/models-reference#workflowphase)`]` | required | The workflow's steps, in order. |
+| `secrets` | `list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] \| None` | `None` | The only named secrets a run's shell commands get unless its start says otherwise (the workflow's `meta.secrets`); null for every secret the VM holds. |
 | `when_to_use` (wire `whenToUse`) | `str` | `''` | When the workflow is the right choice; may be empty. |
 
 **Returned by** [`session.workflows.list()`](/docs/sdk/igni-client/workflows#session-workflows-list).
@@ -1246,6 +1275,7 @@ One workflow run of the session, as far as it has gone.
 | `phases` | `list[`[`WorkflowPhaseProgress`](/docs/sdk/igni-client/models-reference#workflowphaseprogress)`]` | required | The phases it entered, in order. |
 | `result` | `JsonValue` | `None` | What a completed run returned; null otherwise. |
 | `retry_of` | `str` | `''` | The `workflow_run_id` of the run this one tries again (`retry_workflow_run`); empty for a first run. |
+| `secrets` | `list[str] \| None` | `None` | The names of the only secrets the run's shell commands got; null for every secret the VM held. A retry keeps them. Never a value. |
 | `started_at` | `int` | required | When it started, in Unix epoch milliseconds. |
 | `state` | `Literal['running', 'cancelling', 'completed', 'failed', 'cancelled', 'interrupted']` | required | Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. |
 | `workflow_run_id` | `str` | required | Id of the run. |
@@ -1636,7 +1666,7 @@ pages are served, and what it contributes.
 | `dropped` | `list[`[`ExtensionSwitchedOff`](/docs/sdk/igni-client/models-reference#extensionswitchedoff)`]` | `[]` | Its prompt edits that have no effect, because another extension replaces that prompt and has no section the edit names. |
 | `faulty` | `str` | `''` | Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers. |
 | `host` | `list[str]` | `[]` | The host permissions it was granted, for display. |
-| `host_schema_version` | `str` | `'1.16.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
+| `host_schema_version` | `str` | `'1.18.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
 | `id` | `str` | required | The extension's id, a reverse-DNS name. |
 | `indicators` | `list[`[`ExtensionIndicator`](/docs/sdk/igni-client/models-reference#extensionindicator)`]` | `[]` | Status indicators it contributes. |
 | `menu` | `list[`[`ExtensionMenuEntry`](/docs/sdk/igni-client/models-reference#extensionmenuentry)`]` | `[]` | Entries it adds to the tools menu. |
@@ -2731,7 +2761,7 @@ One of `'approved'`, `'dismissed'`.
 Why a call failed, as a word a client can branch on; `error` beside
 it is the sentence for a person.
 
-One of `'unknown_method'`, `'invalid'`, `'forbidden'`, `'not_found'`, `'refused'`, `'unavailable'`, `'not_ready'`, `'cancelled'`, `'failed'`.
+One of `'unknown_method'`, `'invalid'`, `'forbidden'`, `'not_found'`, `'refused'`, `'unavailable'`, `'not_ready'`, `'cancelled'`, `'failed'`, `'mode_refused'`.
 
 **Part of** [`RpcResponse`](/docs/sdk/igni-client/events-reference#rpcresponse).
 
@@ -2820,6 +2850,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `SearchCodeArgs` | [`session.files.search()`](/docs/sdk/igni-client/files#session-files-search) |
 | `SessionIdArgs` | [`session.history.get()`](/docs/sdk/igni-client/history-and-context#session-history-get), [`session.runs.interrupted()`](/docs/sdk/igni-client/runs#session-runs-interrupted), [`session.runs.pending_messages()`](/docs/sdk/igni-client/runs#session-runs-pending-messages), [`session.switch()`](/docs/sdk/igni-client/sessions#session-switch) |
 | `SetExtensionSettingsArgs` | [`igni.extensions.set_settings()`](/docs/sdk/igni-client/extensions#igni-extensions-set-settings) |
+| `SetPermissionModeArgs` | [`session.mode.set()`](/docs/sdk/igni-client/permissions#session-mode-set) |
 | `SetServerArgs` | [`igni.auth.set_server()`](/docs/sdk/igni-client/sign-in-and-server#igni-auth-set-server) |
 | `SwitchModelArgs` | [`session.models.switch()`](/docs/sdk/igni-client/models#session-models-switch) |
 | `TimeZoneArgs` | [`igni.scheduler.set_time_zone()`](/docs/sdk/igni-client/scheduler#igni-scheduler-set-time-zone) |

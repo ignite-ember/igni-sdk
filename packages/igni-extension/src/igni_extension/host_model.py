@@ -1,4 +1,4 @@
-"""GENERATED from the igni host schema 1.16.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+"""GENERATED from the igni host schema 1.18.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 
 `ext.host` as an extension's process sees it. Read
 igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -22,7 +22,7 @@ from igni_extension.members import (
 )
 from igni_extension.notifications import LocalNotification, Target
 
-SCHEMA_VERSION = "1.16.0"
+SCHEMA_VERSION = "1.18.0"
 """The version of igni's host object model this SDK was generated from."""
 
 NotificationTarget = Target
@@ -580,6 +580,8 @@ class Approval(BaseModel):
     """Why the agent is asking, in a sentence."""
     agent_path: list[str]
     """Which sub-agent is asking, outermost first."""
+    editable: bool
+    """True when an answer may carry `edited_args`: the person's own arguments for the call."""
 
 
 class RunPause(BaseModel):
@@ -595,6 +597,23 @@ class RunPause(BaseModel):
     """The requests it waits on."""
 
 
+class PermissionModeState(BaseModel):
+    """A session's permission mode and what the policy lets it be."""
+
+    model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
+
+    mode: str
+    """The mode now, by its wire value."""
+    label: str
+    """The mode's name as igni's window shows it, e.g. `Auto`."""
+    started_in: str
+    """The mode the session started in."""
+    allowed: list[str]
+    """The modes the policy lets the session switch to now."""
+    locked_by: str | None
+    """`organisation` (managed settings), `group` (group policy), or `None`."""
+
+
 class ApprovalResolved(BaseModel):
     """An approval was answered, by anyone."""
 
@@ -604,6 +623,8 @@ class ApprovalResolved(BaseModel):
     """The session the request was made in."""
     requirement_id: str
     """The request that was answered."""
+    edited: bool
+    """True when it was approved with the person's own arguments."""
 
 
 class ApprovalChange(BaseModel):
@@ -700,6 +721,8 @@ class ApprovalAnswer(BaseModel):
     """`confirm` or `reject`."""
     choice: str = ""
     """`once`, `always` or `similar`; empty with `reject`."""
+    edited_args: dict[str, JsonValue] | None = None
+    """With `confirm` and `once`, for an `editable` request: the arguments to run it with."""
 
 
 class ToolCall(BaseModel):
@@ -1896,6 +1919,8 @@ class Workflow(BaseModel):
     """When the agent should reach for it."""
     phases: list[WorkflowPhase]
     """The phases it runs through."""
+    secrets: list[str] | None
+    """The only named secrets its runs get by default; null for all the VM holds."""
     path: str
     """Where it lives on this machine."""
 
@@ -1950,6 +1975,8 @@ class ScheduledTask(BaseModel):
     """0 for the task's own run; 1 and on for its retries."""
     retry_of: str
     """The run this occurrence tries again; empty if none."""
+    secrets: list[str] | None
+    """The only named secrets its runs' shell commands get; null for all the VM holds."""
 
 
 class ProcessRow(BaseModel):
@@ -2085,15 +2112,16 @@ class HostChatApprovals(HostObject):
         self.changed: Signal[ApprovalChange] = Signal("chat.approvals.changed", ApprovalChange)
         """An approval appeared or went away, whoever answered and whenever — including after a restart. For an app following approvals through the API."""
 
-    async def answer(self, requirement_id: str, action: str, choice: str | None = None) -> None:
+    async def answer(self, requirement_id: str, action: str, choice: str | None = None, edited_args: dict[str, JsonValue] | None = None) -> None:
         """Answer one request, as the person's dialog does.
 
         Args:
             requirement_id: The request to answer.
             action: `confirm` or `reject`.
             choice: `once`, `always` or `similar`.
+            edited_args: With `confirm` and `once`, for an `editable` request: the arguments to run the call with instead. Checked against the tool and the rules; a refused edit answers nothing.
         """
-        await self._call("answer", {"requirement_id": requirement_id, "action": action, "choice": choice}, NO_RESULT)
+        await self._call("answer", {"requirement_id": requirement_id, "action": action, "choice": choice, "edited_args": edited_args}, NO_RESULT)
 
     async def answer_all(self, answers: list[ApprovalAnswer]) -> None:
         """Answer every request of a pause at once.
@@ -2870,14 +2898,15 @@ class HostWorkflows(HostObject):
         self.changed: Signal[CollectionChange] = Signal("workflows.changed", CollectionChange)
         """A workflow run moved on."""
 
-    async def run(self, name: str, input: dict[str, JsonValue] | None = None) -> WorkflowRun:
+    async def run(self, name: str, input: dict[str, JsonValue] | None = None, secrets: list[str] | None = None) -> WorkflowRun:
         """Start a workflow.
 
         Args:
             name: The workflow's name.
             input: What the workflow works on, as its own words.
+            secrets: The only named secrets the run gets; the workflow's own when left out.
         """
-        return cast(WorkflowRun, await self._call("run", {"name": name, "input": input}, WorkflowRun))
+        return cast(WorkflowRun, await self._call("run", {"name": name, "input": input, "secrets": secrets}, WorkflowRun))
 
     async def cancel(self, workflow_run_id: str) -> bool:
         """Stop a workflow run.
@@ -2937,7 +2966,7 @@ class HostScheduler(HostObject):
         """
         await self._call("cancel", {"task_id": task_id}, NO_RESULT)
 
-    async def create(self, description: str, when: str | None = None, cron: str | None = None, time_zone: str | None = None, workflow: str | None = None, input: dict[str, JsonValue] | None = None, retries: int | None = None, permission_mode: str | None = None) -> ScheduledTask:
+    async def create(self, description: str, when: str | None = None, cron: str | None = None, time_zone: str | None = None, workflow: str | None = None, input: dict[str, JsonValue] | None = None, retries: int | None = None, secrets: list[str] | None = None, permission_mode: str | None = None) -> ScheduledTask:
         """Schedule a prompt or a workflow, once or repeatedly.
 
         Args:
@@ -2948,11 +2977,12 @@ class HostScheduler(HostObject):
             workflow: A workflow to start instead of a prompt.
             input: The workflow's input.
             retries: Tries again a failed run, up to 5 times.
+            secrets: The only named secrets its runs get; all the VM holds when left out.
             permission_mode: `default` (Ask) or `dontAsk` (Strict); Auto is the person's.
         """
-        return cast(ScheduledTask, await self._call("create", {"description": description, "when": when, "cron": cron, "time_zone": time_zone, "workflow": workflow, "input": input, "retries": retries, "permission_mode": permission_mode}, ScheduledTask))
+        return cast(ScheduledTask, await self._call("create", {"description": description, "when": when, "cron": cron, "time_zone": time_zone, "workflow": workflow, "input": input, "retries": retries, "secrets": secrets, "permission_mode": permission_mode}, ScheduledTask))
 
-    async def update(self, task_id: str, description: str, when: str | None = None, cron: str | None = None, time_zone: str | None = None, workflow: str | None = None, input: dict[str, JsonValue] | None = None, retries: int | None = None, permission_mode: str | None = None) -> ScheduledTask:
+    async def update(self, task_id: str, description: str, when: str | None = None, cron: str | None = None, time_zone: str | None = None, workflow: str | None = None, input: dict[str, JsonValue] | None = None, retries: int | None = None, secrets: list[str] | None = None, permission_mode: str | None = None) -> ScheduledTask:
         """Change a pending scheduled task, given in full.
 
         Args:
@@ -2964,9 +2994,10 @@ class HostScheduler(HostObject):
             workflow: A workflow to start instead of a prompt.
             input: The workflow's input.
             retries: Tries again a failed run, up to 5 times.
+            secrets: The only named secrets its runs get; all the VM holds when left out.
             permission_mode: `default` or `dontAsk`; left out, the task keeps its mode.
         """
-        return cast(ScheduledTask, await self._call("update", {"task_id": task_id, "description": description, "when": when, "cron": cron, "time_zone": time_zone, "workflow": workflow, "input": input, "retries": retries, "permission_mode": permission_mode}, ScheduledTask))
+        return cast(ScheduledTask, await self._call("update", {"task_id": task_id, "description": description, "when": when, "cron": cron, "time_zone": time_zone, "workflow": workflow, "input": input, "retries": retries, "secrets": secrets, "permission_mode": permission_mode}, ScheduledTask))
 
     async def delete(self, task_id: str) -> int:
         """Delete a scheduled task and every occurrence of it.
@@ -2975,6 +3006,11 @@ class HostScheduler(HostObject):
             task_id: The scheduled task to delete.
         """
         return cast(int, await self._call("delete", {"task_id": task_id}, int))
+
+    async def secret_names(self) -> list[str]:
+        """The names of the secrets this VM holds, for a task's `secrets`; never a value.
+        """
+        return cast(list[str], await self._call("secret_names", {}, list[str]))
 
 class HostProcesses(HostObject):
     """Background shells.
@@ -3399,6 +3435,19 @@ class HostPermissions(HostObject):
         """
         await self._call("save_rule", {"rule": rule, "level": level}, NO_RESULT)
 
+    async def mode_state(self) -> PermissionModeState:
+        """The mode now, the mode the session started in, and the modes it may take.
+        """
+        return cast(PermissionModeState, await self._call("mode_state", {}, PermissionModeState))
+
+    async def set_mode(self, mode: str) -> PermissionModeState:
+        """Switch the session's mode, as the mode chip does; never past the policy.
+
+        Args:
+            mode: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`.
+        """
+        return cast(PermissionModeState, await self._call("set_mode", {"mode": mode}, PermissionModeState))
+
 class HostPolicy(HostObject):
     """The group policy in force.
 
@@ -3709,6 +3758,7 @@ __all__ = [
     "Panel",
     "PanelChange",
     "PermissionModeChange",
+    "PermissionModeState",
     "Plan",
     "PlanChange",
     "PlanDecision",

@@ -49,6 +49,20 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
     setNav(next.kind === "none" ? "back" : "forward");
     setView(next);
   };
+  const [secretNames, setSecretNames] = useState<string[] | undefined>(undefined);
+
+  // The VM's secret names, once: a run's secrets choice is offered only when the host lists them.
+  useEffect(() => {
+    if (!transport.listSecretNames) return;
+    let live = true;
+    transport.listSecretNames().then(
+      (names) => live && setSecretNames(names),
+      () => live && setSecretNames(undefined),
+    );
+    return () => {
+      live = false;
+    };
+  }, [transport]);
   const held = useRef<Held>(new Map());
   const selected = view.kind === "run" ? view.id : "";
 
@@ -144,8 +158,8 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
     }
   };
 
-  const start = async (name: string, args: Record<string, unknown>) => {
-    const started = await transport.run(name, args);
+  const start = async (name: string, args: Record<string, unknown>, secrets?: string[] | null) => {
+    const started = secrets === undefined ? await transport.run(name, args) : await transport.run(name, args, { secrets });
     setView({ kind: "run", id: started.workflow_run_id });
     void refreshRuns();
   };
@@ -162,7 +176,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
   const decide = (item: ApprovalItem) => (decisions: ApprovalDecision[]) =>
     void act(async () => {
       await transport.approve!(item.runId, decisions);
-      setApprovals((items) => markAnswered(items, item.id));
+      setApprovals((items) => markAnswered(items, item.id, decisions));
     });
 
   const pending = approvals.filter((a) => a.state === "pending");
@@ -228,7 +242,8 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
           view.kind === "start" && startWorkflow ? (
             <StartWorkflowForm
               workflow={startWorkflow}
-              onStart={(args) => start(startWorkflow.name, args)}
+              onStart={(args, secrets) => start(startWorkflow.name, args, secrets)}
+              secretNames={secretNames}
               onBack={compact ? back : undefined}
             />
           ) : view.kind === "run" ? (

@@ -5,7 +5,7 @@
  * it stands for.
  */
 
-import type { ApprovalDecision, RequirementDetails, RequirementResolved, RunPaused } from "../events.js";
+import type { ApprovalDecision, ErrorMessage, RequirementDetails, RequirementResolved, RunPaused } from "../events.js";
 import type { Unsubscribe } from "../transport.js";
 
 /** One step a workflow declares (`list_workflows`). */
@@ -28,6 +28,8 @@ export interface WorkflowInfo {
   phases?: WorkflowStep[];
   /** The file it was read from. */
   path?: string;
+  /** The secrets its runs get by default (the workflow's `meta.secrets`); absent: every secret the VM holds. */
+  secrets?: string[] | null;
 }
 
 /** Where a run stands. */
@@ -109,6 +111,8 @@ export interface WorkflowRunDetail extends WorkflowRunSummary {
   result?: unknown;
   /** Why it failed, once it failed. */
   error?: string;
+  /** The secret names the run got; absent: every secret the VM holds. */
+  secrets?: string[] | null;
 }
 
 /** A run that was started (`run_workflow`, `retry_workflow_run`). */
@@ -137,8 +141,8 @@ export interface WorkflowEventRecord {
   payload?: unknown;
 }
 
-/** What a workflow's approval questions arrive as: the chat's own pauses. */
-export type WorkflowApprovalEvent = RunPaused | RequirementResolved | RequirementDetails;
+/** What a workflow's approval questions arrive as: the chat's own pauses, and igni's `edit_refused` error. */
+export type WorkflowApprovalEvent = RunPaused | RequirementResolved | RequirementDetails | ErrorMessage;
 
 /** The workflows screen's way to igni, through the host's backend. */
 export interface WorkflowsTransport {
@@ -148,11 +152,14 @@ export interface WorkflowsTransport {
   listRuns(): Promise<WorkflowRunSummary[]>;
   /** One run as far as it has gone (`get_workflow_run`). */
   getRun(workflowRunId: string): Promise<WorkflowRunDetail>;
-  /** Start a workflow with its input (`run_workflow`). */
-  run(name: string, args: Record<string, unknown>): Promise<WorkflowStarted>;
+  /** Start a workflow with its input (`run_workflow`). `secrets` names the only secrets the run gets;
+   *  left out, the workflow's own default, else every secret the VM holds; `[]`, none. */
+  run(name: string, args: Record<string, unknown>, options?: { secrets?: string[] | null }): Promise<WorkflowStarted>;
   /** Stop a running run; `true` when a live run was stopped (`cancel_workflow`). */
   cancel(workflowRunId: string): Promise<boolean>;
-  /** Run an ended run again from the top (`retry_workflow_run`). Optional: left out, there is no Retry. */
+  /** The names of the secrets the VM holds, never their values (`list_secret_names`). Optional: left out, there is no secrets choice. */
+  listSecretNames?(): Promise<string[]>;
+  /** Run an ended run again from the top (`retry_workflow_run`), with the same input and secrets. Optional: left out, there is no Retry. */
   retry?(workflowRunId: string): Promise<WorkflowStarted>;
   /** Every `workflow_event` push of the session, as it arrives. */
   subscribe(onEvent: (event: WorkflowEventRecord) => void): Unsubscribe;

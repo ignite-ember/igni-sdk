@@ -25,6 +25,8 @@ export interface ChatFeatures {
   plans: boolean;
   /** Syntax highlighting in code blocks. */
   highlight: boolean;
+  /** The permission mode switcher under the composer (shown only when the transport reads modes). */
+  modeSwitch: boolean;
 }
 
 /** Every part on: the chat as igni draws it. */
@@ -38,6 +40,7 @@ export const ALL_FEATURES: Readonly<ChatFeatures> = Object.freeze({
   stop: true,
   plans: true,
   highlight: true,
+  modeSwitch: true,
 });
 
 /** `features` over every part on. */

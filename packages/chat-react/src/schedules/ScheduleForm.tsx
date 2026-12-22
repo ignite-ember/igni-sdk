@@ -12,6 +12,7 @@ import { Button } from "../page/Button.js";
 import { Collapse } from "../screens/parts.js";
 import { browserZone, TimeZonePicker } from "../screens/TimeZonePicker.js";
 import { readArgs } from "../workflows/StartWorkflowForm.js";
+import { SecretsPicker } from "../screens/SecretsPicker.js";
 import type { ScheduledTaskInfo, ScheduledTaskSpec } from "./transport.js";
 
 /** A schedule form's props: the task to change (none to make one), the workflows to pick from, and what saving does. */
@@ -24,7 +25,17 @@ export interface ScheduleFormProps {
   onSave: (spec: ScheduledTaskSpec) => Promise<void> | void;
   /** Leave the form without saving. */
   onCancel: () => void;
+  /** The secret names the VM holds; left out, there is no secrets choice and saving leaves the task's as they are. */
+  secretNames?: readonly string[];
+  /** The approvals modes the host offers a task: Ask (`default`) and Strict (`dontAsk`) by default. Auto is never offered to a program. */
+  allowedModes?: readonly string[];
 }
+
+/** The approvals modes a program may give a task; never Auto. */
+const TASK_MODES: ReadonlyArray<{ value: "default" | "dontAsk"; label: string }> = [
+  { value: "default", label: "Ask" },
+  { value: "dontAsk", label: "Strict" },
+];
 
 /** What the form holds, as text. */
 export interface ScheduleDraft {
@@ -48,6 +59,8 @@ export interface ScheduleDraft {
   retries: string;
   /** Ask (`default`) or Strict (`dontAsk`). */
   mode: "default" | "dontAsk";
+  /** The only secrets its runs get; null: every secret the VM holds. */
+  secrets?: string[] | null;
 }
 
 /** A draft from a task to change, or an empty one. */
@@ -65,6 +78,7 @@ export function draftOf(task?: ScheduledTaskInfo): ScheduleDraft {
     timeZone: task?.time_zone || browserZone(),
     retries: String(task?.retries ?? 0),
     mode: task?.permission_mode === "dontAsk" ? "dontAsk" : "default",
+    secrets: task?.secrets ?? null,
   };
 }
 
@@ -103,8 +117,13 @@ export function specOf(draft: ScheduleDraft): { spec: ScheduledTaskSpec } | { er
 }
 
 /** The form that makes or changes a scheduled task. */
-export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleFormProps) {
-  const [draft, setDraft] = useState<ScheduleDraft>(() => draftOf(task));
+export function ScheduleForm({ task, workflows, onSave, onCancel, secretNames, allowedModes }: ScheduleFormProps) {
+  const modes = TASK_MODES.filter((m) => !allowedModes || allowedModes.includes(m.value));
+  // A new task starts on the first mode the host offers.
+  const [draft, setDraft] = useState<ScheduleDraft>(() => {
+    const first = draftOf(task);
+    return !task && modes[0] && !modes.some((m) => m.value === first.mode) ? { ...first, mode: modes[0].value } : first;
+  });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const id = useId();
@@ -120,7 +139,7 @@ export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleForm
     setError("");
     setBusy(true);
     try {
-      await onSave(read.spec);
+      await onSave(secretNames ? { ...read.spec, secrets: draft.secrets ?? null } : read.spec);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -211,11 +230,22 @@ export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleForm
         <label className="igni-screen-field">
           <span className="igni-screen-label">Approvals</span>
           <select className="igni-screen-input" value={draft.mode} onChange={(e) => set("mode", e.target.value as ScheduleDraft["mode"])}>
-            <option value="default">Ask</option>
-            <option value="dontAsk">Strict</option>
+            {modes.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+            {!modes.some((m) => m.value === draft.mode) && (
+              <option value={draft.mode} disabled>
+                {draft.mode === "dontAsk" ? "Strict" : "Ask"} (not offered)
+              </option>
+            )}
           </select>
         </label>
       </div>
+      {secretNames && (
+        <SecretsPicker names={secretNames} value={draft.secrets ?? null} onChange={(secrets) => setDraft((d) => ({ ...d, secrets }))} />
+      )}
       {error && (
         <p className="igni-screen-error" role="alert">
           {error}

@@ -182,6 +182,12 @@ export class MethodFailed extends RpcError {}
  */
 export class NotReady extends RpcError {}
 
+/**
+ * igni refused a permission mode: the organisation's or group's policy does not allow it.
+ * The mode is unchanged; `session.mode.get()` says which modes are allowed and who limits them.
+ */
+export class ModeRefused extends RpcError {}
+
 /** The connection to igni moved or dropped while the run was going. */
 export class RunInterrupted extends IgniClientError {}
 
@@ -214,6 +220,7 @@ const BY_CODE: Record<string, new (method: string, detail: string) => RpcError> 
   unknown_method: UnknownMethod,
   invalid: InvalidArguments,
   not_ready: NotReady,
+  mode_refused: ModeRefused,
 };
 
 const REFUSALS = [

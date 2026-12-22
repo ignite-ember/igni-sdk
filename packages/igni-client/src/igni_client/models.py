@@ -119,6 +119,7 @@ type RpcErrorCode = Literal[
     "not_ready",
     "cancelled",
     "failed",
+    "mode_refused",
 ]
 
 
@@ -560,6 +561,8 @@ class CreateScheduledTaskArgs(Args):
     """`default` (Ask: pause and ask) or `dontAsk` (Strict: refuse what is not allowed). Auto is the person's to set, in igni's window."""
     retries: int = 0
     """How many times a failed run is tried again, a minute apart; at most 5."""
+    secrets: list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]] | None = None
+    """The only named secrets the task's runs' shell commands get, by name; omit or null for every secret the VM holds, `[]` for none. A name the VM does not hold fails the run."""
     time_zone: str = ""
     """The IANA zone the times are read in; empty for the person's (`set_time_zone`)."""
     when: str = ""
@@ -816,7 +819,7 @@ class ExtensionSummary(Model):
     """Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers."""
     host: list[str] = Field(default_factory=list)
     """The host permissions it was granted, for display."""
-    host_schema_version: str = "1.16.0"
+    host_schema_version: str = "1.18.0"
     """The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it."""
     id: str
     """The extension's id, a reverse-DNS name."""
@@ -1001,6 +1004,8 @@ class HitlDecision(Frame):
     """`confirm` to run the tool call, `reject` to refuse it."""
     choice: Literal["", "once", "always", "similar", "deny"] = ""
     """How long the answer stands. `once` (or empty): this call only. `always`: save a rule allowing this exact call. `similar`: save a rule allowing calls like it. `deny`: save a rule refusing it."""
+    edited_args: dict[str, JsonValue] | None = None
+    """With `confirm` and `once` only: the arguments to run the call with instead of the model's, for a request whose `editable` is true. They must fit the tool's argument schema, and the permission rules must not refuse the edited call; otherwise the answer is refused with an `edit_refused` error and the request keeps waiting. Null runs the call as the model asked."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
     id: str = ""
@@ -1030,6 +1035,8 @@ class Requirement(Event):
     """Why approval is being asked, for the person; empty when there is no reason given."""
     details_pending: bool = False
     """True when `details` is still being written; it arrives later in a `requirement_details` message. Show a placeholder until then."""
+    editable: bool = False
+    """True when the answer may carry `edited_args`: the call is the agent's own and its arguments are not the question itself. The edit is checked against the tool's argument schema and the permission rules when it is sent."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
     friendly_name: str = ""
@@ -1058,6 +1065,8 @@ class HitlResponse(Frame):
     """`confirm` to run the tool call, `reject` to refuse it."""
     choice: Literal["", "once", "always", "similar", "deny"] = ""
     """How long the answer stands. `once` (or empty): this call only. `always`: save a rule allowing this exact call. `similar`: save a rule allowing calls like it. `deny`: save a rule refusing it."""
+    edited_args: dict[str, JsonValue] | None = None
+    """With `confirm` and `once` only: the arguments to run the call with instead of the model's, for a request whose `editable` is true. They must fit the tool's argument schema, and the permission rules must not refuse the edited call; otherwise the answer is refused with an `edit_refused` error and the request keeps waiting. Null runs the call as the model asked."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
     id: str = ""
@@ -1869,6 +1878,21 @@ class PermissionModeChangedPayload(Model):
     """The session's permission mode changed: the switch itself (`mode` and `previous`), or the plan tool's note that the agent entered plan mode (`mode`, `source`, `reason`)."""
 
 
+class PermissionModeState(Model):
+    """The mode a session is in, where it started, and which modes the policy allows now."""
+
+    allowed: list[str]
+    """The modes the organisation's policy lets this session switch to now."""
+    label: str
+    """The mode's name as igni's window shows it, e.g. `Auto`."""
+    locked_by: Literal["organisation", "group"] | None
+    """Who limits the modes: the organisation's managed settings, its group policy, or nobody (null)."""
+    mode: str
+    """The mode now: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`."""
+    started_in: str
+    """The mode the session started in."""
+
+
 class PickDirArgs(Args):
     """Arguments for opening the operating system's folder picker."""
 
@@ -2467,10 +2491,16 @@ class RequirementResolved(Event):
     On the wire: ``requirement_resolved``.
     """
 
+    edited: bool = False
+    """True when the person approved the call with arguments of their own."""
+    edited_args: dict[str, JsonValue] | None = None
+    """For an edited call: the arguments it runs with."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
     id: str = ""
     """Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied."""
+    original_args: dict[str, JsonValue] | None = None
+    """For an edited call: the arguments the model asked for."""
     requirement_id: str = ""
     """The id of the approval request that was answered or withdrawn."""
     session_id: str = ""
@@ -2665,6 +2695,8 @@ class ScheduledRun(Model):
     """The `run_id` of the failed run this one tried again; empty if none."""
     run_id: str
     """The run's id."""
+    secrets: list[str] | None = None
+    """The names of the only secrets the run's shell commands got; null for all the VM held. Never a value."""
     session_deleted: bool = False
     """True once the run's session was deleted to keep the task's last runs only."""
     session_id: str
@@ -2711,6 +2743,8 @@ class ScheduledTask(Model):
     """The `run_id` of the failed run this occurrence tries again."""
     scheduled_at: datetime
     """When the task is due to run, as a wall-clock time in its `time_zone`."""
+    secrets: list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]] | None = None
+    """The only named secrets the task's runs' shell commands get; null for all the VM holds, `[]` for none."""
     series_id: str = ""
     """The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`."""
     status: TaskStatus = "pending"
@@ -2867,6 +2901,13 @@ class SearchCodeResult(Model):
     """The matches found, up to the limit."""
     truncated: bool = False
     """`true` when the result limit was hit or the search timed out, so there may be more matches."""
+
+
+class SecretNames(Model):
+    """The names of the secrets this VM holds; never a value."""
+
+    names: list[str]
+    """Each held secret's name, sorted: what a run's `secrets` may name."""
 
 
 class Selection(Model):
@@ -3088,6 +3129,13 @@ class SetExtensionSettingsArgs(Args):
     """The id of the extension to configure."""
     values: dict[str, JsonValue]
     """Setting key to new value, merged over the stored values. A key the extension does not declare is refused."""
+
+
+class SetPermissionModeArgs(Args):
+    """Arguments for switching a session's permission mode."""
+
+    mode: str = Field(min_length=1)
+    """The mode to switch to, by its wire value."""
 
 
 class SetServerArgs(Args):
@@ -3804,6 +3852,8 @@ class UpdateScheduledTaskArgs(Args):
     """`default` (Ask) or `dontAsk` (Strict); omit to keep the task's mode."""
     retries: int = 0
     """How many times a failed run is tried again, a minute apart; at most 5."""
+    secrets: list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]] | None = None
+    """The only named secrets the task's runs' shell commands get, by name; omit or null for every secret the VM holds, `[]` for none. A name the VM does not hold fails the run."""
     task_id: str
     """The task's `id`, as `get_scheduled_tasks` lists it."""
     time_zone: str = ""
@@ -4282,6 +4332,8 @@ class WorkflowListItem(Model):
     """Where the workflow file is: relative to the project root, or absolute for a workflow outside the project (e.g. in the user's home)."""
     phases: list[WorkflowPhase]
     """The workflow's steps, in order."""
+    secrets: list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]] | None = None
+    """The only named secrets a run's shell commands get unless its start says otherwise (the workflow's `meta.secrets`); null for every secret the VM holds."""
     when_to_use: str = Field(default="", alias="whenToUse")
     """When the workflow is the right choice; may be empty."""
 
@@ -4365,6 +4417,8 @@ class WorkflowRunDetail(Model):
     """What a completed run returned; null otherwise."""
     retry_of: str = ""
     """The `workflow_run_id` of the run this one tries again (`retry_workflow_run`); empty for a first run."""
+    secrets: list[str] | None = None
+    """The names of the only secrets the run's shell commands got; null for every secret the VM held. A retry keeps them. Never a value."""
     started_at: int
     """When it started, in Unix epoch milliseconds."""
     state: Literal["running", "cancelling", "completed", "failed", "cancelled", "interrupted"]
@@ -4393,6 +4447,8 @@ class WorkflowRunRequest(Args):
     """The workflow's own input, passed to it unchanged. Each workflow defines the keys it reads; omit for none."""
     name: str = Field(min_length=1)
     """Name of the workflow to run."""
+    secrets: list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]] | None = None
+    """The only named secrets the run's shell commands get (its agents' and its `tool()` calls'), by name: `[]` for none. Omit or null for the workflow's own `meta.secrets`, or every secret the VM holds when it declares none. A name the VM does not hold refuses the start."""
 
 
 class WorkflowRunResponse(Model):

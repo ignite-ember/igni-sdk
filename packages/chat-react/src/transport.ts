@@ -10,6 +10,7 @@
 
 import type { ApprovalDecision, ChatEvent, HistoryTurn, Thread } from "./events.js";
 import type { Attachment } from "./model.js";
+import type { ModeState } from "./modes.js";
 
 /** Stop listening. */
 export type Unsubscribe = () => void;
@@ -35,4 +36,11 @@ export interface ChatTransport {
   openThread?(threadId: string): Promise<HistoryTurn[]>;
   /** Approve or refine a submitted plan. Optional. */
   decidePlan?(runId: string, decision: "approve" | "dismiss"): Promise<void>;
+  /** The open thread's permission mode and what the policy allows (`get_permission_mode`).
+   *  Optional: without it the chat shows no mode switcher. */
+  getMode?(): Promise<ModeState>;
+  /** Switch the open thread's mode (`set_permission_mode`); rejects with igni's reason when the policy refuses it. */
+  setMode?(mode: string): Promise<ModeState>;
+  /** Every change of the mode made elsewhere (another window, plan approval), as it happens. Optional. */
+  onMode?(onState: (state: ModeState) => void): Unsubscribe;
 }

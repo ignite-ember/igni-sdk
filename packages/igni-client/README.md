@@ -2045,7 +2045,7 @@ by the token it offers:
 | [`igni.scheduler`](#ignischeduler) | `set_time_zone` |
 | [`igni.sessions`](#ignisessions) | `attach`, `mark_seen`, `states` |
 | [`igni.window`](#igniwindow) | `model` |
-| [`session`](#session) | `cancel`, `command`, `current_id`, `display_config`, `extract_learnings`, `fire_session_start_hook`, `get_project_dir`, `is_processing`, `list_sessions`, `output_styles`, `run_shell`, `run_timeout`, `shutdown`, `slash_commands`, `status`, `switch`, `todos`, `toggle_verbose`, `typing`, `upload_attachment`, `visualization_action`, `visualization_verdict` |
+| [`session`](#session) | `cancel`, `command`, `current_id`, `display_config`, `extract_learnings`, `fire_session_start_hook`, `get_project_dir`, `is_processing`, `list_sessions`, `output_styles`, `run_shell`, `run_timeout`, `secret_names`, `shutdown`, `slash_commands`, `status`, `switch`, `todos`, `toggle_verbose`, `typing`, `upload_attachment`, `visualization_action`, `visualization_verdict` |
 | [`session.agents`](#sessionagents) | `discard`, `list`, `promote` |
 | [`session.auth`](#sessionauth) | `plan`, `reload_credentials`, `sign_out` |
 | [`session.context`](#sessioncontext) | `breakdown`, `compact`, `tokens` |
@@ -2054,6 +2054,7 @@ by the token it offers:
 | [`session.hooks`](#sessionhooks) | `list`, `reload` |
 | [`session.loop`](#sessionloop) | `cancel`, `next_iteration`, `pause`, `resume`, `status` |
 | [`session.mcp`](#sessionmcp) | `connect`, `disconnect`, `ensure`, `list_approvals`, `server_details`, `servers`, `set_approval`, `set_session_headers`, `set_tool_enabled`, `status` |
+| [`session.mode`](#sessionmode) | `get`, `set` |
 | [`session.models`](#sessionmodels) | `list`, `switch` |
 | [`session.permissions`](#sessionpermissions) | `check`, `save_rule` |
 | [`session.plan`](#sessionplan) | `approve`, `dismiss`, `latest` |
@@ -2731,6 +2732,19 @@ Read how long, in seconds, a client should wait for one run.
 
 Takes no arguments. Returns the configured maximum run time; igni
 does not stop a run at it, the client decides what to do.
+
+</details>
+
+<details>
+<summary><code>await session.secret_names()</code> → <code>SecretNames</code></summary>
+
+Wire method `list_secret_names` · access `client`
+
+The names of the secrets this VM holds, sorted; never a value.
+
+The organisation gives a VM its secrets (by group, app, profile and
+space). A scheduled task's or a workflow run's `secrets` names some
+of them to hold its shell commands to those only.
 
 </details>
 
@@ -3442,6 +3456,39 @@ server, in no particular order.
 
 </details>
 
+#### session.mode
+
+This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows.
+
+<details>
+<summary><code>await session.mode.get()</code> → <code>PermissionModeState</code></summary>
+
+Wire method `get_permission_mode` · access `client`
+
+This session's permission mode, the mode it started in, and the modes it may take.
+
+`allowed` lists the modes the organisation's managed settings, its
+group policy and the VM's approvals policy let it switch to now;
+`locked_by` says who limits them (`organisation`, `group` or
+null). `label` is the name igni's window shows. Takes no arguments.
+
+</details>
+
+<details>
+<summary><code>await session.mode.set(mode: str)</code> → <code>PermissionModeState</code></summary>
+
+Wire method `set_permission_mode` · access `client`
+
+Switch this session's permission mode, as the window's mode chip does.
+
+`mode` is a wire value (`default`, `plan`, `acceptEdits`,
+`bypassPermissions`, `dontAsk`, `unchecked`). The policy is
+never loosened: a mode it does not allow fails with
+`mode_refused` and the reason. On a change every window gets the
+`permission_mode_changed` push. Returns the session's mode state.
+
+</details>
+
 #### session.models
 
 The models this session can use, and switching between them.
@@ -3774,7 +3821,7 @@ completed, failed or was cancelled, whose record is left as it is.
 </details>
 
 <details>
-<summary><code>await session.scheduler.create(description: str, *, cron: str = '', permission_mode: TaskRunMode = 'default', retries: int = 0, time_zone: str = '', when: str = '', workflow: str = '', workflow_args: dict[str, JsonValue] | None = None)</code> → <code>ScheduledTask</code></summary>
+<summary><code>await session.scheduler.create(description: str, *, cron: str = '', permission_mode: TaskRunMode = 'default', retries: int = 0, secrets: list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] | None = None, time_zone: str = '', when: str = '', workflow: str = '', workflow_args: dict[str, JsonValue] | None = None)</code> → <code>ScheduledTask</code></summary>
 
 Wire method `create_scheduled_task` · access `client`
 
@@ -3787,7 +3834,9 @@ runs: `when` as `/schedule` reads it (`in 30 minutes`,
 `daily at 9am`, `every 2 hours`…), or `cron` as a five-field
 expression; either is read in `time_zone`, the person's when
 empty. `retries` (0–5) tries a failed run again a minute later,
-as a new occurrence of the same series. `permission_mode` is Ask
+as a new occurrence of the same series. `secrets` holds every
+run's shell commands to the named secrets only (left out: all the
+VM holds; a name it does not hold fails the run). `permission_mode` is Ask
 or Strict: Auto is the person's to set, in igni's window. Returns
 the task. Fails when the time cannot be read or Auto is asked for.
 
@@ -3881,7 +3930,7 @@ Followed: `async with` the call to follow it: it yields this session's `schedule
 </details>
 
 <details>
-<summary><code>await session.scheduler.update(*, description: str, task_id: str, cron: str = '', permission_mode: TaskRunMode | None = None, retries: int = 0, time_zone: str = '', when: str = '', workflow: str = '', workflow_args: dict[str, JsonValue] | None = None)</code> → <code>ScheduledTask</code></summary>
+<summary><code>await session.scheduler.update(*, description: str, task_id: str, cron: str = '', permission_mode: TaskRunMode | None = None, retries: int = 0, secrets: list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] | None = None, time_zone: str = '', when: str = '', workflow: str = '', workflow_args: dict[str, JsonValue] | None = None)</code> → <code>ScheduledTask</code></summary>
 
 Wire method `update_scheduled_task` · access `client`
 
@@ -4035,7 +4084,7 @@ Followed: `async with` the call to follow it: it yields every `workflow_event` p
 </details>
 
 <details>
-<summary><code>session.workflows.run(name: str, *, approvals: ApprovalsMode | None = None, args: dict[str, JsonValue] | None = None)</code> → <code>Call[WorkflowRunResponse, RunWorkflowEvent]</code></summary>
+<summary><code>session.workflows.run(name: str, *, approvals: ApprovalsMode | None = None, args: dict[str, JsonValue] | None = None, secrets: list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] | None = None)</code> → <code>Call[WorkflowRunResponse, RunWorkflowEvent]</code></summary>
 
 Wire method `run_workflow` · access `client` · streams `workflow_event`
 
@@ -4046,8 +4095,10 @@ input, a JSON object the workflow reads as it defines. Returns the
 `workflow_run_id` and `name`. The run goes on in the
 background: each step it takes is pushed as `workflow_event`
 carrying that id, ending with `workflow_completed` or
-`workflow_failed`. Fails when there is no such workflow or the
-workflow runtime is missing.
+`workflow_failed`. `secrets` holds the run's shell commands to
+the named secrets only (the workflow's `meta.secrets` when left
+out). Fails when there is no such workflow, the workflow runtime is
+missing, or a named secret is not held.
 
 Followed: `async with` the call to follow it: it yields every `workflow_event` push carrying the `workflow_run_id` igni answered with — those that came before the answer too — and ends with the run's `workflow_completed` or `workflow_failed`.
 

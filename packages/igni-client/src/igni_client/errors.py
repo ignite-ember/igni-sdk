@@ -253,6 +253,14 @@ class NotReady(RpcError, Unavailable):
     """
 
 
+class ModeRefused(RpcError, NotAllowed):
+    """igni refused a permission mode: the organisation's or group's policy does not allow it.
+
+    `message` is igni's reason. The mode is unchanged; `session.mode.get()`
+    says which modes are allowed and who limits them.
+    """
+
+
 #: The stable word a gateway refusal leads with (`group_local_only: …`).
 _REASON_TOKEN = re.compile(r"[a-z][a-z0-9_]*(?![A-Za-z0-9_])")
 
@@ -280,6 +288,7 @@ _BY_CODE: dict[str, type[RpcError]] = {
     "unknown_method": UnknownMethod,
     "invalid": InvalidArguments,
     "not_ready": NotReady,
+    "mode_refused": ModeRefused,
 }
 
 #: What igni says when it refuses a call for the connection it came on

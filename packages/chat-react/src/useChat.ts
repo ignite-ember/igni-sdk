@@ -49,17 +49,30 @@ function chatReducer(state: ChatState, action: Action, fold?: Fold): ChatState {
  *  the conversation as an error, and changes nothing else. `upload` alone
  *  rejects, for the composer to say which file it could not attach. */
 export interface ChatController {
+  /** The conversation as drawn: its items, and whether a run is going. */
   state: ChatState;
+  /** The threads the person may open, as `refreshThreads` last read them. */
   threads: Thread[];
+  /** The open thread; null before one is opened. */
   threadId: string | null;
+  /** Send a prompt with files `upload` stored. */
   send(text: string, attachments?: Attachment[]): Promise<void>;
+  /** Answer the approval card `itemId` of run `runId`. */
   approve(itemId: number, runId: string, decisions: ApprovalDecision[]): Promise<void>;
+  /** Stop the run going. */
   stop(): Promise<void>;
+  /** Send the last prompt again, superseding the run that was cut off. */
   retry(): Promise<void>;
+  /** Store a file for the next prompt; rejects when it cannot. */
   upload(file: File): Promise<Attachment>;
+  /** Open `threadId` and show its past turns. */
   openThread(threadId: string): Promise<void>;
+  /** Read the thread list again. */
   refreshThreads(): Promise<void>;
+  /** Approve or dismiss the plan run `runId` submitted. */
   decidePlan(runId: string, decision: "approve" | "dismiss"): Promise<void>;
+  /** Counts igni's `permission_mode_changed` pushes in the stream: the mode is read again on each. */
+  modeChanges: number;
 }
 
 function messageOf(error: unknown): string {
@@ -81,7 +94,18 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
   const [threadId, setThreadId] = useState<string | null>(null);
   const lastPrompt = useRef("");
 
-  useEffect(() => transport.subscribe((event) => dispatch({ type: "event", event })), [transport]);
+  const [modeChanges, setModeChanges] = useState(0);
+
+  useEffect(
+    () =>
+      transport.subscribe((event) => {
+        dispatch({ type: "event", event });
+        if (event.type === "push_notification" && event.channel === "permission_mode_changed") {
+          setModeChanges((n) => n + 1);
+        }
+      }),
+    [transport],
+  );
 
   const send = useCallback(
     async (text: string, attachments: Attachment[] = []) => {
@@ -163,7 +187,7 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
   );
 
   return useMemo(
-    () => ({ state, threads, threadId, send, approve, stop, retry, upload, openThread, refreshThreads, decidePlan }),
-    [state, threads, threadId, send, approve, stop, retry, upload, openThread, refreshThreads, decidePlan],
+    () => ({ state, threads, threadId, send, approve, stop, retry, upload, openThread, refreshThreads, decidePlan, modeChanges }),
+    [state, threads, threadId, send, approve, stop, retry, upload, openThread, refreshThreads, decidePlan, modeChanges],
   );
 }

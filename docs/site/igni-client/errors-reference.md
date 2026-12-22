@@ -23,6 +23,7 @@ IgniClientError
         UnexpectedAnswer
         MethodFailed
         NotReady  (also Unavailable)
+        ModeRefused  (also NotAllowed)
     RunInterrupted
     ApprovalRequired
 ```
@@ -37,6 +38,7 @@ igni names its refusals and failures with a code (`RpcResponse.code`), and says 
 | `failed` | It was allowed and it went wrong. The sentence says what happened. |
 | `forbidden` | This connection may not make the call: its standing, or the extension it speaks for, does not reach it. |
 | `invalid` | The arguments do not fit the method: one is missing, unknown, or of the wrong type. |
+| `mode_refused` | The permission mode asked for is not allowed here: the organisation's managed settings or group policy keep the session stricter. The sentence says which. |
 | `not_found` | What the call names does not exist: a file, a task, a run. |
 | `not_ready` | igni cannot do it yet: what the call needs is still on its way (in the cloud, igni server's model list after the VM starts). Nothing changed; the same call made again shortly works. |
 | `refused` | The call was understood and not done: a rule, a policy or the state of things said no. Nothing changed. |
@@ -333,6 +335,23 @@ list, which comes with the VM's sign-in (`session.models.switch()`).
 The client asks again by itself for a while (`Caller.NOT_READY_PATIENCE`)
 and raises this only when igni is still not ready after that; asking
 again later works.
+
+## ModeRefused
+
+```python
+class ModeRefused(RpcError, NotAllowed)
+```
+
+```typescript
+class ModeRefused extends RpcError
+```
+
+In TypeScript it extends only `RpcError`, so `instanceof NotAllowed` is false for it.
+
+igni refused a permission mode: the organisation's or group's policy does not allow it.
+
+`message` is igni's reason. The mode is unchanged; `session.mode.get()`
+says which modes are allowed and who limits them.
 
 ## RunInterrupted
 

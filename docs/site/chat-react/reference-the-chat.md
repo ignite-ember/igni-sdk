@@ -87,13 +87,18 @@ What `<Chat>` is drawn over and with: the transport, the slots, the home page, t
 | `composerEnd?` | field | `ReactNode` | The host's own controls in the composer, right of the text. |
 | `tokens?` | field | `Partial<ChatTokens>` | The theme tokens, written on the chat's root (`--igni-chat-*`; README, "Theming"). |
 | `theme?` | field | `"light" \| "dark"` | `light` or `dark`; left out, the host's `[data-theme]` decides. |
+| `defaultMode?` | field | `PickableMode` | The permission mode a thread is set to when it opens, if igni's policy and `allowedModes` allow it. |
+| `allowedModes?` | field | `readonly PickableMode[]` | The modes the switcher offers: Ask `default` and Strict `dontAsk` when left out; list Auto `bypassPermissions`, Plan `plan` or Accept edits `acceptEdits` to offer them. |
+| `labels?` | field | `ModeLabels` | The host's words for a mode that cannot be had (`modeLocked`) and a refused change (`modeRefused`). |
+| `mode?` | field | `PickableMode` | The mode, when the host holds it: the switcher shows it, a pick calls `onModeChange`, and igni is asked to follow. |
+| `onModeChange?` | field | `(mode: PickableMode) => void` | Told of the mode the person picks; with `mode`, the host applies it. |
 | `className?` | field | `string` | Added to the root's `igni-chat` class. |
 | `layout?` | field | `ChatLayout` | `compact` puts the thread list in a drawer and narrows the margins, for a widget or a side panel; `auto` (the default) does so below 640px. |
 
 ## Chat
 
 ```typescript
-function Chat({ transport, renderTool, renderApproval, renderVisualization, fold, hideThreads = false, placeholder, home, suggestions, greeting, intro, mark, empty, features: wanted, composerStart, composerEnd, tokens, theme, className, layout = "auto", }: ChatProps)
+function Chat({ transport, renderTool, renderApproval, renderVisualization, fold, hideThreads = false, placeholder, home, suggestions, greeting, intro, mark, empty, features: wanted, composerStart, composerEnd, tokens, theme, className, layout = "auto", defaultMode, allowedModes, labels, mode, onModeChange, }: ChatProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -118,6 +123,11 @@ function Chat({ transport, renderTool, renderApproval, renderVisualization, fold
 | `theme` | `"light" \| "dark"` | optional | Not documented yet. |
 | `className` | `string` | optional | Not documented yet. |
 | `layout` | `ChatLayout` | `"auto"` | Not documented yet. |
+| `defaultMode` | `PickableMode` | optional | Not documented yet. |
+| `allowedModes` | `readonly PickableMode[]` | optional | Not documented yet. |
+| `labels` | `ModeLabels` | optional | Not documented yet. |
+| `mode` | `PickableMode` | optional | Not documented yet. |
+| `onModeChange` | `(mode: PickableMode) => void` | optional | Not documented yet. |
 
 igni's chat window: thread list, conversation and composer over one transport.
 
@@ -142,6 +152,7 @@ The parts of the chat a host can turn off. Each is on by default.
 | `stop` | field | `boolean` | Stop while a run is going (the button and Esc). |
 | `plans` | field | `boolean` | Submitted plans, with their approve and dismiss. |
 | `highlight` | field | `boolean` | Syntax highlighting in code blocks. |
+| `modeSwitch` | field | `boolean` | The permission mode switcher under the composer (shown only when the transport reads modes). |
 
 ## ALL_FEATURES
 

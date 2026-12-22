@@ -15,7 +15,12 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`ToolCardView`](#toolcardview) | function | `items/ToolCardView.tsx` | One tool call drawn from its parts: name, arguments, status and result. |
 | [`ToolCard`](#toolcard) | const | `items/ToolCardView.tsx` | The ``tool`` item's renderer. |
 | [`ApprovalCardProps`](#approvalcardprops) | interface | `items/ApprovalCard.tsx` | What an approval card is given: the item, and the answer to send. |
-| [`ApprovalCard`](#approvalcard) | function | `items/ApprovalCard.tsx` | The default approval card: steps through each waiting call, then sends every answer at once. |
+| [`ApprovalCard`](#approvalcard) | function | `items/ApprovalCard.tsx` | The default approval card: steps through each waiting call, then sends every answer at once. An `editable` call can be allowed once with changed arguments ("Edit"). |
+| [`ApprovalEditProps`](#approvaleditprops) | interface | `items/ApprovalEdit.tsx` | What the edit form is given: the call's arguments, and what to do with the changes. |
+| [`kindOf`](#kindof) | function | `items/ApprovalEdit.tsx` | How a value is edited: by its type, a string past 80 characters or with a line break as long text. |
+| [`parseDraft`](#parsedraft) | function | `items/ApprovalEdit.tsx` | A field's text as the value it stands for, or the sentence saying why it is not one. |
+| [`ApprovalEdit`](#approvaledit) | function | `items/ApprovalEdit.tsx` | The default form for changing a waiting call's arguments. |
+| [`changedKeys`](#changedkeys) | function | `items/ApprovalEdit.tsx` | The arguments a change altered, by name: what the model asked, and what ran. |
 | [`HitlArgsView`](#hitlargsview) | function | `items/HitlArgsView.tsx` | A waiting call's arguments, as the approval card shows them. |
 | [`InterruptedActions`](#interruptedactions) | interface | `items/InterruptedBanner.tsx` | A missing action disables its button and its shortcut. |
 | [`InterruptedBanner`](#interruptedbanner) | function | `items/InterruptedBanner.tsx` | The banner under a cut-off reply: Retry, Edit prompt and Discard, with their keys. |
@@ -116,8 +121,77 @@ function ApprovalCard({ item, onDecide }: ApprovalCardProps)
 | `onDecide` | `(decisions: ApprovalDecision[]) => void` | required | Not documented yet. |
 
 The default approval card: steps through each waiting call, then sends every answer at once.
+ An `editable` call can be allowed once with changed arguments ("Edit").
 
 **Also** [`ApprovalCardProps`](/docs/sdk/chat-react/reference-rows#approvalcardprops).
+
+## ApprovalEditProps
+
+```typescript
+interface ApprovalEditProps
+```
+
+What the edit form is given: the call's arguments, and what to do with the changes.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `args` | field | `Record<string, JsonValue>` | The call's arguments as the model asked for them; each becomes a field. |
+| `onAllow` | field | `(edited: Record<string, JsonValue>) => void` | Allow the call once with these arguments. |
+| `onCancel` | field | `() => void` | Leave the form; nothing is sent. |
+
+## kindOf
+
+```typescript
+function kindOf(value: JsonValue): Kind
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `value` | `JsonValue` | required | Not documented yet. |
+
+How a value is edited: by its type, a string past 80 characters or with a line break as long text.
+
+## parseDraft
+
+```typescript
+function parseDraft(kind: Kind, draft: string): 
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `kind` | `Kind` | required | Not documented yet. |
+| `draft` | `string` | required | Not documented yet. |
+
+A field's text as the value it stands for, or the sentence saying why it is not one.
+
+## ApprovalEdit
+
+```typescript
+function ApprovalEdit({ args, onAllow, onCancel }: ApprovalEditProps)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `args` | `Record<string, JsonValue>` | required | Not documented yet. |
+| `onAllow` | `(edited: Record<string, JsonValue>) => void` | required | Not documented yet. |
+| `onCancel` | `() => void` | required | Not documented yet. |
+
+The default form for changing a waiting call's arguments.
+
+**Also** [`ApprovalEditProps`](/docs/sdk/chat-react/reference-rows#approvaleditprops).
+
+## changedKeys
+
+```typescript
+function changedKeys(before: Record<string, JsonValue> | null, after: Record<string, JsonValue> | null): string[]
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `before` | `Record<string, JsonValue> \| null` | required | Not documented yet. |
+| `after` | `Record<string, JsonValue> \| null` | required | Not documented yet. |
+
+The arguments a change altered, by name: what the model asked, and what ran.
 
 ## HitlArgsView
 

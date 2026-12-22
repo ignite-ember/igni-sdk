@@ -670,8 +670,13 @@ def test_an_argument_with_an_empty_default_is_sent_empty_not_missing() -> None:
     run = _method(api, caller, METHODS["run_workflow"])
     run("flow")
     run("flow", args={"k": 1})
-    assert caller.calls[0][3] == {"name": "flow", "args": {}, "approvals": None}
-    assert caller.calls[1][3] == {"name": "flow", "args": {"k": 1}, "approvals": None}
+    assert caller.calls[0][3] == {"name": "flow", "args": {}, "approvals": None, "secrets": None}
+    assert caller.calls[1][3] == {
+        "name": "flow",
+        "args": {"k": 1},
+        "approvals": None,
+        "secrets": None,
+    }
     mark = _method(api, caller, METHODS["notifications_mark_read"])
     mark()
     assert caller.calls[2][3] == {"ids": None, "source": None}
@@ -1011,9 +1016,9 @@ def typing_hint(owner: Any, attr: str) -> Any:
 
 
 def test_an_argument_added_after_release_goes_last_in_typescript() -> None:
-    """`run(name, args, approvals)`: a TypeScript caller's `run("nightly", { branch })` keeps its meaning."""
+    """`run(name, args, approvals, secrets)`: a TypeScript caller's `run("nightly", { branch }, "rules")` keeps its meaning."""
     generated = (ROOT / "packages" / "igni-client" / "src" / "api.generated.ts").read_text()
     assert (
-        "run(name: string, args?: Record<string, JsonValue>, approvals?: ApprovalsMode | null)"
-        in generated
+        "run(name: string, args?: Record<string, JsonValue>, approvals?: ApprovalsMode | null, "
+        "secrets?: string[] | null)" in generated
     )

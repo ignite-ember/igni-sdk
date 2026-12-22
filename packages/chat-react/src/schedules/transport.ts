@@ -39,6 +39,8 @@ export interface ScheduledTaskInfo {
   error?: string;
   /** The id its occurrences share; its runs are listed under it. */
   series_id?: string;
+  /** The only secrets its runs get; absent or null: every secret the VM holds. */
+  secrets?: string[] | null;
 }
 
 /** Where one run of a task stands. */
@@ -60,6 +62,8 @@ export interface ScheduledRunInfo {
   outcome: ScheduledRunOutcome;
   /** Why it ended as it did, when igni says. */
   detail?: string;
+  /** The secret names the run got; absent: every secret the VM holds. */
+  secrets?: string[] | null;
 }
 
 /** What makes or changes a task (`create_scheduled_task`, `update_scheduled_task`). */
@@ -80,6 +84,8 @@ export interface ScheduledTaskSpec {
   retries?: number;
   /** Ask or Strict; never Auto. */
   permission_mode?: "default" | "dontAsk";
+  /** The only secrets its runs get; null: every secret the VM holds; `[]`: none. */
+  secrets?: string[] | null;
 }
 
 /** The schedules screen's way to igni, through the host's backend. */
@@ -98,4 +104,6 @@ export interface SchedulesTransport {
   runNow?(task: ScheduledTaskInfo): Promise<void>;
   /** Cancel a pending or running task (`cancel_scheduled_task`). */
   cancel(taskId: string): Promise<void>;
+  /** The names of the secrets the VM holds, never their values (`list_secret_names`). Optional: left out, there is no secrets choice. */
+  listSecretNames?(): Promise<string[]>;
 }

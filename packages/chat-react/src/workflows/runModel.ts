@@ -69,6 +69,8 @@ export interface RunState {
   error?: string;
   /** The run this one tries again, when it is a retry. */
   retryOf?: string;
+  /** The only secrets the run got; absent: every secret the VM holds. */
+  secrets?: string[];
   /** `run_seq` of the last event folded in. */
   lastSeq: number;
 }
@@ -126,6 +128,7 @@ export function fromDetail(detail: WorkflowRunDetail): RunState {
     result: detail.result ?? undefined,
     error: detail.error || undefined,
     retryOf: detail.retry_of || undefined,
+    ...(detail.secrets ? { secrets: detail.secrets } : {}),
     lastSeq: detail.last_seq ?? 0,
   };
 }

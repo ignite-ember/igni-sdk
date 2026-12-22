@@ -45,6 +45,7 @@ export {
   zoneOffset,
   type TimeZonePickerProps,
 } from "./screens/TimeZonePicker.js";
+export { SecretsPicker, secretsModeOf, type SecretsPickerProps } from "./screens/SecretsPicker.js";
 export { ConversationList, type ConversationListProps } from "./ConversationList.js";
 export { Composer, type ComposerProps } from "./Composer.js";
 export { ThreadList, type ThreadListProps } from "./ThreadList.js";
@@ -56,6 +57,24 @@ export { UserMessage } from "./items/UserMessage.js";
 export { ThinkingBlock } from "./items/ThinkingBlock.js";
 export { ToolCard, ToolCardView } from "./items/ToolCardView.js";
 export { ApprovalCard, type ApprovalCardProps } from "./items/ApprovalCard.js";
+export { ModeSwitch, type ModeSwitchProps } from "./ModeSwitch.js";
+export {
+  DEFAULT_MODES,
+  MODE_OPTIONS,
+  lockedOut,
+  lockedText,
+  modeLabel,
+  offered,
+  pickable,
+  refusedText,
+  type ModeLabels,
+  type ModeOption,
+  type ModeState,
+  type PermissionMode,
+  type PickableMode,
+} from "./modes.js";
+export { useMode, type ModeController, type ModeOptions } from "./useMode.js";
+export { ApprovalEdit, changedKeys, kindOf, parseDraft, type ApprovalEditProps } from "./items/ApprovalEdit.js";
 export { HitlArgsView } from "./items/HitlArgsView.js";
 export { InterruptedBanner, type InterruptedActions } from "./items/InterruptedBanner.js";
 export { PlanCard } from "./items/PlanCard.js";

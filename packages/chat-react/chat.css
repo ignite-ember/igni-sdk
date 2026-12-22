@@ -3231,3 +3231,337 @@
     transition: none !important;
   }
 }
+
+/* Changing a waiting call's arguments before allowing it once */
+
+.igni-chat .approval-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  min-width: 0;
+}
+
+.igni-chat .approval-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.igni-chat .approval-edit-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+}
+
+.igni-chat .approval-edit-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.igni-chat textarea.approval-edit-input {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.igni-chat .approval-edit-json {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.igni-chat .approval-edit-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.igni-chat .approval-edit-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.igni-chat .approval-edit-error,
+.igni-chat .approval-edit-refused {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.igni-chat .approval-edit-refused {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.igni-chat .approval-edit-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.igni-chat .approval-edit-check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--border);
+  border-radius: var(--space-2);
+  background: var(--bg-surface);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+}
+
+.igni-chat .approval-edit-check input[type="checkbox"]::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--on-primary);
+  border-bottom: 2px solid var(--on-primary);
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+}
+
+.igni-chat .approval-edit-check input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.igni-chat .approval-edit-check input[type="checkbox"]:checked::before {
+  transform: translateY(-1px) rotate(-45deg) scale(1);
+}
+
+.igni-chat .approval-edit-check input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.igni-chat .approval-changes {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
+.igni-chat .approval-changes summary {
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.igni-chat .approval-changes-list {
+  margin: var(--space-2) 0 0;
+}
+
+.igni-chat .approval-changes-row {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.igni-chat .approval-changes-row dt {
+  font-family: var(--font-mono);
+}
+
+.igni-chat .approval-changes-row dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.igni-chat .approval-changes-before {
+  text-decoration: line-through;
+}
+
+.igni-chat .approval-changes-after {
+  color: var(--fg);
+}
+
+.igni-chat .approval-changes-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.igni-chat[data-layout="compact"] .approval-edit-actions > .button {
+  flex: 1 1 auto;
+}
+
+/* The permission mode: a quiet chip under the composer, its menu opening upward. */
+
+.igni-chat .composer-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-height: 28px;
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.igni-chat .igni-mode {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.igni-chat .igni-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-faint);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.igni-chat .igni-mode-chip:hover,
+.igni-chat .igni-mode-chip[aria-expanded="true"] {
+  color: var(--fg);
+  background: var(--bg-raised);
+}
+
+.igni-chat .igni-mode-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.igni-chat .igni-mode-chip[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.igni-chat .igni-mode-menu {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 48px));
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--fg) 28%, transparent),
+    0 2px 6px color-mix(in srgb, var(--fg) 10%, transparent);
+  transform-origin: bottom left;
+  animation: igni-mode-menu-in 140ms ease-out;
+}
+
+@keyframes igni-mode-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+.igni-chat .igni-mode-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-3);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.igni-chat .igni-mode-item:hover,
+.igni-chat .igni-mode-item:focus-visible {
+  background: var(--bg-raised);
+  outline: none;
+}
+
+.igni-chat .igni-mode-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.igni-chat .igni-mode-item--locked {
+  cursor: not-allowed;
+  color: var(--fg-faint);
+}
+
+.igni-chat .igni-mode-item--locked:hover {
+  background: transparent;
+}
+
+.igni-chat .igni-mode-check {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.igni-chat .igni-mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.igni-chat .igni-mode-name {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.igni-chat .igni-mode-item[aria-checked="true"] .igni-mode-name {
+  font-weight: 600;
+}
+
+.igni-chat .igni-mode-desc {
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+  white-space: normal;
+}
+
+.igni-chat .igni-mode-item--locked .igni-mode-desc {
+  color: var(--fg-faint);
+}
+
+.igni-chat .igni-mode-refusal {
+  font-size: var(--text-sm);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.igni-chat[data-layout="compact"] .igni-mode-menu {
+  min-width: 240px;
+}
+
+.igni-chat[data-layout="compact"] .igni-mode-item {
+  min-height: 44px;
+}

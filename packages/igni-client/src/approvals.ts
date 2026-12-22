@@ -7,9 +7,12 @@
 // An approval that stops waiting before its answer counts — its run cancelled,
 // or answered by another client first — yields an `ApprovalWithdrawn`, and the
 // loop goes on; answering one never ends the loop with an error.
+// A call whose `editable` is true can be allowed with changed arguments
+// (`Decision.allowEdited`); if igni refuses them, the loop yields an
+// `EditRefused` and the same approval waits for another answer.
 
 import { ApprovalRequired } from "./errors.js";
-import type { HitlDecision, Requirement, RunPaused } from "./models.generated.js";
+import type { HitlDecision, JsonValue, Requirement, RunPaused } from "./models.generated.js";
 
 /** How far an allowed call's answer reaches. */
 export type Choice = "once" | "always" | "similar";
@@ -21,11 +24,18 @@ export class Decision {
   constructor(
     readonly action: "confirm" | "reject",
     readonly choice: Scope = "once",
+    /** The arguments to run the call with instead of the model's (an editable call, allowed once). */
+    readonly editedArgs: Record<string, JsonValue> | null = null,
   ) {}
 
   /** Let the call run. `always`/`similar` save a permission rule. */
   static allow(choice: Choice = "once"): Decision {
     return new Decision("confirm", choice);
+  }
+
+  /** Let the call run once, with `editedArgs` instead of the model's arguments. */
+  static allowEdited(editedArgs: Record<string, JsonValue>): Decision {
+    return new Decision("confirm", "once", { ...editedArgs });
   }
 
   /** Refuse the call. `remember` saves a rule refusing it from now on. */
@@ -34,7 +44,8 @@ export class Decision {
   }
 
   frame(requirementId: string): HitlDecision {
-    return { type: "hitl_decision", requirement_id: requirementId, action: this.action, choice: this.choice };
+    const frame: HitlDecision = { type: "hitl_decision", requirement_id: requirementId, action: this.action, choice: this.choice };
+    return this.editedArgs === null ? frame : { ...frame, edited_args: this.editedArgs };
   }
 }
 
@@ -85,6 +96,16 @@ export class ApprovalRequested {
     if (missing.length) {
       throw new Error(`every call needs an answer; missing ${JSON.stringify(missing)}`);
     }
+    for (const r of this.requirements) {
+      const decision = decisions.get(r.requirement_id!)!;
+      if (decision.editedArgs === null) continue;
+      if (!r.editable) {
+        throw new Error(`the call ${r.requirement_id} cannot be edited`);
+      }
+      if (decision.action !== "confirm" || decision.choice !== "once") {
+        throw new Error("edited arguments go with allowing the call once");
+      }
+    }
     const frames = this.requirements.map((r) => decisions.get(r.requirement_id!)!.frame(r.requirement_id!));
     this.sending = true;
     try {
@@ -113,6 +134,25 @@ export class ApprovalWithdrawn {
     /** The calls whose approval stopped waiting. */
     readonly requirementIds: string[],
     /** What igni said, or why nothing was sent. */
+    readonly reason: string,
+  ) {}
+}
+
+/**
+ * igni refused an answer's edited arguments: nothing was answered, and the approval waits again.
+ *
+ * `reason` says which call and why (the arguments did not fit the tool's schema,
+ * or the permission rules refuse the edited call). Answer `approval` again.
+ */
+export class EditRefused {
+  readonly kind = "editRefused" as const;
+  /** Not a wire message: the run's own word, so a loop can switch on `type` as on igni's. */
+  readonly type = "edit_refused" as const;
+
+  constructor(
+    /** The same approval, open for another answer. */
+    readonly approval: ApprovalRequested,
+    /** What igni said. */
     readonly reason: string,
   ) {}
 }

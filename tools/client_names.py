@@ -134,6 +134,9 @@ METHODS: dict[str, str] = {
     "list_mcp_approvals": "session.mcp.list_approvals",
     "set_mcp_approval": "session.mcp.set_approval",
     "set_mcp_session_headers": "session.mcp.set_session_headers",
+    "list_secret_names": "session.secret_names",
+    "get_permission_mode": "session.mode.get",
+    "set_permission_mode": "session.mode.set",
     "get_plugin_details": "session.plugins.list",
     "get_plugin_contents": "session.plugins.contents",
     "preview_plugin": "session.plugins.preview",
@@ -227,6 +230,7 @@ NAMESPACES: dict[str, str] = {
     "session.plan": "Plan mode: the plan the agent submitted, and the person's decision.",
     "session.models": "The models this session can use, and switching between them.",
     "session.permissions": "Saved permission rules for tool calls.",
+    "session.mode": "This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows.",
     "session.workspace": "Whether this session's project folder is trusted.",
     "session.files": "Files in this session's project folder.",
     "session.agents": "The agents this session can hand work to.",
@@ -275,13 +279,13 @@ REFERENCE_PAGES: list[tuple[str, str, tuple[str, ...]]] = [
     ("loop", "Loop", ("session.loop",)),
     ("plans", "Plans", ("session.plan",)),
     ("models", "Choosing a model", ("session.models",)),
-    ("permissions", "Permissions", ("session.permissions",)),
+    ("permissions", "Permissions", ("session.permissions", "session.mode")),
     ("workspace", "Workspace trust", ("session.workspace",)),
     ("files", "Files and folders", ("session.files", "igni.files")),
     (
         "shell-and-processes",
         "Shell and background processes",
-        ("session.run_shell", "igni.processes"),
+        ("session.run_shell", "session.secret_names", "igni.processes"),
     ),
     ("agents", "Agents", ("session.agents", "igni.agents")),
     (
@@ -439,7 +443,7 @@ SELF_MADE: dict[str, dict[str, str]] = {
 #: method's arguments by name, so one added later would take the place of an
 #: argument callers already pass: these go after the method's other ones.
 ADDED_LATER: dict[str, tuple[str, ...]] = {
-    "run_workflow": ("approvals",),
+    "run_workflow": ("approvals", "secrets"),
 }
 
 #: Messages a client sends that igni-client exposes as methods: the message

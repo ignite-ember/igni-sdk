@@ -74,6 +74,7 @@ import type {
   OutputStylesResult,
   PendingMessage,
   PermissionModeChangedPush,
+  PermissionModeState,
   PickDirResult,
   PlanDecidedPush,
   PlanDecisionResult,
@@ -103,6 +104,7 @@ import type {
   SchedulerCompletedPush,
   SchedulerStartedPush,
   SearchCodeResult,
+  SecretNames,
   ServerChoice,
   ServerFound,
   SessionListResult,
@@ -225,6 +227,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "get_model_registry": { wire: "get_model_registry", python: "session.models.list", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_output_styles": { wire: "get_output_styles", python: "session.output_styles", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_pending_messages": { wire: "get_pending_messages", python: "session.runs.pending_messages", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "get_permission_mode": { wire: "get_permission_mode", python: "session.mode.get", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_plugin_contents": { wire: "get_plugin_contents", python: "session.plugins.contents", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "get_plugin_details": { wire: "get_plugin_details", python: "session.plugins.list", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "get_processing": { wire: "get_processing", python: "session.is_processing", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -246,6 +249,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "list_dirs": { wire: "list_dirs", python: "igni.files.list_dirs", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "list_extensions": { wire: "list_extensions", python: "igni.extensions.list", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "list_mcp_approvals": { wire: "list_mcp_approvals", python: "session.mcp.list_approvals", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "list_secret_names": { wire: "list_secret_names", python: "session.secret_names", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "list_session_states": { wire: "list_session_states", python: "igni.sessions.states", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "list_sessions": { wire: "list_sessions", python: "session.list_sessions", scope: "session", access: "client", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "list_workflow_events": { wire: "list_workflow_events", python: "session.workflows.events", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -287,6 +291,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "set_mcp_approval": { wire: "set_mcp_approval", python: "session.mcp.set_approval", scope: "session", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_mcp_session_headers": { wire: "set_mcp_session_headers", python: "session.mcp.set_session_headers", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "network", timeoutSeconds: 60, correlate: null, followed: false },
   "set_mcp_tool_enabled": { wire: "set_mcp_tool_enabled", python: "session.mcp.set_tool_enabled", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "set_permission_mode": { wire: "set_permission_mode", python: "session.mode.set", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "set_plugin_enabled": { wire: "set_plugin_enabled", python: "session.plugins.set_enabled", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_server": { wire: "set_server", python: "igni.auth.set_server", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_time_zone": { wire: "set_time_zone", python: "igni.scheduler.set_time_zone", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -1237,6 +1242,36 @@ export class SessionMcp {
   }
 }
 
+/** This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows. */
+export class SessionMode {
+  constructor(readonly caller: Caller) {}
+
+  /**
+   * This session's permission mode, the mode it started in, and the modes it may take.
+   *
+   * `allowed` lists the modes the organisation's managed settings, its
+   * group policy and the VM's approvals policy let it switch to now;
+   * `locked_by` says who limits them (`organisation`, `group` or
+   * null). `label` is the name igni's window shows. Takes no arguments.
+   */
+  get(): Promise<PermissionModeState> {
+    return this.caller.rpc<PermissionModeState>("get_permission_mode", {});
+  }
+
+  /**
+   * Switch this session's permission mode, as the window's mode chip does.
+   *
+   * `mode` is a wire value (`default`, `plan`, `acceptEdits`,
+   * `bypassPermissions`, `dontAsk`, `unchecked`). The policy is
+   * never loosened: a mode it does not allow fails with
+   * `mode_refused` and the reason. On a change every window gets the
+   * `permission_mode_changed` push. Returns the session's mode state.
+   */
+  set(mode: string): Promise<PermissionModeState> {
+    return this.caller.rpc<PermissionModeState>("set_permission_mode", { mode: mode });
+  }
+}
+
 /** The models this session can use, and switching between them. */
 export class SessionModels {
   constructor(readonly caller: Caller) {}
@@ -1545,12 +1580,14 @@ export class SessionScheduler {
    * `daily at 9am`, `every 2 hours`…), or `cron` as a five-field
    * expression; either is read in `time_zone`, the person's when
    * empty. `retries` (0–5) tries a failed run again a minute later,
-   * as a new occurrence of the same series. `permission_mode` is Ask
+   * as a new occurrence of the same series. `secrets` holds every
+   * run's shell commands to the named secrets only (left out: all the
+   * VM holds; a name it does not hold fails the run). `permission_mode` is Ask
    * or Strict: Auto is the person's to set, in igni's window. Returns
    * the task. Fails when the time cannot be read or Auto is asked for.
    */
-  create(description: string, cron?: string, permission_mode?: TaskRunMode, retries?: number, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
-    return this.caller.rpc<ScheduledTask>("create_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
+  create(description: string, cron?: string, permission_mode?: TaskRunMode, retries?: number, secrets?: string[] | null, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
+    return this.caller.rpc<ScheduledTask>("create_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, secrets: secrets, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
   }
 
   /**
@@ -1640,8 +1677,8 @@ export class SessionScheduler {
    * project has no task for, and for a task already running, finished
    * or cancelled.
    */
-  update(description: string, task_id: string, cron?: string, permission_mode?: TaskRunMode | null, retries?: number, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
-    return this.caller.rpc<ScheduledTask>("update_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, task_id: task_id, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
+  update(description: string, task_id: string, cron?: string, permission_mode?: TaskRunMode | null, retries?: number, secrets?: string[] | null, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
+    return this.caller.rpc<ScheduledTask>("update_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, secrets: secrets, task_id: task_id, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
   }
 }
 
@@ -1776,13 +1813,15 @@ export class SessionWorkflows {
    * `workflow_run_id` and `name`. The run goes on in the
    * background: each step it takes is pushed as `workflow_event`
    * carrying that id, ending with `workflow_completed` or
-   * `workflow_failed`. Fails when there is no such workflow or the
-   * workflow runtime is missing.
+   * `workflow_failed`. `secrets` holds the run's shell commands to
+   * the named secrets only (the workflow's `meta.secrets` when left
+   * out). Fails when there is no such workflow, the workflow runtime is
+   * missing, or a named secret is not held.
    *
    * ``async with`` the call to follow it: it yields every ``workflow_event`` push carrying the ``workflow_run_id`` igni answered with — those that came before the answer too — and ends with the run's ``workflow_completed`` or ``workflow_failed``.
    */
-  run(name: string, args?: Record<string, JsonValue>, approvals?: ApprovalsMode | null): Call<WorkflowRunResponse, RunWorkflowEvent> {
-    return this.caller.follow<WorkflowRunResponse, RunWorkflowEvent>("run_workflow", { approvals: approvals, args: args, name: name });
+  run(name: string, args?: Record<string, JsonValue>, approvals?: ApprovalsMode | null, secrets?: string[] | null): Call<WorkflowRunResponse, RunWorkflowEvent> {
+    return this.caller.follow<WorkflowRunResponse, RunWorkflowEvent>("run_workflow", { approvals: approvals, args: args, name: name, secrets: secrets });
   }
 
   /**
@@ -1920,6 +1959,8 @@ export class SessionApi {
   readonly loop: SessionLoop;
   /** MCP servers this session connects to, and their tools. */
   readonly mcp: SessionMcp;
+  /** This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows. */
+  readonly mode: SessionMode;
   /** The models this session can use, and switching between them. */
   readonly models: SessionModels;
   /** Saved permission rules for tool calls. */
@@ -1948,6 +1989,7 @@ export class SessionApi {
     this.hooks = new SessionHooks(caller);
     this.loop = new SessionLoop(caller);
     this.mcp = new SessionMcp(caller);
+    this.mode = new SessionMode(caller);
     this.models = new SessionModels(caller);
     this.permissions = new SessionPermissions(caller);
     this.plan = new SessionPlan(caller);
@@ -2109,6 +2151,17 @@ export class SessionApi {
    */
   run_timeout(): Promise<number> {
     return this.caller.rpc<number>("get_run_timeout", {});
+  }
+
+  /**
+   * The names of the secrets this VM holds, sorted; never a value.
+   *
+   * The organisation gives a VM its secrets (by group, app, profile and
+   * space). A scheduled task's or a workflow run's `secrets` names some
+   * of them to hold its shell commands to those only.
+   */
+  secret_names(): Promise<SecretNames> {
+    return this.caller.rpc<SecretNames>("list_secret_names", {});
   }
 
   /**

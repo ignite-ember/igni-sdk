@@ -77,10 +77,12 @@ def _constraints(metadata: tuple[Any, ...]) -> list[Any]:
 
 
 def _matching(pattern: str) -> str:
-    """A string `pattern` matches: each `[...]{n}` filled with the class's first character."""
+    """A string `pattern` matches: `[...]{n}` and `[...]` give their first character, `[...]*` none."""
     body = pattern.removeprefix("^").removesuffix("$")
     body = re.sub(r"^\((.*)\)\?$", r"\1", body)
     value = re.sub(r"\[(.)[^\]]*\]\{(\d+)\}", lambda m: m.group(1) * int(m.group(2)), body)
+    value = re.sub(r"\[(.)[^\]]*\]\*", "", value)
+    value = re.sub(r"\[(.)[^\]]*\]", r"\1", value)
     if not re.fullmatch(pattern, value):
         raise ValueError(f"no sample for the pattern {pattern!r}")
     return value
