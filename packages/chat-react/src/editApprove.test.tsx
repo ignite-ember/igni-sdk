@@ -215,7 +215,8 @@ describe("a workflow's approvals with changed arguments", () => {
     const refused = foldApproval(markAnswered(items, 1, edited), { type: "error", code: "edit_refused", text: "no" });
     expect(refused[0]).toMatchObject({ state: "pending", refusal: "no", editsSent: [] });
     expect(foldApproval(markAnswered(items, 1), { type: "error", code: "edit_refused", text: "no" })[0]).toMatchObject({ state: "answered" });
-    expect(foldApproval(items, { type: "error", code: "other", text: "no" })).toEqual(items);
+    const sent = markAnswered(items, 1, edited);
+    expect(foldApproval(sent, { type: "error", code: "other", text: "no" })).toEqual(sent);
   });
 
   it("keep what an edited call ran with, after it was answered here", () => {
@@ -241,10 +242,17 @@ describe("the secrets a run may use", () => {
     const onChange = vi.fn();
     const { rerender } = render(<SecretsPicker names={["B_KEY", "A_KEY"]} value={null} onChange={onChange} />);
     expect((screen.getByLabelText("All the VM's secrets") as HTMLInputElement).checked).toBe(true);
+    // Only these starts with nothing ticked: no secret is granted until the person picks one.
     fireEvent.click(screen.getByLabelText("Only these"));
-    expect(onChange).toHaveBeenLastCalledWith(["A_KEY"]);
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    rerender(<SecretsPicker names={["B_KEY", "A_KEY"]} value={[]} onChange={onChange} />);
+    expect((screen.getByLabelText("Only these") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getAllByRole("checkbox") as HTMLInputElement[]).every((b) => !b.checked)).toBe(true);
     fireEvent.click(screen.getByLabelText("None"));
     expect(onChange).toHaveBeenLastCalledWith([]);
+    rerender(<SecretsPicker names={["B_KEY", "A_KEY"]} value={[]} onChange={onChange} />);
+    expect((screen.getByLabelText("None") as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     rerender(<SecretsPicker names={["B_KEY", "A_KEY"]} value={["A_KEY", "GONE"]} onChange={onChange} />);
     const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
     expect(boxes.map((b) => b.closest("label")!.textContent!.trim())).toEqual(["A_KEY", "B_KEY", "GONE(not on this VM)"]);

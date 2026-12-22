@@ -5,7 +5,7 @@
  * never values.
  */
 
-import { useId } from "react";
+import { useId, useState } from "react";
 
 /** A secrets choice's props: the names the VM holds, the choice, and what changing it does. */
 export interface SecretsPickerProps {
@@ -26,7 +26,10 @@ export function secretsModeOf(value: readonly string[] | null): "all" | "some" |
 /** The "Secrets this run may use" choice. */
 export function SecretsPicker({ names, value, onChange }: SecretsPickerProps) {
   const id = useId();
-  const mode = secretsModeOf(value);
+  // "Only these" with nothing ticked yet sends none; it stays open for the names to be ticked.
+  const [picking, setPicking] = useState(false);
+  const chosenMode = secretsModeOf(value);
+  const mode = chosenMode === "none" && picking ? "some" : chosenMode;
   const chosen = new Set(value ?? []);
   // A name the task keeps that the VM no longer holds is still shown, so it can be taken off.
   const shown = [...new Set([...names, ...chosen])].sort();
@@ -43,8 +46,16 @@ export function SecretsPicker({ names, value, onChange }: SecretsPickerProps) {
       <fieldset className="igni-screen-choice" aria-describedby={`${id}-note`}>
         <legend className="igni-screen-label">Secrets this run may use</legend>
         <label>
-          <input type="radio" name={`${id}-mode`} checked={mode === "all"} onChange={() => onChange(null)} /> All the VM's
-          secrets
+          <input
+            type="radio"
+            name={`${id}-mode`}
+            checked={mode === "all"}
+            onChange={() => {
+              setPicking(false);
+              onChange(null);
+            }}
+          />{" "}
+          All the VM's secrets
         </label>
         <label>
           <input
@@ -52,12 +63,24 @@ export function SecretsPicker({ names, value, onChange }: SecretsPickerProps) {
             name={`${id}-mode`}
             checked={mode === "some"}
             disabled={shown.length === 0}
-            onChange={() => onChange(shown.slice(0, 1))}
+            onChange={() => {
+              setPicking(true);
+              onChange([]);
+            }}
           />{" "}
           Only these
         </label>
         <label>
-          <input type="radio" name={`${id}-mode`} checked={mode === "none"} onChange={() => onChange([])} /> None
+          <input
+            type="radio"
+            name={`${id}-mode`}
+            checked={mode === "none"}
+            onChange={() => {
+              setPicking(false);
+              onChange([]);
+            }}
+          />{" "}
+          None
         </label>
       </fieldset>
       {mode === "some" && (
