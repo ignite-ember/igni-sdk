@@ -25,6 +25,7 @@ const INTERRUPT_KEYMAP: ReadonlyMap<string, keyof InterruptedActions> = new Map(
   ["e", "editPrompt"],
 ]);
 
+/** The banner under a cut-off reply: Retry, Edit prompt and Discard, with their keys. */
 export function InterruptedBanner({
   reason,
   actions,

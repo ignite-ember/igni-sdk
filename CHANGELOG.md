@@ -5,6 +5,15 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+### `@ignite-ember/chat-react`
+
+- **A home page of the host's:** `home` is shown while the conversation is empty (a function gets `send` to start it), with `suggestions` a click sends.
+- **Parts a host turns off:** `features={{ attachments: false, thinking: false, … }}` hides threads, attachments, thinking, tool cards (a `renderTool` drawing still shows), copy, retry, stop, plans or highlighting. `composerStart` / `composerEnd` put the host's own controls in the composer.
+- **Theme tokens:** every colour, font, corner and space reads the documented `--igni-chat-*` tokens (accent, bg, surface, raised, text, muted, faint, border, success, danger, warning, font, font-mono, radius, density), set in the host's CSS or with `<Chat tokens>`. The other variables in `chat.css` are internal.
+- **On the site:** chat-react's pages and its full reference are published with the other SDKs.
+
 ## 0.10.0 — 2026-12-22
 
 0.10.0 is a **minor** release: a host app can embed igni's chat window, and its backend relays a session to it. Nothing is renamed or removed; a `^0.9.x` pin does not pick it up, so move it to `^0.10.0`.

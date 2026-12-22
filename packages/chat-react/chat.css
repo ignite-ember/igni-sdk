@@ -1,40 +1,42 @@
 /* @ignite-ember/chat-react: the chat's styles, copied from igni's app
    (theme.css and the chat components' own sheets). Every rule is scoped under
-   .igni-chat; nothing resets the host's page. Tokens are set on .igni-chat,
-   so a host overrides any of them there. Dark by default; light with
+   .igni-chat; nothing resets the host's page. The theme is the --igni-chat-* tokens
+   (README, "Theming"): set them on .igni-chat, on an ancestor, or with <Chat tokens>;
+   the other variables here are internal and read from them. Dark by default; light with
    [data-theme="light"] on .igni-chat or any ancestor. Code highlighting:
    import a highlight.js theme (e.g. highlight.js/styles/github-dark-dimmed.css). */
 
 .igni-chat {
   
-  --igni-orange: #ee6138;
-  --igni-orange-hover: #f18160;
-  --accent: #ee6138;
+  --igni-orange: var(--igni-chat-accent, #ee6138);
+  --igni-orange-hover: var(--igni-chat-accent-hover, #f18160);
+  --accent: var(--igni-chat-accent, #ee6138);
   --igni-red: #dc2626;
-  --igni-gradient: linear-gradient(135deg, #ee6138, #dc2626);
+  /* With an accent of the host's, its gradients are that accent, flat. */
+  --igni-gradient: linear-gradient(135deg, var(--igni-chat-accent, #ee6138), var(--igni-chat-accent, #dc2626));
   --igni-gradient-soft: linear-gradient(
     135deg,
-    rgba(238, 97, 56, 0.1),
-    rgba(220, 38, 38, 0.06)
+    color-mix(in srgb, var(--igni-chat-accent, #ee6138) 10%, transparent),
+    color-mix(in srgb, var(--igni-chat-accent, #dc2626) 6%, transparent)
   );
 
-  --bg: #262624;
-  --bg-surface: #30302e;
-  --bg-raised: #3a3a37;
+  --bg: var(--igni-chat-bg, #262624);
+  --bg-surface: var(--igni-chat-surface, #30302e);
+  --bg-raised: var(--igni-chat-raised, #3a3a37);
   --bg-inset: #1f1f1d;
-  --fg: #f0efea;
-  --fg-muted: #b8b5ad;
+  --fg: var(--igni-chat-text, #f0efea);
+  --fg-muted: var(--igni-chat-muted, #b8b5ad);
   
-  --fg-faint: #a5a49e;
-  --border: #4a4a45;
+  --fg-faint: var(--igni-chat-faint, #a5a49e);
+  --border: var(--igni-chat-border, #4a4a45);
   --border-soft: #3d3d39;
   
   --scroll-thumb: #4a4a45;
 
   --accent-blue: #6aa3f7;
-  --success: #4cb05c;
-  --danger: #ef6a5a;
-  --warning: #d9a644;
+  --success: var(--igni-chat-success, #4cb05c);
+  --danger: var(--igni-chat-danger, #ef6a5a);
+  --warning: var(--igni-chat-warning, #d9a644);
 
   
   --accent-blue-text: #8eb9f9;
@@ -66,28 +68,28 @@
   --text-4xl: 42px;
 
   
-  --space-1: 2px;
-  --space-2: 4px;
-  --space-3: 6px;
-  --space-4: 8px;
-  --space-5: 10px;
-  --space-6: 12px;
-  --space-7: 14px;
-  --space-8: 16px;
-  --space-10: 20px;
-  --space-12: 24px;
-  --space-16: 32px;
+  --space-1: calc(2px * var(--igni-chat-density, 1));
+  --space-2: calc(4px * var(--igni-chat-density, 1));
+  --space-3: calc(6px * var(--igni-chat-density, 1));
+  --space-4: calc(8px * var(--igni-chat-density, 1));
+  --space-5: calc(10px * var(--igni-chat-density, 1));
+  --space-6: calc(12px * var(--igni-chat-density, 1));
+  --space-7: calc(14px * var(--igni-chat-density, 1));
+  --space-8: calc(16px * var(--igni-chat-density, 1));
+  --space-10: calc(20px * var(--igni-chat-density, 1));
+  --space-12: calc(24px * var(--igni-chat-density, 1));
+  --space-16: calc(32px * var(--igni-chat-density, 1));
 
-  --radius-sm: 8px;
-  --radius: 12px;
+  --radius: var(--igni-chat-radius, 12px);
+  --radius-sm: calc(var(--radius) * 2 / 3);
   --radius-pill: 999px;
   --radius-circle: 50%;
-  --radius-lg: 18px;
+  --radius-lg: calc(var(--radius) * 1.5);
   --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.45);
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-    monospace;
-  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
-    Helvetica, Arial, sans-serif;
+  --font-mono: var(--igni-chat-font-mono, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace);
+  --font-ui: var(--igni-chat-font, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+    Helvetica, Arial, sans-serif);
 
   --col: 768px;
   --sidebar-w: 260px;
@@ -118,24 +120,24 @@
 
 .igni-chat[data-theme="light"],
 [data-theme="light"] .igni-chat {
-  --bg: #faf9f5;
-  --bg-surface: #ffffff;
-  --bg-raised: #f1efe9;
+  --bg: var(--igni-chat-bg, #faf9f5);
+  --bg-surface: var(--igni-chat-surface, #ffffff);
+  --bg-raised: var(--igni-chat-raised, #f1efe9);
   --bg-inset: #f1efe9;
-  --fg: #1f1e1c;
-  --fg-muted: #64635d;
-  --fg-faint: #64635f;
-  --border: #dedcd3;
+  --fg: var(--igni-chat-text, #1f1e1c);
+  --fg-muted: var(--igni-chat-muted, #64635d);
+  --fg-faint: var(--igni-chat-faint, #64635f);
+  --border: var(--igni-chat-border, #dedcd3);
   --border-soft: #e9e7df;
   --accent-blue: #0969da;
-  --success: #1a7f37;
-  --danger: #cf222e;
+  --success: var(--igni-chat-success, #1a7f37);
+  --danger: var(--igni-chat-danger, #cf222e);
   
   --accent-blue-text: #085dc2;
   --accent-green-text: #177332;
   --accent-red-text: #be1f2a;
   --accent-orange-text: #9d4025;
-  --accent: #ee6138;
+  --accent: var(--igni-chat-accent, #ee6138);
   --danger-text: #be1f2a;
   --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.14);
   
@@ -158,7 +160,7 @@
   min-height: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  font-family: var(--font-ui);
   font-size: 14px;
   line-height: 1.55;
 }
@@ -172,7 +174,7 @@
   flex: none;
   overflow-y: auto;
   border-right: 1px solid var(--border, rgba(127, 127, 127, 0.2));
-  padding: 12px 8px;
+  padding: var(--space-6) var(--space-4);
 }
 .igni-chat-main {
   flex: 1;
@@ -190,10 +192,42 @@
   place-items: center;
   color: var(--fg-muted);
 }
+.igni-chat .chat-home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: var(--col);
+  padding: var(--space-10);
+  text-align: center;
+}
+.igni-chat .chat-home-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+.igni-chat .chat-home-suggestion {
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--fg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: var(--space-3) var(--space-7);
+  cursor: pointer;
+}
+.igni-chat .chat-home-suggestion:hover {
+  background: var(--bg-raised);
+}
+.igni-chat .chat-home-suggestion:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .igni-chat .chat-row {
   max-width: 760px;
   margin: 0 auto;
-  padding: 6px 20px;
+  padding: var(--space-3) var(--space-10);
 }
 .igni-chat .scroll-to-bottom {
   position: absolute;
@@ -207,7 +241,7 @@
 .igni-chat .msg-user-bubble {
   max-width: 80%;
   background: var(--bg-raised);
-  border-radius: 14px;
+  border-radius: calc(var(--radius) * 14 / 12);
   padding: 8px 12px;
   white-space: pre-wrap;
 }
@@ -238,7 +272,7 @@
   gap: 8px;
   background: var(--bg-surface);
   border: 1px solid var(--border, rgba(127, 127, 127, 0.2));
-  border-radius: 18px;
+  border-radius: calc(var(--radius) * 18 / 12);
   padding: 6px 8px;
 }
 .igni-chat .composer-input {
@@ -278,7 +312,7 @@
   color: inherit;
   font: inherit;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: calc(var(--radius) * 8 / 12);
   cursor: pointer;
 }
 .igni-chat .thread-list-item:hover,
@@ -648,7 +682,7 @@
   gap: 6px 10px;
   margin-top: var(--space-5);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
-  border-radius: 12px;
+  border-radius: calc(var(--radius) * 12 / 12);
   border: none;
   background: color-mix(in srgb, var(--fg, #f0efea) 4%, transparent);
   color: var(--fg, #f0efea);
@@ -1074,7 +1108,7 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: calc(var(--radius) * 6 / 12);
   background: color-mix(in srgb, var(--accent-orange, #f59e0b) 22%, transparent);
   color: var(--accent-orange-text, #f5a088);
   font-weight: 700;
@@ -1416,7 +1450,7 @@
   height: 160px;
   padding: 0;
   border: 1px solid var(--border-soft, #3d3d39);
-  border-radius: 12px;
+  border-radius: calc(var(--radius) * 12 / 12);
   background: var(--bg-surface, #30302e);
   color: var(--fg, #f0efea);
   overflow: hidden;
@@ -1504,7 +1538,7 @@
   gap: var(--space-4);
   padding: var(--space-2) 0;
   border: none;
-  border-radius: 8px;
+  border-radius: calc(var(--radius) * 8 / 12);
   background: transparent;
   color: var(--fg, #f0efea);
   font-family: var(--font-ui);
@@ -1610,7 +1644,7 @@
   background: var(--bg-raised, #3a3a37);
   color: var(--fg, #f0efea);
   padding: 3px 7px;
-  border-radius: 6px;
+  border-radius: calc(var(--radius) * 6 / 12);
   word-break: break-all;
 }
 
@@ -1620,7 +1654,7 @@
   font-size: var(--text-sm);
   background: var(--bg-inset, #1f1f1d);
   border: 1px solid var(--border-soft, #3d3d39);
-  border-radius: 8px;
+  border-radius: calc(var(--radius) * 8 / 12);
   padding: 9px 11px;
   max-height: 200px;
   overflow: auto;
@@ -1653,7 +1687,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
-  border-radius: 8px;
+  border-radius: calc(var(--radius) * 8 / 12);
   background: color-mix(in srgb, var(--accent-blue, #6aa3f7) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent-blue, #6aa3f7) 35%, transparent);
   color: var(--accent-blue-text, #8eb9f9);
@@ -1693,7 +1727,7 @@
   background: var(--bg-inset, #1f1f1d);
   border: 1px solid var(--border-soft, #3d3d39);
   border-left: 3px solid var(--igni-orange, #ee6138);
-  border-radius: 8px;
+  border-radius: calc(var(--radius) * 8 / 12);
   padding: 9px 12px;
   color: var(--accent-orange-text, #f5a088);
   white-space: pre-wrap;
@@ -1713,7 +1747,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   padding: 7px 10px;
-  border-radius: 7px;
+  border-radius: calc(var(--radius) * 7 / 12);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 160px;
@@ -1770,7 +1804,7 @@
   padding: 0 var(--space-6);
   margin: 0;
   border: none;
-  border-radius: 10px;
+  border-radius: calc(var(--radius) * 10 / 12);
   background: transparent;
   color: var(--fg, #f0efea);
   font: inherit;

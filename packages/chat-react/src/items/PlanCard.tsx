@@ -42,6 +42,7 @@ const STATE_TEXT: Record<PlanItem["state"], string> = {
   dismissed: "Plan dismissed",
 };
 
+/** A submitted plan, with approve and dismiss while it waits. */
 export const PlanCard = memo(function PlanCard({
   item,
   onApprove,

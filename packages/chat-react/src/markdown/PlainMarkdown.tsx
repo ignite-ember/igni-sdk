@@ -8,8 +8,11 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 
+import { useChatFeatures } from "../features.js";
+
 const REMARK_PLUGINS = [remarkGfm];
 const REHYPE_PLUGINS = [rehypeHighlight];
+const NO_REHYPE_PLUGINS: never[] = [];
 
 /** A link that leaves igni: the web, mail or a phone number. */
 const OUTWARD = /^(https?:|mailto:|tel:)/i;
@@ -37,10 +40,11 @@ const DEFAULT_COMPONENTS: Components = { a: ReplyLink };
 /** Markdown as written: no repair, and fences render as ``<pre>``
  *  unless ``components`` says otherwise. */
 export function PlainMarkdown({ text, components }: { text: string; components?: Components }) {
+  const { highlight } = useChatFeatures();
   return (
     <ReactMarkdown
       remarkPlugins={REMARK_PLUGINS}
-      rehypePlugins={REHYPE_PLUGINS}
+      rehypePlugins={highlight ? REHYPE_PLUGINS : NO_REHYPE_PLUGINS}
       components={components ? { ...DEFAULT_COMPONENTS, ...components } : DEFAULT_COMPONENTS}
     >
       {text}

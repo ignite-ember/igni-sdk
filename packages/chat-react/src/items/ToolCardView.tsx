@@ -24,6 +24,7 @@ function DiffTable({ rows }: { rows: DiffRow[] }) {
   );
 }
 
+/** One tool call drawn from its parts: name, arguments, status and result. */
 export function ToolCardView({
   name,
   args,

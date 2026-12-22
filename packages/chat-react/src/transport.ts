@@ -14,6 +14,7 @@ import type { Attachment } from "./model.js";
 /** Stop listening. */
 export type Unsubscribe = () => void;
 
+/** How the page reaches the host's backend: igni's events in, commands out (README, "The transport"). */
 export interface ChatTransport {
   /** Every igni event of the open thread, as it arrives. */
   subscribe(onEvent: (event: ChatEvent) => void): Unsubscribe;

@@ -60,6 +60,17 @@
       "source": "https://github.com/ignite-ember/igni-sdk"
     },
     {
+      "name": "chat-react",
+      "registry": "npm",
+      "registryName": "@ignite-ember/chat-react",
+      "registryUrl": "https://www.npmjs.com/package/@ignite-ember/chat-react",
+      "install": "npm install @ignite-ember/chat-react",
+      "importName": "@ignite-ember/chat-react",
+      "version": "0.10.0",
+      "description": "igni's chat window as React components for a host's own app: drawn from igni's run events that the host's backend relays, with tool-result and approval slots. No igni shell, no iframe.",
+      "source": "https://github.com/ignite-ember/igni-sdk"
+    },
+    {
       "name": "ui-css",
       "registry": "npm",
       "registryName": "@ignite-ember/ui-css",
@@ -8298,6 +8309,500 @@
           "level": 2,
           "id": "tooltip",
           "title": "Tooltip"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "overview",
+      "title": "Overview",
+      "description": "igni's chat window as React components for a host's own app: drawn from igni's run events that the host's backend relays, with tool-result and approval slots. No igni shell, no iframe.",
+      "category": "guide",
+      "order": 0,
+      "file": "chat-react/overview.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "the-transport",
+      "title": "The transport",
+      "description": "The page talks to the host's own backend through a ChatTransport the host writes. It can run over SSE, WebSocket, or whatever the host already has.",
+      "category": "guide",
+      "order": 1,
+      "file": "chat-react/the-transport.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "headless",
+      "title": "Headless",
+      "description": "<Chat> puts together parts that are also exported on their own:",
+      "category": "guide",
+      "order": 2,
+      "file": "chat-react/headless.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "slots",
+      "title": "Slots",
+      "description": "A host draws parts of the conversation its own way: a tool's result by the tool's name, and the approval card.",
+      "category": "guide",
+      "order": 3,
+      "file": "chat-react/slots.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "the-home-page",
+      "title": "The home page",
+      "description": "While the conversation is empty, <Chat> shows the host's own page. home is any React node, or a function handed send to start the conversation from it. suggestions are prompts offered under it; a click sends one.",
+      "category": "guide",
+      "order": 4,
+      "file": "chat-react/the-home-page.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "turning-parts-off",
+      "title": "Turning parts off",
+      "description": "Every part is on by default. features turns parts off:",
+      "category": "guide",
+      "order": 5,
+      "file": "chat-react/turning-parts-off.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "theming",
+      "title": "Theming",
+      "description": "chat.css is the app's chat styles, scoped under .igni-chat. It resets nothing outside it.",
+      "category": "guide",
+      "order": 6,
+      "file": "chat-react/theming.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "visualize-react-19",
+      "title": "Visualize (React 19)",
+      "description": "Visualize cards (charts, tables, cards that igni's visualizer draws) are in their own entry. That is because @json-render/react needs React 19:",
+      "category": "guide",
+      "order": 7,
+      "file": "chat-react/visualize-react-19.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "not-included",
+      "title": "Not included",
+      "description": "Parts of igni's app this package leaves out, and why.",
+      "category": "guide",
+      "order": 8,
+      "file": "chat-react/not-included.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "license",
+      "title": "License",
+      "description": "Apache-2.0",
+      "category": "guide",
+      "order": 9,
+      "file": "chat-react/license.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-the-chat",
+      "title": "The chat",
+      "description": "Reference: ChatHomeContext, ChatProps, Chat, ChatFeatures, ALL_FEATURES, chatFeatures… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 10,
+      "file": "chat-react/reference-the-chat.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "chathomecontext",
+          "title": "ChatHomeContext"
+        },
+        {
+          "level": 2,
+          "id": "chatprops",
+          "title": "ChatProps"
+        },
+        {
+          "level": 2,
+          "id": "chat",
+          "title": "Chat"
+        },
+        {
+          "level": 2,
+          "id": "chatfeatures",
+          "title": "ChatFeatures"
+        },
+        {
+          "level": 2,
+          "id": "all-features",
+          "title": "ALL_FEATURES"
+        },
+        {
+          "level": 2,
+          "id": "chatfeatures",
+          "title": "chatFeatures"
+        },
+        {
+          "level": 2,
+          "id": "chatfeaturescontext",
+          "title": "ChatFeaturesContext"
+        },
+        {
+          "level": 2,
+          "id": "usechatfeatures",
+          "title": "useChatFeatures"
+        },
+        {
+          "level": 2,
+          "id": "chattokens",
+          "title": "ChatTokens"
+        },
+        {
+          "level": 2,
+          "id": "token-properties",
+          "title": "TOKEN_PROPERTIES"
+        },
+        {
+          "level": 2,
+          "id": "tokenstyle",
+          "title": "tokenStyle"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-the-parts",
+      "title": "The parts",
+      "description": "Reference: ConversationListProps, ConversationList, ComposerProps, Composer, ThreadListProps, ThreadList… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 11,
+      "file": "chat-react/reference-the-parts.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "conversationlistprops",
+          "title": "ConversationListProps"
+        },
+        {
+          "level": 2,
+          "id": "conversationlist",
+          "title": "ConversationList"
+        },
+        {
+          "level": 2,
+          "id": "composerprops",
+          "title": "ComposerProps"
+        },
+        {
+          "level": 2,
+          "id": "composer",
+          "title": "Composer"
+        },
+        {
+          "level": 2,
+          "id": "threadlistprops",
+          "title": "ThreadListProps"
+        },
+        {
+          "level": 2,
+          "id": "threadlist",
+          "title": "ThreadList"
+        },
+        {
+          "level": 2,
+          "id": "toolrenderer",
+          "title": "ToolRenderer"
+        },
+        {
+          "level": 2,
+          "id": "chatslots",
+          "title": "ChatSlots"
+        },
+        {
+          "level": 2,
+          "id": "chatitemview",
+          "title": "ChatItemView"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-rows",
+      "title": "Rows",
+      "description": "Reference: InterruptedHandlers, AssistantMessage, UserMessage, ThinkingBlock, ToolCardView, ToolCard… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 12,
+      "file": "chat-react/reference-rows.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "interruptedhandlers",
+          "title": "InterruptedHandlers"
+        },
+        {
+          "level": 2,
+          "id": "assistantmessage",
+          "title": "AssistantMessage"
+        },
+        {
+          "level": 2,
+          "id": "usermessage",
+          "title": "UserMessage"
+        },
+        {
+          "level": 2,
+          "id": "thinkingblock",
+          "title": "ThinkingBlock"
+        },
+        {
+          "level": 2,
+          "id": "toolcardview",
+          "title": "ToolCardView"
+        },
+        {
+          "level": 2,
+          "id": "toolcard",
+          "title": "ToolCard"
+        },
+        {
+          "level": 2,
+          "id": "approvalcardprops",
+          "title": "ApprovalCardProps"
+        },
+        {
+          "level": 2,
+          "id": "approvalcard",
+          "title": "ApprovalCard"
+        },
+        {
+          "level": 2,
+          "id": "hitlargsview",
+          "title": "HitlArgsView"
+        },
+        {
+          "level": 2,
+          "id": "interruptedactions",
+          "title": "InterruptedActions"
+        },
+        {
+          "level": 2,
+          "id": "interruptedbanner",
+          "title": "InterruptedBanner"
+        },
+        {
+          "level": 2,
+          "id": "plancard",
+          "title": "PlanCard"
+        },
+        {
+          "level": 2,
+          "id": "infoline",
+          "title": "InfoLine"
+        },
+        {
+          "level": 2,
+          "id": "errorline",
+          "title": "ErrorLine"
+        },
+        {
+          "level": 2,
+          "id": "chatmarkdown",
+          "title": "ChatMarkdown"
+        },
+        {
+          "level": 2,
+          "id": "plainmarkdown",
+          "title": "PlainMarkdown"
+        },
+        {
+          "level": 2,
+          "id": "codeblock",
+          "title": "CodeBlock"
+        },
+        {
+          "level": 2,
+          "id": "plantask",
+          "title": "PlanTask"
+        },
+        {
+          "level": 2,
+          "id": "plantasklist",
+          "title": "PlanTaskList"
+        },
+        {
+          "level": 3,
+          "id": "plantasklist-constructor",
+          "title": "PlanTaskList.constructor()"
+        },
+        {
+          "level": 3,
+          "id": "plantasklist-parsetask",
+          "title": "PlanTaskList.parseTask()"
+        },
+        {
+          "level": 3,
+          "id": "plantasklist-labelof",
+          "title": "PlanTaskList.labelOf()"
+        },
+        {
+          "level": 3,
+          "id": "plantasklist-parse",
+          "title": "PlanTaskList.parse()"
+        },
+        {
+          "level": 3,
+          "id": "plantasklist-mergetodos",
+          "title": "PlanTaskList.mergeTodos()"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-headless",
+      "title": "Headless",
+      "description": "Reference: Fold, ChatController, UseChatOptions, useChat, Unsubscribe, ChatTransport… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 13,
+      "file": "chat-react/reference-headless.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "fold",
+          "title": "Fold"
+        },
+        {
+          "level": 2,
+          "id": "chatcontroller",
+          "title": "ChatController"
+        },
+        {
+          "level": 3,
+          "id": "chatcontroller-send",
+          "title": "ChatController.send()"
+        },
+        {
+          "level": 3,
+          "id": "chatcontroller-approve",
+          "title": "ChatController.approve()"
+        },
+        {
+          "level": 3,
+          "id": "chatcontroller-upload",
+          "title": "ChatController.upload()"
+        },
+        {
+          "level": 3,
+          "id": "chatcontroller-openthread",
+          "title": "ChatController.openThread()"
+        },
+        {
+          "level": 3,
+          "id": "chatcontroller-decideplan",
+          "title": "ChatController.decidePlan()"
+        },
+        {
+          "level": 2,
+          "id": "usechatoptions",
+          "title": "UseChatOptions"
+        },
+        {
+          "level": 2,
+          "id": "usechat",
+          "title": "useChat"
+        },
+        {
+          "level": 2,
+          "id": "unsubscribe",
+          "title": "Unsubscribe"
+        },
+        {
+          "level": 2,
+          "id": "chattransport",
+          "title": "ChatTransport"
+        },
+        {
+          "level": 3,
+          "id": "chattransport-subscribe",
+          "title": "ChatTransport.subscribe()"
+        },
+        {
+          "level": 3,
+          "id": "chattransport-send",
+          "title": "ChatTransport.send()"
+        },
+        {
+          "level": 3,
+          "id": "chattransport-approve",
+          "title": "ChatTransport.approve()"
+        },
+        {
+          "level": 3,
+          "id": "chattransport-retry",
+          "title": "ChatTransport.retry()"
+        },
+        {
+          "level": 3,
+          "id": "chattransport-upload",
+          "title": "ChatTransport.upload()"
+        },
+        {
+          "level": 3,
+          "id": "chattransport-openthread",
+          "title": "ChatTransport.openThread()"
+        },
+        {
+          "level": 3,
+          "id": "chattransport-decideplan",
+          "title": "ChatTransport.decidePlan()"
+        },
+        {
+          "level": 2,
+          "id": "chatstate",
+          "title": "ChatState"
+        },
+        {
+          "level": 2,
+          "id": "empty",
+          "title": "EMPTY"
+        },
+        {
+          "level": 2,
+          "id": "tooloutputfordisplay",
+          "title": "toolOutputForDisplay"
+        },
+        {
+          "level": 2,
+          "id": "sent",
+          "title": "sent"
+        },
+        {
+          "level": 2,
+          "id": "answered",
+          "title": "answered"
+        },
+        {
+          "level": 2,
+          "id": "interrupted",
+          "title": "interrupted"
+        },
+        {
+          "level": 2,
+          "id": "reduce",
+          "title": "reduce"
+        },
+        {
+          "level": 2,
+          "id": "fromhistory",
+          "title": "fromHistory"
         }
       ]
     },

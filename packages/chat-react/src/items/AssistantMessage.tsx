@@ -14,6 +14,7 @@ export interface InterruptedHandlers {
   editPrompt?: (itemId: number) => void;
 }
 
+/** The agent's reply as Markdown, with the recovery banner when its run was cut off. */
 export const AssistantMessage = memo(function AssistantMessage({
   item,
   actions,

@@ -12,6 +12,7 @@
   "license": "Apache-2.0",
   "author": "Ignite Ember (https://igni.sh/)",
   "homepage": "https://igni.sh/docs/sdk/chat-react",
+  "documentation": "https://igni.sh/docs/sdk/chat-react",
   "bugs": {
     "url": "https://github.com/ignite-ember/igni-sdk/issues"
   },

@@ -29,6 +29,7 @@ function agentPath(path: string[] | undefined): string {
   return (path ?? []).filter(Boolean).join(" → ");
 }
 
+/** The default approval card: steps through each waiting call, then sends every answer at once. */
 export function ApprovalCard({ item, onDecide }: ApprovalCardProps) {
   const [index, setIndex] = useState(0);
   const [decisions, setDecisions] = useState<ApprovalDecision[]>([]);

@@ -25,6 +25,7 @@ import { applyPlanPush } from "./plans.js";
 
 /** What a chat holds: its items, and whether a run is going. */
 export interface ChatState {
+  /** The conversation's rows, oldest first. */
   readonly items: readonly ChatItem[];
   /** A run is streaming: the composer shows Stop instead of Send. */
   readonly running: boolean;
@@ -32,12 +33,14 @@ export interface ChatState {
   readonly nextId: number;
 }
 
+/** A conversation with nothing in it. */
 export const EMPTY: ChatState = Object.freeze({ items: Object.freeze([]), running: false, nextId: 1 });
 
 /** igni-core wraps a tool's text for the model in `<untrusted_tool_output
  *  nonce=…>`; the person reads it without (igni-app `toolOutput.ts`). */
 const WRAPPED = /^<untrusted_tool_output nonce=([0-9a-f]+)>\n([\s\S]*?)\n<\/untrusted_tool_output nonce=\1>/;
 
+/** A tool's output as the person reads it, without the wrapper the model sees. */
 export function toolOutputForDisplay(text: string): string {
   return text.replace(WRAPPED, "$2");
 }
@@ -88,6 +91,7 @@ export function interrupted(state: ChatState, reason: AssistantInterrupted): Cha
   return replaceAt(done, index, { ...item, interrupted: reason });
 }
 
+/** The conversation after one more event. */
 export function reduce(state: ChatState, event: ChatEvent): ChatState {
   switch (event.type) {
     case "content_delta":

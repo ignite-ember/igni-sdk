@@ -27,6 +27,7 @@ function cwdOf(
   return fallback && fallback.trim() ? fallback.trim() : undefined;
 }
 
+/** A waiting call's arguments, as the approval card shows them. */
 export function HitlArgsView({
   args,
   cwd,

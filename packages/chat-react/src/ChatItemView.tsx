@@ -7,6 +7,7 @@
 import { memo, type ReactNode } from "react";
 
 import type { ApprovalDecision } from "./events.js";
+import { useChatFeatures } from "./features.js";
 import { ApprovalCard, type ApprovalCardProps } from "./items/ApprovalCard.js";
 import { AssistantMessage } from "./items/AssistantMessage.js";
 import type { InterruptedHandlers } from "./items/AssistantMessage.js";
@@ -39,11 +40,12 @@ export interface ChatSlots {
 
 const NO_SLOTS: ChatSlots = Object.freeze({});
 
-function Tool({ item, slots }: { item: ToolItem; slots: ChatSlots }) {
+function Tool({ item, slots, card }: { item: ToolItem; slots: ChatSlots; card: boolean }) {
   const own = slots.renderTool?.[item.name]?.(item);
-  return own ?? <ToolCard item={item} />;
+  return own ?? (card ? <ToolCard item={item} /> : null);
 }
 
+/** One row of the conversation, drawn by its kind with the host's slots. */
 export const ChatItemView = memo(function ChatItemView({
   item,
   slots = NO_SLOTS,
@@ -51,15 +53,16 @@ export const ChatItemView = memo(function ChatItemView({
   item: ChatItem;
   slots?: ChatSlots;
 }) {
+  const features = useChatFeatures();
   switch (item.kind) {
     case "user":
       return <UserMessage item={item} />;
     case "assistant":
       return <AssistantMessage item={item} actions={slots.interrupted} />;
     case "thinking":
-      return <ThinkingBlock text={item.text} />;
+      return features.thinking ? <ThinkingBlock text={item.text} /> : null;
     case "tool":
-      return <Tool item={item} slots={slots} />;
+      return <Tool item={item} slots={slots} card={features.toolCards} />;
     case "info":
       return <InfoLine item={item} />;
     case "error":
@@ -69,6 +72,7 @@ export const ChatItemView = memo(function ChatItemView({
       return slots.renderApproval ? <>{slots.renderApproval({ item, onDecide })}</> : <ApprovalCard item={item} onDecide={onDecide} />;
     }
     case "plan":
+      if (!features.plans) return null;
       return (
         <PlanCard
           item={item}

@@ -184,13 +184,14 @@ def test_a_package_says_how_to_install_it_and_where_it_is_published() -> None:
     assert npm.registry_url == "https://www.npmjs.com/package/@scope/pkg"
 
 
-def test_the_six_published_packages_are_the_ones_the_registries_hold() -> None:
+def test_the_seven_published_packages_are_the_ones_the_registries_hold() -> None:
     assert [(p.name, p.kind, p.site, p.registry) for p in PACKAGES] == [
         ("igni-client", "python", "igni-client", "PyPI"),
         ("igni-extension", "python", "igni-extension", "PyPI"),
         ("igni-service", "python", "igni-service", "PyPI"),
         ("@ignite-ember/extension-bridge", "npm", "extension-bridge", "npm"),
         ("@ignite-ember/ui-react", "npm", "ui-react", "npm"),
+        ("@ignite-ember/chat-react", "npm", "chat-react", "npm"),
         ("@ignite-ember/ui-css", "npm", "ui-css", "npm"),
     ]
     assert [p.path for p in PACKAGES] == [
@@ -199,11 +200,13 @@ def test_the_six_published_packages_are_the_ones_the_registries_hold() -> None:
         "packages/igni-service",
         "packages/extension-bridge",
         "packages/ui-react",
+        "packages/chat-react",
         "clients/ui",
     ]
     assert [p.readme_title for p in PACKAGES[3:]] == [
         "`@ignite-ember/extension-bridge`",
         "`@ignite-ember/ui-react`",
+        "`@ignite-ember/chat-react`",
         "igni-ui",
     ]
     for package in PACKAGES:
