@@ -1,0 +1,63 @@
+// The host's backend: one igni session per page, its run events to the page
+// over Server-Sent Events, the page's commands over POST. Run it with
+//   npx tsx examples/chat-embed/server.ts
+// beside an igni the desktop app started (Local, from the project directory),
+// and open http://localhost:5173 (ui/, served by `npx vite examples/chat-embed/ui`).
+
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+
+import { IgniClient, Local, relay, RelayRefused, type ChatRelay, type RelayCommand } from "@ignite-ember/igni-client";
+
+const PORT = Number(process.env.PORT ?? 8787);
+
+// A program attached through the lockfile answers approvals only with an
+// approver token from igni's window (`/programs`, or IGNI_APPROVER_TOKEN).
+// Through Fleet (`new Fleet(url, …)`) every connection may.
+const target = new Local({ projectDir: process.env.IGNI_PROJECT_DIR ?? "." });
+
+// Whether the person on the page may answer tool calls: in a real host, the
+// host's own rule for the signed-in person. Here, an environment switch.
+const PEOPLE_MAY_APPROVE = process.env.CHAT_MAY_APPROVE === "1";
+
+const igni = await new IgniClient(target).connect();
+const pages = new Map<string, { chat: ChatRelay; stream: ServerResponse }>();
+
+async function body(req: IncomingMessage): Promise<RelayCommand> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as RelayCommand;
+}
+
+createServer(async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "http://localhost:5173");
+  res.setHeader("Access-Control-Allow-Headers", "content-type");
+  const url = new URL(req.url ?? "/", "http://localhost");
+  const page = url.searchParams.get("page") ?? "";
+  if (req.method === "OPTIONS") {
+    res.end();
+  } else if (req.method === "GET" && url.pathname === "/events") {
+    res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+    const session = await igni.sessions.create();
+    const chat = relay(
+      session,
+      { send: (event) => void res.write(`data: ${JSON.stringify(event)}\n\n`) },
+      { sessions: igni.sessions, mayApprove: () => PEOPLE_MAY_APPROVE },
+    );
+    pages.set(page, { chat, stream: res });
+    req.on("close", () => pages.delete(page));
+  } else if (req.method === "POST" && url.pathname === "/command") {
+    const open = pages.get(page);
+    try {
+      if (!open) throw new RelayRefused("This page is not connected.");
+      const answer = await open.chat.apply(await body(req));
+      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(answer ?? null));
+    } catch (error) {
+      const refused = error instanceof RelayRefused;
+      res
+        .writeHead(refused ? 403 : 500, { "content-type": "application/json" })
+        .end(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+    }
+  } else {
+    res.writeHead(404).end();
+  }
+}).listen(PORT, () => console.log(`chat-embed backend on http://localhost:${PORT}`));
