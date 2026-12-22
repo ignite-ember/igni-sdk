@@ -1,0 +1,321 @@
+// @vitest-environment jsdom
+/**
+ * `<Chat>` in a small place: the greeting, the main-button and inset tokens,
+ * the compact layout's drawer, and `<ChatLauncher>` as a site widget.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("react-virtuoso", async () => {
+  const { forwardRef } = await import("react");
+  return {
+    Virtuoso: forwardRef(function Virtuoso({
+      data,
+      itemContent,
+    }: {
+      data: unknown[];
+      itemContent: (i: number, item: unknown) => ReactNode;
+    }) {
+      return (
+        <div>
+          {data.map((item, i) => (
+            <div key={i} data-testid="row">
+              {itemContent(i, item)}
+            </div>
+          ))}
+        </div>
+      );
+    }),
+  };
+});
+
+import { Chat } from "./Chat.js";
+import { ChatLauncher } from "./ChatLauncher.js";
+import type { ChatEvent } from "./events.js";
+import type { ChatTransport } from "./transport.js";
+import { TOKEN_PROPERTIES } from "./tokens.js";
+
+afterEach(cleanup);
+
+class FakeTransport implements ChatTransport {
+  listThreads = vi.fn(async () => [
+    { session_id: "s1", name: "Supplier review" },
+    { session_id: "s2", name: "Open controls" },
+  ]);
+  openThread = vi.fn(async () => []);
+  listener: ((event: ChatEvent) => void) | null = null;
+  send = vi.fn(async () => {});
+  approve = vi.fn(async () => {});
+  cancel = vi.fn(async () => {});
+  retry = vi.fn(async () => {});
+  upload = vi.fn(async (file: File) => ({ name: file.name, path: `attachment:${file.name}` }));
+  decidePlan = vi.fn(async () => {});
+
+  subscribe(onEvent: (event: ChatEvent) => void) {
+    this.listener = onEvent;
+    return () => {
+      this.listener = null;
+    };
+  }
+
+  emit(...events: ChatEvent[]) {
+    act(() => {
+      for (const event of events) this.listener?.(event);
+    });
+  }
+}
+
+
+const css = readFileSync(resolve(__dirname, "../chat.css"), "utf-8");
+
+describe("the greeting", () => {
+  it("heads the suggestions when there is no home page, and a host may word it", () => {
+    const { unmount } = render(<Chat transport={new FakeTransport()} suggestions={["List vendors"]} />);
+    expect(screen.getByRole("heading", { name: "How can I help?" })).toBeTruthy();
+    unmount();
+    render(<Chat transport={new FakeTransport()} suggestions={["List vendors"]} greeting="Ask Isora" />);
+    expect(screen.getByRole("heading", { name: "Ask Isora" })).toBeTruthy();
+  });
+
+  it("is left to the host's own home page unless given", () => {
+    const { unmount } = render(<Chat transport={new FakeTransport()} home={<p>Mine</p>} suggestions={["x"]} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    unmount();
+    render(<Chat transport={new FakeTransport()} home={<p>Mine</p>} greeting="Hello" />);
+    expect(screen.getByRole("heading", { name: "Hello" })).toBeTruthy();
+  });
+});
+
+describe("the main-button and inset tokens", () => {
+  it("are written on the root", () => {
+    const { container } = render(
+      <Chat transport={new FakeTransport()} tokens={{ primary: "#0a66ff", onPrimary: "#ffffff", inset: "#eef2f7" }} />,
+    );
+    const root = container.querySelector(".igni-chat") as HTMLElement;
+    expect(root.style.getPropertyValue("--igni-chat-primary")).toBe("#0a66ff");
+    expect(root.style.getPropertyValue("--igni-chat-on-primary")).toBe("#ffffff");
+    expect(root.style.getPropertyValue("--igni-chat-inset")).toBe("#eef2f7");
+  });
+
+  it("colour the main buttons, keeping igni's text-on-page look by default", () => {
+    expect(css).toContain("--primary: var(--igni-chat-primary, var(--fg));");
+    expect(css).toContain("--on-primary: var(--igni-chat-on-primary, var(--bg));");
+    const rule = css.slice(css.indexOf(".igni-chat .button.button--primary {"));
+    expect(rule.slice(0, rule.indexOf("}"))).toContain("background: var(--primary);");
+    expect(rule.slice(0, rule.indexOf("}"))).toContain("color: var(--on-primary);");
+  });
+
+  it("fill code blocks and wells in both themes", () => {
+    expect(css).toContain("--bg-inset: var(--igni-chat-inset, #1f1f1d);");
+    expect(css).toContain("--bg-inset: var(--igni-chat-inset, #f1efe9);");
+    expect(css).not.toMatch(/--bg-inset: #/);
+  });
+
+  it("leave no colour of a theme block that a host would see unrouted", () => {
+    const blocks = css.slice(0, css.indexOf("/* The styled default's own layout. */"));
+    for (const name of ["--border-soft", "--scroll-thumb", "--accent-blue", "--accent-blue-text", "--danger-text"]) {
+      expect(blocks, name).not.toMatch(new RegExp(`${name}: #`));
+    }
+    expect(css).not.toMatch(/var\(--accent-(green|red|orange),/);
+  });
+
+  it("are among the tokens", () => {
+    expect(TOKEN_PROPERTIES.primary).toBe("--igni-chat-primary");
+    expect(TOKEN_PROPERTIES.onPrimary).toBe("--igni-chat-on-primary");
+    expect(TOKEN_PROPERTIES.inset).toBe("--igni-chat-inset");
+  });
+});
+
+describe("the compact layout", () => {
+  it("puts the thread list in a drawer the header opens", async () => {
+    const t = new FakeTransport();
+    const { container } = render(<Chat transport={t} layout="compact" />);
+    await act(async () => {});
+    expect(container.querySelector(".igni-chat")?.getAttribute("data-layout")).toBe("compact");
+    expect(container.querySelector(".igni-chat-threads")).toBeNull();
+    expect(screen.queryByText("Supplier review")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Conversations" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Supplier review")).toBeTruthy();
+  });
+
+  it("closes the drawer on a pick, on Escape and on ×", async () => {
+    const t = new FakeTransport();
+    render(<Chat transport={t} layout="compact" />);
+    await act(async () => {});
+    const toggle = screen.getByRole("button", { name: "Conversations" });
+    fireEvent.click(toggle);
+    await act(async () => {
+      fireEvent.click(screen.getByText("Open controls"));
+    });
+    expect(t.openThread).toHaveBeenCalledWith("s2");
+    expect(screen.queryByText("Supplier review")).toBeNull();
+    fireEvent.click(toggle);
+    fireEvent.keyDown(screen.getByText("Supplier review"), { key: "Escape" });
+    expect(screen.queryByText("Supplier review")).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Close conversations" }));
+    expect(screen.queryByText("Supplier review")).toBeNull();
+  });
+
+  it("keeps the sidebar in the full layout, and auto is full until measured", async () => {
+    const t = new FakeTransport();
+    const { container, unmount } = render(<Chat transport={t} layout="full" />);
+    await act(async () => {});
+    expect(container.querySelector(".igni-chat")?.getAttribute("data-layout")).toBe("full");
+    expect(container.querySelector(".igni-chat-threads")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Conversations" })).toBeNull();
+    unmount();
+    const auto = render(<Chat transport={t} />);
+    await act(async () => {});
+    expect(auto.container.querySelector(".igni-chat-threads")).not.toBeNull();
+  });
+
+  it("goes compact when its own width falls under 640px", async () => {
+    let fire: ((width: number) => void) | null = null;
+    class FakeObserver {
+      constructor(callback: (entries: { contentRect: { width: number } }[]) => void) {
+        fire = (width) => callback([{ contentRect: { width } }]);
+      }
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", FakeObserver);
+    try {
+      const { container } = render(<Chat transport={new FakeTransport()} />);
+      await act(async () => {});
+      const root = container.querySelector(".igni-chat") as HTMLElement;
+      act(() => fire!(380));
+      expect(root.getAttribute("data-layout")).toBe("compact");
+      act(() => fire!(900));
+      expect(root.getAttribute("data-layout")).toBe("full");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("is styled: margins narrow, wide content scrolls in its own box, actions wrap", () => {
+    const compact = css.slice(css.indexOf("/* The compact layout"));
+    expect(compact).toMatch(/\[data-layout="compact"\] \.msg-assistant table \{[^}]*overflow-x: auto/);
+    expect(compact).toMatch(/\[data-layout="compact"\] \.approval-card-actions \{[^}]*flex-wrap: wrap/);
+  });
+});
+
+describe("the site widget", () => {
+  const chat = { transport: new FakeTransport(), suggestions: ["List vendors"] };
+
+  it("is a corner button that opens the chat in a panel, focused on the composer", () => {
+    render(<ChatLauncher chat={chat} title="Ask Isora" subtitle="Replies in a minute" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const launcher = screen.getByRole("button", { name: "Open chat" });
+    expect(launcher.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(launcher);
+    const panel = screen.getByRole("dialog", { name: "Ask Isora" });
+    expect(screen.getByText("Replies in a minute")).toBeTruthy();
+    expect(launcher.getAttribute("aria-expanded")).toBe("true");
+    expect(launcher.getAttribute("aria-controls")).toBe(panel.id);
+    expect(document.activeElement?.classList.contains("composer-input")).toBe(true);
+    expect(panel.querySelector(".igni-chat")?.getAttribute("data-layout")).toBe("compact");
+  });
+
+  it("minimises on Escape and on −, keeping the conversation, and gives focus back", async () => {
+    const t = new FakeTransport();
+    render(<ChatLauncher chat={{ transport: t }} />);
+    const launcher = screen.getByRole("button", { name: "Open chat" });
+    fireEvent.click(launcher);
+    t.emit({ type: "content_delta", text: "Kept answer" });
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(launcher);
+    fireEvent.click(launcher);
+    expect(screen.getByText("Kept answer")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Minimise chat" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(launcher);
+    expect(screen.getByText("Kept answer")).toBeTruthy();
+  });
+
+  it("closes on ×, clearing the conversation and telling the host", () => {
+    const t = new FakeTransport();
+    const onClose = vi.fn();
+    render(<ChatLauncher chat={{ transport: t }} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    t.emit({ type: "content_delta", text: "Gone answer" });
+    fireEvent.click(screen.getByRole("button", { name: "Close chat" }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    expect(screen.queryByText("Gone answer")).toBeNull();
+  });
+
+  it("lets the host hold the open state", () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<ChatLauncher chat={chat} open={false} onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    rerender(<ChatLauncher chat={chat} open onOpenChange={onOpenChange} />);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("opens on first render with defaultOpen, without taking focus", () => {
+    render(<ChatLauncher chat={chat} defaultOpen />);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("marks an unread reply while shut, and leaves Escape to a running composer", () => {
+    const { rerender } = render(<ChatLauncher chat={chat} unread />);
+    expect(screen.getByRole("status", { name: "New messages" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    expect(screen.queryByRole("status", { name: "New messages" })).toBeNull();
+    rerender(<ChatLauncher chat={chat} unread={false} />);
+    const panel = screen.getByRole("dialog");
+    const handled = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    handled.preventDefault();
+    act(() => {
+      panel.dispatchEvent(handled);
+    });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("takes the host's corner, size, icon, label and theme", () => {
+    const { container } = render(
+      <ChatLauncher
+        chat={{ ...chat, theme: "light", tokens: { accent: "#0a66ff" }, layout: "full" }}
+        position="bottom-left"
+        offset={32}
+        width={360}
+        height={560}
+        launcherIcon={<span>logo</span>}
+        launcherLabel="Ask us"
+        defaultOpen
+      />,
+    );
+    const root = container.querySelector(".igni-chat-launcher") as HTMLElement;
+    expect(root.classList.contains("igni-chat-launcher--bottom-left")).toBe(true);
+    expect(root.getAttribute("data-theme")).toBe("light");
+    expect(root.style.getPropertyValue("--igni-chat-accent")).toBe("#0a66ff");
+    expect(root.style.getPropertyValue("--launcher-offset")).toBe("32px");
+    expect(root.style.getPropertyValue("--launcher-w")).toBe("360px");
+    expect(root.style.getPropertyValue("--launcher-h")).toBe("560px");
+    expect(screen.getByRole("button", { name: "Ask us" }).textContent).toBe("logo");
+    expect(screen.getByRole("dialog", { name: "igni" }).querySelector(".igni-chat")?.getAttribute("data-layout")).toBe("full");
+  });
+
+  it("is styled from the theme variables, and is a sheet on a phone", () => {
+    expect(css).toContain(".igni-chat,\n.igni-chat-launcher {");
+    expect(css).toMatch(/\.igni-chat-launcher-button \{[^}]*background: var\(--accent\)/);
+    expect(css).toMatch(/@media \(max-width: 479px\) \{\s*\.igni-chat-launcher-panel \{[^}]*inset: 0/);
+  });
+});

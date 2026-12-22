@@ -13,12 +13,15 @@
 | `--igni-chat-accent` | `accent` | Buttons, links, the focus ring and the accents. |
 | `--igni-chat-accent-hover` | `accentHover` | The accent under the pointer. |
 | `--igni-chat-bg` | `bg` | The page behind the conversation. |
-| `--igni-chat-surface` | `surface` | Cards, the composer, the person's own messages. |
-| `--igni-chat-raised` | `raised` | Hovers, menus, code. |
+| `--igni-chat-surface` | `surface` | Cards and the composer. |
+| `--igni-chat-raised` | `raised` | Hovers, menus, the person's own messages. |
+| `--igni-chat-inset` | `inset` | Code blocks and wells. |
 | `--igni-chat-text` | `text` | Body text. |
 | `--igni-chat-muted` | `muted` | Labels, timestamps, placeholders. |
 | `--igni-chat-faint` | `faint` | Hints and disabled states. |
 | `--igni-chat-border` | `border` | Lines and outlines. |
+| `--igni-chat-primary` | `primary` | The main buttons (Send, Stop, Allow once). igni's is the text colour; set it to the accent for filled accent buttons. |
+| `--igni-chat-on-primary` | `onPrimary` | Text and icons on a main button. |
 | `--igni-chat-success` | `success` | Done and allowed. |
 | `--igni-chat-danger` | `danger` | Errors and refusals. |
 | `--igni-chat-warning` | `warning` | Warnings, and waiting on someone. |

@@ -6,12 +6,13 @@
    [data-theme="light"] on .igni-chat or any ancestor. Code highlighting:
    import a highlight.js theme (e.g. highlight.js/styles/github-dark-dimmed.css). */
 
-.igni-chat {
+.igni-chat,
+.igni-chat-launcher {
   
   --igni-orange: var(--igni-chat-accent, #ee6138);
   --igni-orange-hover: var(--igni-chat-accent-hover, #f18160);
   --accent: var(--igni-chat-accent, #ee6138);
-  --igni-red: #dc2626;
+  --igni-red: var(--igni-chat-danger, #dc2626);
   /* With an accent of the host's, its gradients are that accent, flat. */
   --igni-gradient: linear-gradient(135deg, var(--igni-chat-accent, #ee6138), var(--igni-chat-accent, #dc2626));
   --igni-gradient-soft: linear-gradient(
@@ -23,27 +24,29 @@
   --bg: var(--igni-chat-bg, #262624);
   --bg-surface: var(--igni-chat-surface, #30302e);
   --bg-raised: var(--igni-chat-raised, #3a3a37);
-  --bg-inset: #1f1f1d;
+  --bg-inset: var(--igni-chat-inset, #1f1f1d);
   --fg: var(--igni-chat-text, #f0efea);
   --fg-muted: var(--igni-chat-muted, #b8b5ad);
   
   --fg-faint: var(--igni-chat-faint, #a5a49e);
   --border: var(--igni-chat-border, #4a4a45);
-  --border-soft: #3d3d39;
+  --border-soft: var(--igni-chat-border, #3d3d39);
   
-  --scroll-thumb: #4a4a45;
+  --scroll-thumb: var(--igni-chat-border, #4a4a45);
 
-  --accent-blue: #6aa3f7;
+  --accent-blue: var(--igni-chat-accent, #6aa3f7);
   --success: var(--igni-chat-success, #4cb05c);
   --danger: var(--igni-chat-danger, #ef6a5a);
+  --primary: var(--igni-chat-primary, var(--fg));
+  --on-primary: var(--igni-chat-on-primary, var(--bg));
   --warning: var(--igni-chat-warning, #d9a644);
 
   
-  --accent-blue-text: #8eb9f9;
-  --accent-green-text: #7cc57f;
-  --accent-red-text: #f09393;
-  --accent-orange-text: #f5a088;
-  --danger-text: #f28376;
+  --accent-blue-text: var(--igni-chat-accent, #8eb9f9);
+  --accent-green-text: var(--igni-chat-success, #7cc57f);
+  --accent-red-text: var(--igni-chat-danger, #f09393);
+  --accent-orange-text: var(--igni-chat-accent, #f5a088);
+  --danger-text: var(--igni-chat-danger, #f28376);
 
   
   --notify-hue-approval: var(--accent, #ee6138);
@@ -119,30 +122,32 @@
 }
 
 .igni-chat[data-theme="light"],
-[data-theme="light"] .igni-chat {
+[data-theme="light"] .igni-chat,
+.igni-chat-launcher[data-theme="light"],
+[data-theme="light"] .igni-chat-launcher {
   --bg: var(--igni-chat-bg, #faf9f5);
   --bg-surface: var(--igni-chat-surface, #ffffff);
   --bg-raised: var(--igni-chat-raised, #f1efe9);
-  --bg-inset: #f1efe9;
+  --bg-inset: var(--igni-chat-inset, #f1efe9);
   --fg: var(--igni-chat-text, #1f1e1c);
   --fg-muted: var(--igni-chat-muted, #64635d);
   --fg-faint: var(--igni-chat-faint, #64635f);
   --border: var(--igni-chat-border, #dedcd3);
-  --border-soft: #e9e7df;
-  --accent-blue: #0969da;
+  --border-soft: var(--igni-chat-border, #e9e7df);
+  --accent-blue: var(--igni-chat-accent, #0969da);
   --success: var(--igni-chat-success, #1a7f37);
   --danger: var(--igni-chat-danger, #cf222e);
   
-  --accent-blue-text: #085dc2;
-  --accent-green-text: #177332;
-  --accent-red-text: #be1f2a;
-  --accent-orange-text: #9d4025;
+  --accent-blue-text: var(--igni-chat-accent, #085dc2);
+  --accent-green-text: var(--igni-chat-success, #177332);
+  --accent-red-text: var(--igni-chat-danger, #be1f2a);
+  --accent-orange-text: var(--igni-chat-accent, #9d4025);
   --accent: var(--igni-chat-accent, #ee6138);
-  --danger-text: #be1f2a;
+  --danger-text: var(--igni-chat-danger, #be1f2a);
   --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.14);
   
-  --scroll-thumb: #b8b5ad;
-  --notify-hue-approval: #d4512a;
+  --scroll-thumb: var(--igni-chat-border, #b8b5ad);
+  --notify-hue-approval: var(--igni-chat-accent, #d4512a);
   --notify-hue-failed: var(--danger, #ef6a5a);
   --notify-hue-connection: #8f6420;
   --notify-hue-done: #3d8050;
@@ -197,24 +202,35 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-8);
+  width: 100%;
   max-width: var(--col);
   padding: var(--space-10);
   text-align: center;
 }
+.igni-chat .chat-home-greeting {
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
 .igni-chat .chat-home-suggestions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-4);
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 440px;
 }
 .igni-chat .chat-home-suggestion {
   font: inherit;
-  font-size: var(--text-md);
+  font-size: var(--text-lg);
+  text-align: left;
   color: var(--fg);
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: var(--space-3) var(--space-7);
+  border-radius: var(--radius);
+  padding: var(--space-5) var(--space-7);
   cursor: pointer;
 }
 .igni-chat .chat-home-suggestion:hover {
@@ -1040,9 +1056,9 @@
   gap: var(--space-3);
   height: 22px;
   padding: 0 var(--space-5);
-  background: color-mix(in srgb, var(--accent-orange, #f59e0b) 18%, transparent);
+  background: color-mix(in srgb, var(--igni-chat-warning, #f59e0b) 18%, transparent);
   color: var(--accent-orange-text, #f5a088);
-  border: 1px solid color-mix(in srgb, var(--accent-orange, #f59e0b) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--igni-chat-warning, #f59e0b) 40%, transparent);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   font-family: var(--font-mono);
@@ -1052,7 +1068,7 @@
   width: 7px;
   height: 7px;
   border-radius: var(--radius-pill);
-  background: var(--accent-orange, #f59e0b);
+  background: var(--igni-chat-warning, #f59e0b);
   
   animation: plan-badge-pulse 2.4s ease-in-out infinite;
 }
@@ -1068,28 +1084,28 @@
 }
 
 .igni-chat .mode-badge--accept .plan-badge-dot {
-  background: var(--accent-green, #10b981);
+  background: var(--igni-chat-success, #10b981);
 }
 
 .igni-chat .mode-badge--bypass .plan-badge-dot {
-  background: var(--accent-red, #ef4444);
+  background: var(--igni-chat-danger, #ef4444);
 }
 
 .igni-chat .mode-badge--dontask .plan-badge-dot {
-  background: var(--accent-red, #ef4444);
+  background: var(--igni-chat-danger, #ef4444);
 }
 
 .igni-chat .plan-card {
   align-self: stretch;
-  border: 1px solid color-mix(in srgb, var(--accent-orange, #f59e0b) 35%, var(--border-soft, #3d3d39));
-  background: color-mix(in srgb, var(--accent-orange, #f59e0b) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--igni-chat-warning, #f59e0b) 35%, var(--border-soft, #3d3d39));
+  background: color-mix(in srgb, var(--igni-chat-warning, #f59e0b) 6%, transparent);
   padding: var(--space-7) var(--space-8);
   gap: var(--space-6);
 }
 
 .igni-chat .plan-card--approved {
-  border-color: color-mix(in srgb, var(--accent-green, #10b981) 35%, var(--border-soft, #3d3d39));
-  background: color-mix(in srgb, var(--accent-green, #10b981) 5%, transparent);
+  border-color: color-mix(in srgb, var(--igni-chat-success, #10b981) 35%, var(--border-soft, #3d3d39));
+  background: color-mix(in srgb, var(--igni-chat-success, #10b981) 5%, transparent);
 }
 
 .igni-chat .plan-card--dismissed {
@@ -1109,7 +1125,7 @@
   width: 22px;
   height: 22px;
   border-radius: calc(var(--radius) * 6 / 12);
-  background: color-mix(in srgb, var(--accent-orange, #f59e0b) 22%, transparent);
+  background: color-mix(in srgb, var(--igni-chat-warning, #f59e0b) 22%, transparent);
   color: var(--accent-orange-text, #f5a088);
   font-weight: 700;
   font-size: var(--text-md);
@@ -1124,12 +1140,12 @@
 }
 
 .igni-chat .plan-card--approved .plan-card-badge {
-  background: color-mix(in srgb, var(--accent-green, #10b981) 22%, transparent);
-  color: var(--accent-green, #047857);
+  background: color-mix(in srgb, var(--igni-chat-success, #10b981) 22%, transparent);
+  color: var(--igni-chat-success, #047857);
 }
 
 .igni-chat .plan-card--approved .plan-card-title {
-  color: var(--accent-green, #047857);
+  color: var(--igni-chat-success, #047857);
 }
 
 .igni-chat .plan-card-body {
@@ -1153,11 +1169,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  border-top: 1px dashed color-mix(in srgb, var(--accent-orange, #f59e0b) 30%, var(--border-soft, #3d3d39));
+  border-top: 1px dashed color-mix(in srgb, var(--igni-chat-warning, #f59e0b) 30%, var(--border-soft, #3d3d39));
 }
 
 .igni-chat .plan-card--approved .plan-card-tasks {
-  border-top-color: color-mix(in srgb, var(--accent-green, #10b981) 30%, var(--border-soft, #3d3d39));
+  border-top-color: color-mix(in srgb, var(--igni-chat-success, #10b981) 30%, var(--border-soft, #3d3d39));
 }
 
 .igni-chat .plan-card-task {
@@ -1189,15 +1205,15 @@
 }
 
 .igni-chat .plan-card-task--in_progress .plan-card-task-marker {
-  background: color-mix(in srgb, var(--accent-orange, #f59e0b) 22%, transparent);
+  background: color-mix(in srgb, var(--igni-chat-warning, #f59e0b) 22%, transparent);
   color: var(--accent-orange-text, #f5a088);
   
   animation: plan-badge-pulse 2.4s ease-in-out infinite;
 }
 
 .igni-chat .plan-card-task--completed .plan-card-task-marker {
-  background: color-mix(in srgb, var(--accent-green, #10b981) 22%, transparent);
-  color: var(--accent-green, #047857);
+  background: color-mix(in srgb, var(--igni-chat-success, #10b981) 22%, transparent);
+  color: var(--igni-chat-success, #047857);
 }
 
 .igni-chat .plan-card-task--completed .plan-card-task-text {
@@ -1220,7 +1236,7 @@
 }
 
 .igni-chat .plan-card-footer--approved {
-  color: var(--accent-green, #047857);
+  color: var(--igni-chat-success, #047857);
 }
 
 .igni-chat .plan-card-footer--dismissed {
@@ -1857,17 +1873,17 @@
 }
 
 .igni-chat .button.button--primary {
-  background: var(--fg, #f0efea);
-  color: var(--bg, #262624);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .igni-chat .button.button--primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--fg, #f0efea) 86%, var(--bg, #262624));
+  background: color-mix(in srgb, var(--primary) 86%, var(--on-primary));
   text-decoration: none;
 }
 
 .igni-chat .button.button--primary .icon-spinner {
-  border-color: color-mix(in srgb, var(--bg, #262624) 35%, transparent);
+  border-color: color-mix(in srgb, var(--on-primary) 35%, transparent);
   border-top-color: var(--bg, #262624);
 }
 
@@ -2473,3 +2489,235 @@
   overflow: visible;
 }
 
+
+/* The compact layout (`layout="compact"`, or `auto` below 640px): the thread
+   list in a drawer, narrower margins, and wide content scrolling in its own box. */
+.igni-chat[data-layout="compact"] .igni-chat-main {
+  position: relative;
+}
+.igni-chat[data-layout="compact"] .chat-row {
+  padding: var(--space-3) var(--space-6);
+}
+.igni-chat[data-layout="compact"] .composer {
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}
+.igni-chat[data-layout="compact"] .chat-home {
+  padding: var(--space-8) var(--space-6);
+}
+.igni-chat[data-layout="compact"] .chat-home-greeting {
+  font-size: var(--text-xl);
+}
+.igni-chat[data-layout="compact"] .msg-user-bubble {
+  max-width: 88%;
+}
+.igni-chat[data-layout="compact"] .msg-assistant table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.igni-chat[data-layout="compact"] .msg-assistant pre {
+  max-width: 100%;
+}
+.igni-chat[data-layout="compact"] .approval-card-actions {
+  flex-wrap: wrap;
+  padding-left: 0;
+}
+.igni-chat[data-layout="compact"] .hitl-arg-val {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.igni-chat .igni-chat-bar {
+  display: flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-5) 0;
+}
+.igni-chat .igni-chat-bar-button {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.igni-chat .igni-chat-bar-button:hover {
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+.igni-chat .igni-chat-bar-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.igni-chat .igni-chat-drawer-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+.igni-chat .igni-chat-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+.igni-chat .igni-chat-drawer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(280px, 85%);
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+  padding: var(--space-4);
+}
+.igni-chat .igni-chat-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-2) var(--space-4) var(--space-4);
+  color: var(--fg-muted);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* The site widget (<ChatLauncher>): a corner button and the panel above it. */
+.igni-chat-launcher {
+  position: fixed;
+  bottom: var(--launcher-offset, 20px);
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  font-family: var(--font-ui);
+  pointer-events: none;
+}
+.igni-chat-launcher > * {
+  pointer-events: auto;
+}
+.igni-chat-launcher *,
+.igni-chat-launcher *::before,
+.igni-chat-launcher *::after {
+  box-sizing: border-box;
+}
+.igni-chat-launcher--bottom-right {
+  right: var(--launcher-offset, 20px);
+}
+.igni-chat-launcher--bottom-left {
+  left: var(--launcher-offset, 20px);
+  align-items: flex-start;
+}
+.igni-chat-launcher-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.igni-chat-launcher-button:hover {
+  background: var(--igni-orange-hover);
+  transform: translateY(-1px);
+}
+.igni-chat-launcher-button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 3px;
+}
+.igni-chat-launcher-unread {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.igni-chat-launcher-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(var(--launcher-w, 400px), calc(100vw - 2 * var(--launcher-offset, 20px)));
+  height: min(var(--launcher-h, 640px), calc(100vh - 2 * var(--launcher-offset, 20px) - 68px));
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+}
+.igni-chat-launcher-panel[hidden] {
+  display: none;
+}
+.igni-chat-launcher-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 10px 8px 10px 14px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-soft);
+}
+.igni-chat-launcher-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.igni-chat-launcher-titles {
+  flex: 1;
+  min-width: 0;
+}
+.igni-chat-launcher-title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.igni-chat-launcher-subtitle {
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+.igni-chat-launcher-action {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.igni-chat-launcher-action:hover {
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+.igni-chat-launcher-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.igni-chat-launcher-body {
+  flex: 1;
+  min-height: 0;
+}
+@media (max-width: 479px) {
+  .igni-chat-launcher-panel {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .igni-chat-launcher-button {
+    transition: none;
+  }
+}

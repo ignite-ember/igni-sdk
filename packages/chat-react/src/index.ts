@@ -7,7 +7,8 @@
 // `@ignite-ember/chat-react/visualize` (React 19).
 
 // The styled default, and its parts
-export { Chat, type ChatHomeContext, type ChatProps } from "./Chat.js";
+export { COMPACT_BELOW, Chat, type ChatHomeContext, type ChatLayout, type ChatProps } from "./Chat.js";
+export { ChatLauncher, type ChatLauncherPosition, type ChatLauncherProps } from "./ChatLauncher.js";
 export {
   ALL_FEATURES,
   ChatFeaturesContext,

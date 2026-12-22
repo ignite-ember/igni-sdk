@@ -226,3 +226,30 @@ export function ListTreeIcon({ size = 15 }: IconProps) {
     </svg>
   );
 }
+
+/** A speech bubble: the site launcher's icon. */
+export function ChatBubbleIcon({ size = 22 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M2.5 4.2c0-1 .8-1.7 1.7-1.7h7.6c1 0 1.7.8 1.7 1.7v5c0 1-.8 1.7-1.7 1.7H7.2L4.4 13.3v-2.4h-.2c-1 0-1.7-.8-1.7-1.7v-5z" />
+    </Svg>
+  );
+}
+
+/** A bar: minimise a panel. */
+export function MinimiseIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M3.5 8h9" />
+    </Svg>
+  );
+}
+
+/** Three lines: open the thread list. */
+export function MenuIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
+    </Svg>
+  );
+}
