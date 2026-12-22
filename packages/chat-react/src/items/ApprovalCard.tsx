@@ -137,7 +137,9 @@ export function ApprovalCard({ item, onDecide }: ApprovalCardProps) {
             }}
           />
         ) : (
-          <HitlArgsView args={req.tool_args as Record<string, unknown> | undefined} />
+          <HitlArgsView
+            args={(changes[req.requirement_id ?? ""]?.after ?? req.tool_args) as Record<string, unknown> | undefined}
+          />
         )}
         {waiting && !editing ? (
           <div className="dialog-actions approval-card-actions">

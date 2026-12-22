@@ -160,6 +160,10 @@ describe("an approval card with an editable call", () => {
     const changes = { q1: { before: { path: "a.txt", n: 1 }, after: { path: "b.txt", n: 1 } } };
     render(<ApprovalCard item={item({ state: "answered", changes })} onDecide={() => {}} />);
     expect(screen.getByText("Approved with changes")).toBeTruthy();
+    // The arguments shown are the ones the call ran with.
+    const rows = document.querySelector(".hitl-args")!.textContent!;
+    expect(rows).toContain("b.txt");
+    expect(rows).not.toContain("a.txt");
     const summary = screen.getByText("What changed");
     const details = summary.closest("details")!;
     expect(details.textContent).toContain("path");
