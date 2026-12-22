@@ -3108,6 +3108,7 @@ Scheduled tasks.
 | `create` | method | `(description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, secrets?: string[], permission_mode?: string) => Promise<ScheduledTask>` | Schedule a prompt or a workflow, once or repeatedly. |
 | `update` | method | `(task_id: string, description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, secrets?: string[], permission_mode?: string) => Promise<ScheduledTask>` | Change a pending scheduled task, given in full. |
 | `delete` | method | `(task_id: string) => Promise<number>` | Delete a scheduled task and every occurrence of it. |
+| `secret_names` | method | `() => Promise<string[]>` | The names of the secrets this VM holds, for a task's `secrets`; never a value. |
 
 ### HostScheduler.constructor()
 

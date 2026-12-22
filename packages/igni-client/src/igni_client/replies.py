@@ -6,8 +6,8 @@ from collections.abc import AsyncIterator, Callable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn, Approver
-from igni_client.errors import CredentialRefused, RunFailed
+from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn, Approver, EditRefused
+from igni_client.errors import CredentialRefused, NotAllowed, RunFailed
 from igni_client.models import (
     ContentDelta,
     ErrorMessage,
@@ -34,7 +34,7 @@ class Reply(BaseModel):
     @classmethod
     async def collect(
         cls,
-        events: AsyncIterator[Event | ApprovalRequested | ApprovalWithdrawn],
+        events: AsyncIterator[Event | ApprovalRequested | ApprovalWithdrawn | EditRefused],
         approver: Approver,
         credential: Callable[[], VmCredentialState | None] = lambda: None,
         where: str = "igni",
@@ -45,6 +45,9 @@ class Reply(BaseModel):
         VM credential was refused, the `CredentialRefused` that says how to
         get it back (the run's own error is its cause). `where` names the igni
         and its gateway in that error.
+
+        An approver's changed arguments that igni refuses raise `NotAllowed` with
+        igni's reason; the approval is left waiting.
 
         A prompt igni answers with an `error` and no run at all raises
         `RunFailed` too, in igni's words: igni refused it, or a hook or the
@@ -64,6 +67,8 @@ class Reply(BaseModel):
                     unstarted = event
                 case ApprovalRequested():
                     await approver.answer(event)
+                case EditRefused():
+                    raise NotAllowed(event.reason or "igni refused the changed arguments")
                 case ContentDelta():
                     (thinking if event.is_thinking else text).append(event.text)
                 case ToolCompleted():

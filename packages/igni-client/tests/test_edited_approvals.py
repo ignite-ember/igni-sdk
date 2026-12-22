@@ -10,15 +10,18 @@ import asyncio
 
 import pytest
 
-from igni_client import ApprovalRequested, Decision, EditRefused, IgniClient
-from igni_client.models import HitlResponseBatch, RequirementResolved
+from igni_client import ApprovalRequested, Decision, EditRefused, IgniClient, NotAllowed
+from igni_client.models import ContentDelta, HitlResponseBatch, RequirementResolved
 from igni_client.testing import FakeIgni, Steps
 
 
 def _sent_decisions(fake: FakeIgni) -> list[list[dict[str, object]]]:
     keys = ("requirement_id", "action", "choice", "edited_args")
     return [
-        [{k: v for k, v in d.model_dump().items() if k in keys and v is not None} for d in r.frame.decisions]
+        [
+            {k: v for k, v in d.model_dump().items() if k in keys and v is not None}
+            for d in r.frame.decisions
+        ]
         for r in fake.socket.received
         if isinstance(r.frame, HitlResponseBatch)
     ]
@@ -44,7 +47,14 @@ async def test_the_run_goes_on_with_the_edited_arguments() -> None:
                 assert event.requirements[0].editable is True
                 await event.decide({"q1": Decision.allow_edited({"path": "b.txt"})})
     assert _sent_decisions(fake) == [
-        [{"requirement_id": "q1", "action": "confirm", "choice": "once", "edited_args": {"path": "b.txt"}}]
+        [
+            {
+                "requirement_id": "q1",
+                "action": "confirm",
+                "choice": "once",
+                "edited_args": {"path": "b.txt"},
+            }
+        ]
     ]
 
 
@@ -65,7 +75,7 @@ async def test_a_refused_edit_leaves_the_approval_waiting_for_another_answer() -
                 refused.append(event)
                 assert event.approval.answered is False
                 await event.approval.approve()
-            elif getattr(event, "type", "") == "content_delta":
+            elif isinstance(event, ContentDelta):
                 texts.append(event.text)
     assert len(refused) == 1
     assert "do not fit the tool" in refused[0].reason
@@ -77,7 +87,10 @@ async def test_a_refused_edit_leaves_the_approval_waiting_for_another_answer() -
 
 async def test_a_call_that_is_not_editable_cannot_be_sent_with_changes() -> None:
     async with FakeIgni() as fake, IgniClient(fake.local()) as igni:
-        fake.runs.script = lambda text: [Steps.approval("deploy", requirement_id="q1"), *Steps.answer("ok")]
+        fake.runs.script = lambda text: [
+            Steps.approval("deploy", requirement_id="q1"),
+            *Steps.answer("ok"),
+        ]
         session = await igni.sessions.create()
         async for event in session.send("deploy"):
             if isinstance(event, ApprovalRequested):
@@ -129,3 +142,15 @@ async def test_igni_says_what_an_edited_call_ran_with() -> None:
     assert seen[0].edited is True
     assert seen[0].original_args == {"path": "a.txt"}
     assert seen[0].edited_args == {"path": "b.txt"}
+
+
+async def test_ask_raises_when_igni_refuses_the_approver_s_changes() -> None:
+    async with FakeIgni() as fake, IgniClient(fake.local()) as igni:
+        fake.runs.refuse_edits = True
+        fake.runs.script = lambda text: [
+            Steps.editable_approval("write_file", requirement_id="q1", path="a.txt"),
+            *Steps.answer("ok"),
+        ]
+        session = await igni.sessions.create()
+        with pytest.raises(NotAllowed, match="do not fit the tool"):
+            await session.ask("write", approve=lambda r: Decision.allow_edited({"path": "x"}))

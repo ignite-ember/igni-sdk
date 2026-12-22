@@ -288,7 +288,7 @@ A secrets choice's props: the names the VM holds, the choice, and what changing 
 |---|---|---|---|
 | `names` | field | `readonly string[]` | The names `list_secret_names` answered. |
 | `value` | field | `readonly string[] \| null` | `null`: every secret the VM holds; a list: only those (empty: none). |
-| `onChange` | field | `(value: string[] \| null) => void` |  |
+| `onChange` | field | `(value: string[] \| null) => void` | Called with the new choice: `null` for all, the sorted names ticked, or `[]` for none. |
 
 ## secretsModeOf
 

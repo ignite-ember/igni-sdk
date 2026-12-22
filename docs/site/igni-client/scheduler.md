@@ -150,13 +150,14 @@ task = await session.scheduler.create(
     workflow="nightly",
     workflow_args={"framework": "ISO 27001"},
     retries=2,
+    secrets=["ISORA_TOKEN"],
 )
 print(task.id, task.recurrence)
 ```
 
 ```typescript
 const task = await session.scheduler.create(
-  "Nightly controls check", "0 2 * * 1-5", "default", 2, "Europe/Amsterdam", "", "nightly",
+  "Nightly controls check", "0 2 * * 1-5", "default", 2, ["ISORA_TOKEN"], "Europe/Amsterdam", "", "nightly",
   { framework: "ISO 27001" },
 );
 console.log(task.id, task.recurrence);
@@ -520,7 +521,7 @@ for task in await session.scheduler.list(include_done=False):
 
 ```typescript
 for (const task of await session.scheduler.list(false)) {
-  const changed = await session.scheduler.update(task.description, task.id, "", null, 0, "", "every 2 hours");
+  const changed = await session.scheduler.update(task.description, task.id, "", null, 0, null, "", "every 2 hours");
   console.log(changed.recurrence);
 }
 ```

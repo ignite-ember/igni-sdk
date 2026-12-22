@@ -121,3 +121,10 @@ describe("the relay", () => {
     await until(() => sent.some((e) => e.type === "run_completed"));
   });
 });
+
+describe("ask", () => {
+  it("throws NotAllowed when igni refuses the approver's changes", async () => {
+    const session = await start({ ...editable, refuseEdits: true });
+    await expect(session.ask("write", { approve: () => Decision.allowEdited({ path: "x" }) })).rejects.toThrow("do not fit the tool");
+  });
+});

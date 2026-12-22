@@ -317,8 +317,8 @@ def run(
 run(
   name: string,
   args?: Record<string, JsonValue>,
-  secrets?: string[] | null,
   approvals?: ApprovalsMode | null,
+  secrets?: string[] | null,
 ): Call<WorkflowRunResponse, RunWorkflowEvent>
 ```
 

@@ -440,7 +440,7 @@ SELF_MADE: dict[str, dict[str, str]] = {
 #: method's arguments by name, so one added later would take the place of an
 #: argument callers already pass: these go after the method's other ones.
 ADDED_LATER: dict[str, tuple[str, ...]] = {
-    "run_workflow": ("approvals",),
+    "run_workflow": ("approvals", "secrets"),
 }
 
 #: Messages a client sends that igni-client exposes as methods: the message

@@ -12,6 +12,7 @@ import { Button } from "../page/Button.js";
 
 /** What the edit form is given: the call's arguments, and what to do with the changes. */
 export interface ApprovalEditProps {
+  /** The call's arguments as the model asked for them; each becomes a field. */
   args: Record<string, JsonValue>;
   /** Allow the call once with these arguments. */
   onAllow: (edited: Record<string, JsonValue>) => void;

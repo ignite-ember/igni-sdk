@@ -2990,6 +2990,11 @@ class HostScheduler(HostObject):
         """
         return cast(int, await self._call("delete", {"task_id": task_id}, int))
 
+    async def secret_names(self) -> list[str]:
+        """The names of the secrets this VM holds, for a task's `secrets`; never a value.
+        """
+        return cast(list[str], await self._call("secret_names", {}, list[str]))
+
 class HostProcesses(HostObject):
     """Background shells.
 

@@ -1787,7 +1787,7 @@ export class SessionWorkflows {
    *
    * ``async with`` the call to follow it: it yields every ``workflow_event`` push carrying the ``workflow_run_id`` igni answered with — those that came before the answer too — and ends with the run's ``workflow_completed`` or ``workflow_failed``.
    */
-  run(name: string, args?: Record<string, JsonValue>, secrets?: string[] | null, approvals?: ApprovalsMode | null): Call<WorkflowRunResponse, RunWorkflowEvent> {
+  run(name: string, args?: Record<string, JsonValue>, approvals?: ApprovalsMode | null, secrets?: string[] | null): Call<WorkflowRunResponse, RunWorkflowEvent> {
     return this.caller.follow<WorkflowRunResponse, RunWorkflowEvent>("run_workflow", { approvals: approvals, args: args, name: name, secrets: secrets });
   }
 

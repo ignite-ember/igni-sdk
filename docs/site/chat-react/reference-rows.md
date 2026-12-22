@@ -135,7 +135,7 @@ What the edit form is given: the call's arguments, and what to do with the chang
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `args` | field | `Record<string, JsonValue>` |  |
+| `args` | field | `Record<string, JsonValue>` | The call's arguments as the model asked for them; each becomes a field. |
 | `onAllow` | field | `(edited: Record<string, JsonValue>) => void` | Allow the call once with these arguments. |
 | `onCancel` | field | `() => void` | Leave the form; nothing is sent. |
 

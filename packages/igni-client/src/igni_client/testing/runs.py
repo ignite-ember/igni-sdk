@@ -133,7 +133,9 @@ class FakeRuns:
         if refused:
             # As igni refuses an edit: nothing in the message is answered, every call keeps waiting.
             await self._socket.broadcast(
-                ErrorMessage(id=batch.id, session_id=batch.session_id, text=refused, code="edit_refused")
+                ErrorMessage(
+                    id=batch.id, session_id=batch.session_id, text=refused, code="edit_refused"
+                )
             )
             await self._socket.broadcast(StreamEnd(id=batch.id, session_id=batch.session_id))
             return
@@ -182,7 +184,9 @@ class FakeRuns:
             if decision.edited_args is None:
                 continue
             waiting = self._paused.get(decision.requirement_id)
-            if waiting is not None and (waiting.requirement is None or not waiting.requirement.editable):
+            if waiting is not None and (
+                waiting.requirement is None or not waiting.requirement.editable
+            ):
                 return f"{decision.requirement_id}: this call cannot be edited"
             if self.refuse_edits:
                 return f"{decision.requirement_id}: the edited arguments do not fit the tool"

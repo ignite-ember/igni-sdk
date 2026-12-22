@@ -76,7 +76,9 @@ class Decision(BaseModel):
     def frame(self, requirement_id: str) -> HitlDecision:
         """This answer as igni reads it, for the call `requirement_id`."""
         if self.edited_args is None:
-            return HitlDecision(requirement_id=requirement_id, action=self.action, choice=self.choice)
+            return HitlDecision(
+                requirement_id=requirement_id, action=self.action, choice=self.choice
+            )
         return HitlDecision(
             requirement_id=requirement_id,
             action=self.action,

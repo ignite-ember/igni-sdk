@@ -13,6 +13,7 @@ export interface SecretsPickerProps {
   names: readonly string[];
   /** `null`: every secret the VM holds; a list: only those (empty: none). */
   value: readonly string[] | null;
+  /** Called with the new choice: `null` for all, the sorted names ticked, or `[]` for none. */
   onChange: (value: string[] | null) => void;
 }
 

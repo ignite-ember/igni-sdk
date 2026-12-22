@@ -16,9 +16,9 @@ from tools.client_types import Types
 _NOT_MODELS = frozenset({"Literal", "Annotated", "JsonValue", "None", "Field"})
 
 
-
 #: A quoted string in an annotation, either quote: a `Field(pattern=...)` names no model.
 _STRING_LITERAL = re.compile(r"'(?:[^'\\]|\\.)*'" + r'|"(?:[^"\\]|\\.)*"')
+
 
 class Param(BaseModel):
     """One parameter of a generated method."""

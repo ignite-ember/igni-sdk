@@ -2894,6 +2894,11 @@ export class HostScheduler extends HostObject {
   delete(task_id: string): Promise<number> {
     return this.call<number>("delete", { task_id });
   }
+
+  /** The names of the secrets this VM holds, for a task's `secrets`; never a value. */
+  secret_names(): Promise<string[]> {
+    return this.call<string[]>("secret_names", {});
+  }
 }
 
 /** Background shells. */

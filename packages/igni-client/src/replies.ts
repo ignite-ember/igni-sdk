@@ -1,7 +1,7 @@
 // What `Session.ask()` returns: a run's whole answer, gathered from its stream.
 
-import { ApprovalRequested, ApprovalWithdrawn, Approver } from "./approvals.js";
-import { CredentialRefused, RunFailed } from "./errors.js";
+import { ApprovalRequested, ApprovalWithdrawn, Approver, EditRefused } from "./approvals.js";
+import { CredentialRefused, NotAllowed, RunFailed } from "./errors.js";
 import type { Event } from "./events.js";
 import type {
   ContentDelta,
@@ -43,6 +43,10 @@ export class Reply {
       }
       if (event instanceof ApprovalWithdrawn) {
         continue; // nothing ran on it; the run goes on
+      }
+      if (event instanceof EditRefused) {
+        // The approver's changed arguments were refused; the approval is left waiting.
+        throw new NotAllowed(event.reason || "igni refused the changed arguments");
       }
       switch (event.type) {
         case "run_started":
