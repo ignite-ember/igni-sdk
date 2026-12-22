@@ -6,7 +6,7 @@
  * and workflow chips.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 
 import { ChatItemView, type ChatSlots } from "./ChatItemView.js";
@@ -14,6 +14,7 @@ import { useChatFeatures, type ChatFeatures } from "./features.js";
 import { ArrowDownIcon } from "./Icons.js";
 import type { ChatItem } from "./model.js";
 import { Button } from "./page/Button.js";
+import { AT_END_WITHIN, distanceFromEnd, useStickToBottom } from "./stickToBottom.js";
 
 /** How far past the viewport Virtuoso renders, each way. */
 const OVERSCAN = { top: 400, bottom: 800 } as const;
@@ -67,9 +68,28 @@ export function ConversationList({ items: all, running, slots, empty }: Conversa
   const listRef = useRef<VirtuosoHandle>(null);
   const [atBottom, setAtBottom] = useState(true);
   const components = useMemo(() => ({ Footer: () => <TypingFooter running={running} /> }), [running]);
+  const follow = useStickToBottom();
   const toEnd = useCallback(() => {
     listRef.current?.scrollToIndex({ index: items.length - 1, align: "end", behavior: "auto" });
-  }, [items.length]);
+    follow.stick();
+  }, [items.length, follow]);
+
+  // A new approval needs the person: bring it into view unless they are reading
+  // more than a screen up, and keep following it as it fills in.
+  const revealed = useRef(new Set<number>());
+  useEffect(() => {
+    let index = items.length - 1;
+    for (; index >= 0; index--) {
+      const item = items[index];
+      if (item.kind === "approval" && item.state === "pending") break;
+    }
+    if (index < 0 || revealed.current.has(items[index].id)) return;
+    revealed.current.add(items[index].id);
+    const scroller = follow.scroller();
+    if (!follow.sticking() && scroller && distanceFromEnd(scroller) > scroller.clientHeight) return;
+    listRef.current?.scrollToIndex({ index, align: "end", behavior: "auto" });
+    follow.stick();
+  }, [items, follow]);
 
   if (items.length === 0 && !running) {
     return <div className="conversation conversation--empty">{empty}</div>;
@@ -84,6 +104,8 @@ export function ConversationList({ items: all, running, slots, empty }: Conversa
         // Never `smooth`, so streaming does not visibly chase tokens.
         followOutput={(isAtBottom) => (isAtBottom ? "auto" : false)}
         atBottomStateChange={setAtBottom}
+        atBottomThreshold={AT_END_WITHIN}
+        scrollerRef={follow.scrollerRef}
         components={components}
         itemContent={(_index, item) => (
           <div className="chat-row">

@@ -302,8 +302,24 @@
 }
 .igni-chat .scroll-to-bottom {
   position: absolute;
-  right: 20px;
-  bottom: 12px;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  z-index: 5;
+}
+.igni-chat .button.button--icon.button--md.scroll-to-bottom,
+.igni-chat .button.button--icon.scroll-to-bottom {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.igni-chat .button.button--icon.scroll-to-bottom:hover:not(:disabled) {
+  background: var(--bg-raised);
 }
 .igni-chat .msg-user {
   display: flex;
@@ -506,14 +522,6 @@
   50% {
     opacity: 0.35;
   }
-}
-
-.igni-chat .scroll-to-bottom {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 31;
 }
 
 .igni-chat .col.streaming > .msg-assistant:last-child::after,
