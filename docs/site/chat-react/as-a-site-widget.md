@@ -18,6 +18,6 @@ import "@ignite-ember/chat-react/chat.css";
 
 - **The panel.** 400 × 640 by default (`width`, `height`), never larger than the window. `position` is `bottom-right` or `bottom-left`, `offset` its distance from the edges.
 - **Open and shut.** Minimise (−) or Escape hides the panel and keeps the conversation; × closes it, clears the conversation on screen and calls `onClose`. The launcher keeps its own state (`defaultOpen`), or the host does (`open` with `onOpenChange`). Opening moves focus to the composer; shutting gives it back to the button.
-- **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble, `launcherLabel` its accessible name, `avatar` sits before the title.
+- **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble, `launcherLabel` its accessible name, `avatar` sits before the title and over the home page's greeting (igni's mark by default).
 
 **Narrow places.** `<Chat>` takes a compact form below 640px of its own width (`layout="auto"`, the default), or always with `layout="compact"`: the thread list moves into a drawer opened from a button on a bar above the conversation (in `<ChatLauncher>`, in the panel's header; a host with its own header provides an element of it in `ChatBarContext`), the margins narrow, and wide tables and code scroll inside their own box. `layout="full"` keeps the wide form.

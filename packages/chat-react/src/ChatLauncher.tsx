@@ -8,7 +8,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Chat, ChatBarContext, type ChatProps } from "./Chat.js";
-import { ChatBubbleIcon, CloseIcon, MinimiseIcon } from "./Icons.js";
+import { ChatBubbleIcon, ChevronDownIcon, CloseIcon, IgniMark, MinimiseIcon } from "./Icons.js";
 import { tokenStyle } from "./tokens.js";
 
 /** Which corner of the page the launcher sits in. */
@@ -22,7 +22,7 @@ export interface ChatLauncherProps {
   title?: ReactNode;
   /** A line under the title, such as "Replies in a minute". */
   subtitle?: ReactNode;
-  /** Drawn before the title, such as the host's logo. */
+  /** Drawn before the title and over the home page's greeting, such as the host's logo; igni's mark by default. */
   avatar?: ReactNode;
   /** The corner; `bottom-right` by default. */
   position?: ChatLauncherPosition;
@@ -74,6 +74,7 @@ export function ChatLauncher({
   const launcher = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(open);
   const [bar, setBar] = useState<HTMLSpanElement | null>(null);
+  const mark = avatar ?? <IgniMark />;
   const panelId = useId();
   const titleId = useId();
 
@@ -130,7 +131,7 @@ export function ChatLauncher({
         >
           <header className="igni-chat-launcher-head">
             <span ref={setBar} className="igni-chat-launcher-bar" />
-            {avatar && <span className="igni-chat-launcher-avatar">{avatar}</span>}
+            <span className="igni-chat-launcher-avatar">{mark}</span>
             <div className="igni-chat-launcher-titles">
               <div id={titleId} className="igni-chat-launcher-title">
                 {title}
@@ -146,7 +147,7 @@ export function ChatLauncher({
           </header>
           <div className="igni-chat-launcher-body">
             <ChatBarContext.Provider value={bar}>
-              <Chat layout="compact" {...chat} />
+              <Chat layout="compact" mark={<span className="chat-home-mark-disc">{mark}</span>} {...chat} />
             </ChatBarContext.Provider>
           </div>
         </div>
@@ -160,7 +161,12 @@ export function ChatLauncher({
         aria-controls={open || mounted ? panelId : undefined}
         onClick={() => change(!open)}
       >
-        {launcherIcon ?? <ChatBubbleIcon />}
+        <span className="igni-chat-launcher-icon igni-chat-launcher-icon--closed" aria-hidden="true">
+          {launcherIcon ?? <ChatBubbleIcon />}
+        </span>
+        <span className="igni-chat-launcher-icon igni-chat-launcher-icon--open" aria-hidden="true">
+          <ChevronDownIcon />
+        </span>
         {unread && !open && (
           <span className="igni-chat-launcher-unread" role="status" aria-label="New messages" />
         )}

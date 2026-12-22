@@ -71,7 +71,7 @@ A host draws parts of the conversation its own way: a tool's result by the tool'
 
 ## The home page
 
-While the conversation is empty, `<Chat>` shows the host's own page. `home` is any React node, or a function handed `send` to start the conversation from it. `suggestions` are prompts offered under it; a click sends one. With `suggestions` and no `home`, a heading sits over them: `greeting`, "How can I help?" by default.
+While the conversation is empty, `<Chat>` shows the host's own page. `home` is any React node, or a function handed `send` to start the conversation from it. `suggestions` are prompts offered under it; a click sends one. With `suggestions` and no `home`, a heading sits over them: `greeting`, "How can I help?" by default, with an optional line under it (`intro`) and a `mark` such as the host's logo over it.
 
 ```tsx
 <Chat
@@ -104,7 +104,7 @@ import "@ignite-ember/chat-react/chat.css";
 
 - **The panel.** 400 × 640 by default (`width`, `height`), never larger than the window. `position` is `bottom-right` or `bottom-left`, `offset` its distance from the edges.
 - **Open and shut.** Minimise (−) or Escape hides the panel and keeps the conversation; × closes it, clears the conversation on screen and calls `onClose`. The launcher keeps its own state (`defaultOpen`), or the host does (`open` with `onOpenChange`). Opening moves focus to the composer; shutting gives it back to the button.
-- **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble, `launcherLabel` its accessible name, `avatar` sits before the title.
+- **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble, `launcherLabel` its accessible name, `avatar` sits before the title and over the home page's greeting (igni's mark by default).
 
 **Narrow places.** `<Chat>` takes a compact form below 640px of its own width (`layout="auto"`, the default), or always with `layout="compact"`: the thread list moves into a drawer opened from a button on a bar above the conversation (in `<ChatLauncher>`, in the panel's header; a host with its own header provides an element of it in `ChatBarContext`), the margins narrow, and wide tables and code scroll inside their own box. `layout="full"` keeps the wide form.
 
@@ -150,7 +150,7 @@ The composer takes the host's own controls on either side of the text: `composer
 | `--igni-chat-muted` | `muted` | Labels, timestamps, placeholders. |
 | `--igni-chat-faint` | `faint` | Hints and disabled states. |
 | `--igni-chat-border` | `border` | Lines and outlines. |
-| `--igni-chat-primary` | `primary` | The main buttons (Send, Stop, Allow once). igni's is the text colour; set it to the accent for filled accent buttons. |
+| `--igni-chat-primary` | `primary` | The main buttons, such as Allow once (igni's is the text colour), and the composer's round Send and Stop (the accent unless set). |
 | `--igni-chat-on-primary` | `onPrimary` | Text and icons on a main button. |
 | `--igni-chat-success` | `success` | Done and allowed. |
 | `--igni-chat-danger` | `danger` | Errors and refusals. |

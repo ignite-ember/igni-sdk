@@ -34,6 +34,7 @@ vi.mock("react-virtuoso", async () => {
 });
 
 import { Chat } from "./Chat.js";
+import { ChatItemView } from "./ChatItemView.js";
 import { ChatLauncher } from "./ChatLauncher.js";
 import type { ChatEvent } from "./events.js";
 import type { ChatTransport } from "./transport.js";
@@ -87,6 +88,64 @@ describe("the greeting", () => {
     unmount();
     render(<Chat transport={new FakeTransport()} home={<p>Mine</p>} greeting="Hello" />);
     expect(screen.getByRole("heading", { name: "Hello" })).toBeTruthy();
+  });
+});
+
+describe("the home page's look", () => {
+  it("draws the mark over the greeting and the intro under it", () => {
+    render(
+      <Chat
+        transport={new FakeTransport()}
+        suggestions={["List vendors"]}
+        mark={<img alt="Isora" src="x.svg" />}
+        intro="Ask about your controls and vendors."
+      />,
+    );
+    const heading = screen.getByRole("heading", { name: "How can I help?" });
+    const mark = screen.getByAltText("Isora");
+    expect(mark.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Ask about your controls and vendors.").tagName).toBe("P");
+  });
+
+  it("draws each suggestion as a card with an arrow, its name the prompt", () => {
+    render(<Chat transport={new FakeTransport()} suggestions={["List vendors"]} />);
+    const card = screen.getByRole("button", { name: "List vendors" });
+    expect(card.querySelector(".chat-home-suggestion-arrow svg")).not.toBeNull();
+    expect(css).toMatch(/\.chat-home-suggestion:hover \{[^}]*border-color: color-mix\(in srgb, var\(--accent\)/);
+    expect(css).toMatch(/\[data-layout="compact"\] \.chat-home-suggestions \{[^}]*flex-direction: column/);
+  });
+});
+
+describe("the composer's look", () => {
+  it("sends with a round button in the accent unless the host sets primary", () => {
+    const rule = css.slice(css.indexOf(".igni-chat .composer-bar > .button.button--primary {"));
+    const body = rule.slice(0, rule.indexOf("}"));
+    expect(body).toContain("border-radius: 50%;");
+    expect(body).toContain("background: var(--igni-chat-primary, var(--accent));");
+    expect(css).toMatch(/\.composer-input::placeholder \{[^}]*color: var\(--fg-faint\)/);
+  });
+});
+
+describe("the approval card's look when compact", () => {
+  it("names the tool in a chip beside the question, without changing what it says", () => {
+    const { container } = render(
+      <ChatItemView
+        item={{
+          kind: "approval",
+          id: "a1",
+          runId: "r1",
+          state: "pending",
+          requirements: [{ requirement_id: "q1", tool_name: "docchain_update", friendly_name: "Update document" }],
+        } as never}
+        slots={{ onApprove: () => {} }}
+      />,
+    );
+    const chip = container.querySelector(".approval-card-tool") as HTMLElement;
+    expect(chip.textContent).toBe("docchain_update");
+    expect(chip.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText(/Allow Update document\?/)).toBeTruthy();
+    expect(css).toMatch(/\.igni-chat \.approval-card-tool \{\s*display: none;/);
+    expect(css).toMatch(/\[data-layout="compact"\] \.hitl-args \{[^}]*background: var\(--bg-inset\)/);
   });
 });
 
@@ -226,7 +285,8 @@ describe("the compact layout", () => {
   it("is styled: margins narrow, wide content scrolls in its own box, actions wrap", () => {
     const compact = css.slice(css.indexOf("/* The compact layout"));
     expect(compact).toMatch(/\[data-layout="compact"\] \.msg-assistant table \{[^}]*overflow-x: auto/);
-    expect(compact).toMatch(/\[data-layout="compact"\] \.approval-card-actions \{[^}]*flex-wrap: wrap/);
+    expect(compact).toMatch(/\[data-layout="compact"\] \.approval-card-actions \{[^}]*grid-template-columns: 1fr 1fr/);
+    expect(compact).toMatch(/\.approval-card-actions > \.button--primary \{[^}]*grid-column: 1 \/ -1/);
   });
 });
 
@@ -317,7 +377,37 @@ describe("the site widget", () => {
     expect(phone.slice(0, phone.indexOf("@media (prefers"))).toMatch(
       /\.igni-chat-launcher--open \.igni-chat-launcher-button \{\s*display: none;/,
     );
-    expect(css.slice(0, css.indexOf("@media (max-width: 479px)"))).not.toContain("igni-chat-launcher--open");
+    expect(css.slice(0, css.indexOf("@media (max-width: 479px)"))).not.toMatch(
+      /\.igni-chat-launcher--open \.igni-chat-launcher-button \{/,
+    );
+  });
+
+  it("shows igni's mark in the header and over the greeting, or the host's avatar", () => {
+    const { unmount } = render(<ChatLauncher chat={chat} defaultOpen />);
+    const panel = screen.getByRole("dialog");
+    expect(panel.querySelector(".igni-chat-launcher-avatar svg circle")).not.toBeNull();
+    expect(panel.querySelector(".chat-home-mark svg circle")).not.toBeNull();
+    unmount();
+    render(<ChatLauncher chat={chat} avatar={<img alt="Isora logo" src="x.svg" />} defaultOpen />);
+    expect(screen.getAllByAltText("Isora logo")).toHaveLength(2);
+  });
+
+  it("cross-fades its icon to a chevron while open", () => {
+    const { container } = render(<ChatLauncher chat={chat} />);
+    const button = screen.getByRole("button", { name: "Open chat" });
+    expect(button.querySelector(".igni-chat-launcher-icon--closed")).not.toBeNull();
+    expect(button.querySelector(".igni-chat-launcher-icon--open svg")).not.toBeNull();
+    fireEvent.click(button);
+    expect(container.querySelector(".igni-chat-launcher--open")).not.toBeNull();
+    expect(css).toMatch(/\.igni-chat-launcher--open \.igni-chat-launcher-icon--closed \{[^}]*opacity: 0/);
+    expect(css).toMatch(/\.igni-chat-launcher--open \.igni-chat-launcher-icon--open \{[^}]*opacity: 1/);
+  });
+
+  it("animates the panel in and out, and not under reduced motion", () => {
+    expect(css).toMatch(/@starting-style \{\s*\.igni-chat-launcher-panel \{[^}]*scale\(0\.96\)/);
+    expect(css).toMatch(/\.igni-chat-launcher-panel\[hidden\] \{[^}]*scale\(0\.96\)/);
+    const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toMatch(/\.igni-chat-launcher-panel,[\s\S]*transition: none;/);
   });
 
   it("opens on first render with defaultOpen, without taking focus", () => {

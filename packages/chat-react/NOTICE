@@ -3,3 +3,7 @@ Copyright 2026 Ignite Ember
 
 This product includes software developed at Ignite Ember
 (https://igni.sh/).
+
+The igni mark (src/Icons.tsx, IgniMark) draws the Cat of Open Bot Avatar
+(https://github.com/DominikScholz/open-bot-avatar), Copyright (c) 2026
+Dominik Scholz, under the MIT License.

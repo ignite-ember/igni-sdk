@@ -79,6 +79,8 @@ What `<Chat>` is drawn over and with: the transport, the slots, the home page, t
 | `home?` | field | `ReactNode \| ((chat: ChatHomeContext) => ReactNode)` | The page shown while the conversation is empty; a function gets `send` to start it. |
 | `suggestions?` | field | `readonly string[]` | Prompts offered on the empty page, under `home`; a click sends one. |
 | `greeting?` | field | `ReactNode` | The heading over `suggestions` when there is no `home`; "How can I help?" by default. |
+| `intro?` | field | `ReactNode` | A line under the greeting, such as what the assistant knows about. |
+| `mark?` | field | `ReactNode` | Drawn over the greeting, such as the host's logo; `<ChatLauncher>` passes its avatar. |
 | `empty?` | field | `ReactNode` | Shown while the conversation is empty. Superseded by `home`. |
 | `features?` | field | `Partial<ChatFeatures>` | The parts to turn off, such as `{ attachments: false, thinking: false }`; every part is on by default. |
 | `composerStart?` | field | `ReactNode` | The host's own controls in the composer, left of the text. |
@@ -91,7 +93,7 @@ What `<Chat>` is drawn over and with: the transport, the slots, the home page, t
 ## Chat
 
 ```typescript
-function Chat({ transport, renderTool, renderApproval, renderVisualization, fold, hideThreads = false, placeholder, home, suggestions, greeting, empty, features: wanted, composerStart, composerEnd, tokens, theme, className, layout = "auto", }: ChatProps)
+function Chat({ transport, renderTool, renderApproval, renderVisualization, fold, hideThreads = false, placeholder, home, suggestions, greeting, intro, mark, empty, features: wanted, composerStart, composerEnd, tokens, theme, className, layout = "auto", }: ChatProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -106,6 +108,8 @@ function Chat({ transport, renderTool, renderApproval, renderVisualization, fold
 | `home` | `ReactNode \| ((chat: ChatHomeContext) => ReactNode)` | optional | Not documented yet. |
 | `suggestions` | `readonly string[]` | optional | Not documented yet. |
 | `greeting` | `ReactNode` | optional | Not documented yet. |
+| `intro` | `ReactNode` | optional | Not documented yet. |
+| `mark` | `ReactNode` | optional | Not documented yet. |
 | `empty` | `ReactNode` | optional | Not documented yet. |
 | `features` | `Partial<ChatFeatures>` | optional | Not documented yet. |
 | `composerStart` | `ReactNode` | optional | Not documented yet. |
@@ -204,7 +208,7 @@ The chat's theme tokens. Each left out keeps igni's look for the theme in use.
 | `faint` | field | `string` | The quietest text: hints and disabled states (`--igni-chat-faint`). |
 | `border` | field | `string` | Lines and outlines (`--igni-chat-border`). |
 | `success` | field | `string` | Done and allowed (`--igni-chat-success`). |
-| `primary` | field | `string` | The main buttons (Send, Stop, Allow once) and the launcher; igni's own is the text colour (`--igni-chat-primary`). |
+| `primary` | field | `string` | The main buttons, such as Allow once (igni's own is the text colour), and the composer's round Send and Stop (the accent unless set) (`--igni-chat-primary`). |
 | `onPrimary` | field | `string` | Text and icons on a main button; igni's own is the page colour (`--igni-chat-on-primary`). |
 | `danger` | field | `string` | Errors and refusals (`--igni-chat-danger`). |
 | `warning` | field | `string` | Waiting on someone, and warnings (`--igni-chat-warning`). |

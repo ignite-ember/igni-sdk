@@ -20,7 +20,7 @@
 | `--igni-chat-muted` | `muted` | Labels, timestamps, placeholders. |
 | `--igni-chat-faint` | `faint` | Hints and disabled states. |
 | `--igni-chat-border` | `border` | Lines and outlines. |
-| `--igni-chat-primary` | `primary` | The main buttons (Send, Stop, Allow once). igni's is the text colour; set it to the accent for filled accent buttons. |
+| `--igni-chat-primary` | `primary` | The main buttons, such as Allow once (igni's is the text colour), and the composer's round Send and Stop (the accent unless set). |
 | `--igni-chat-on-primary` | `onPrimary` | Text and icons on a main button. |
 | `--igni-chat-success` | `success` | Done and allowed. |
 | `--igni-chat-danger` | `danger` | Errors and refusals. |

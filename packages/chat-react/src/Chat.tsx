@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import type { ChatSlots, ToolRenderer } from "./ChatItemView.js";
 import { Composer } from "./Composer.js";
 import { ConversationList } from "./ConversationList.js";
-import { CloseIcon, MenuIcon } from "./Icons.js";
+import { ArrowRightIcon, CloseIcon, MenuIcon } from "./Icons.js";
 import { ChatFeaturesContext, chatFeatures, type ChatFeatures } from "./features.js";
 import type { ApprovalCardProps } from "./items/ApprovalCard.js";
 import type { Attachment, VisualizationItem } from "./model.js";
@@ -56,6 +56,10 @@ export interface ChatProps {
   suggestions?: readonly string[];
   /** The heading over `suggestions` when there is no `home`; "How can I help?" by default. */
   greeting?: ReactNode;
+  /** A line under the greeting, such as what the assistant knows about. */
+  intro?: ReactNode;
+  /** Drawn over the greeting, such as the host's logo; `<ChatLauncher>` passes its avatar. */
+  mark?: ReactNode;
   /** Shown while the conversation is empty. Superseded by `home`. */
   empty?: ReactNode;
   /** The parts to turn off, such as `{ attachments: false, thinking: false }`; every part is on by default. */
@@ -98,6 +102,8 @@ export function Chat({
   home,
   suggestions,
   greeting,
+  intro,
+  mark,
   empty,
   features: wanted,
   composerStart,
@@ -145,13 +151,22 @@ export function Chat({
       empty
     ) : (
       <div className="chat-home">
-        {showGreeting && <h2 className="chat-home-greeting">{greeting ?? "How can I help?"}</h2>}
+        {showGreeting && (
+          <div className="chat-home-head">
+            {mark && <div className="chat-home-mark">{mark}</div>}
+            <h2 className="chat-home-greeting">{greeting ?? "How can I help?"}</h2>
+            {intro && <p className="chat-home-intro">{intro}</p>}
+          </div>
+        )}
         {typeof home === "function" ? home({ send: start }) : home}
         {suggestions && suggestions.length > 0 && (
           <div className="chat-home-suggestions">
             {suggestions.map((prompt) => (
               <button key={prompt} type="button" className="chat-home-suggestion" onClick={() => start(prompt)}>
-                {prompt}
+                <span className="chat-home-suggestion-text">{prompt}</span>
+                <span className="chat-home-suggestion-arrow" aria-hidden="true">
+                  <ArrowRightIcon />
+                </span>
               </button>
             ))}
           </div>

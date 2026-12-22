@@ -31,7 +31,7 @@ export interface ChatTokens {
   border: string;
   /** Done and allowed (`--igni-chat-success`). */
   success: string;
-  /** The main buttons (Send, Stop, Allow once) and the launcher; igni's own is the text colour (`--igni-chat-primary`). */
+  /** The main buttons, such as Allow once (igni's own is the text colour), and the composer's round Send and Stop (the accent unless set) (`--igni-chat-primary`). */
   primary: string;
   /** Text and icons on a main button; igni's own is the page colour (`--igni-chat-on-primary`). */
   onPrimary: string;

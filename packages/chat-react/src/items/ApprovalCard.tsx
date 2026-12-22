@@ -60,6 +60,11 @@ export function ApprovalCard({ item, onDecide }: ApprovalCardProps) {
             </span>
           )}
           {item.state !== "pending" && <span className="approval-card-state">{STATE_TEXT[item.state]}</span>}
+          {req.tool_name && (
+            <span className="approval-card-tool" aria-hidden="true">
+              {req.tool_name}
+            </span>
+          )}
         </div>
         {agentPath(req.agent_path) && (
           <div className="dialog-sub">

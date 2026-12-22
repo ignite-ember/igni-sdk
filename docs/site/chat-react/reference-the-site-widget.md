@@ -33,7 +33,7 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 | `chat` | field | `ChatProps` | The chat in the panel: every `<Chat>` prop; `layout` is `compact` unless given. |
 | `title?` | field | `ReactNode` | The panel's heading; "igni" by default. |
 | `subtitle?` | field | `ReactNode` | A line under the title, such as "Replies in a minute". |
-| `avatar?` | field | `ReactNode` | Drawn before the title, such as the host's logo. |
+| `avatar?` | field | `ReactNode` | Drawn before the title and over the home page's greeting, such as the host's logo; igni's mark by default. |
 | `position?` | field | `ChatLauncherPosition` | The corner; `bottom-right` by default. |
 | `offset?` | field | `number` | The distance from the page's edges, in px; 20 by default. |
 | `width?` | field | `number` | The panel's width in px, at most the window's less the margins; 400 by default. |
