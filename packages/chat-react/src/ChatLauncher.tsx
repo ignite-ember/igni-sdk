@@ -9,7 +9,16 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import { Chat, ChatBarContext, type ChatProps } from "./Chat.js";
-import { ChatBubbleIcon, ChevronDownIcon, CloseIcon, IgniMark, MinimiseIcon } from "./Icons.js";
+import {
+  ChatBubbleIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  CloseIcon,
+  IgniMark,
+  MinimiseIcon,
+  MoreIcon,
+} from "./Icons.js";
 import { tokenStyle } from "./tokens.js";
 
 /** Which corner of the page the launcher sits in. */
@@ -21,17 +30,17 @@ export const SHEET_BELOW = 480;
 /** How long the panel takes to shut, in ms; × clears the conversation after it. */
 export const EXIT_MS = 160;
 
-/** One more screen in the panel, beside the chat: a tab and what it shows. */
+/** One more view in the panel, beside the chat: its name and what it shows. */
 export interface ChatLauncherTab {
-  /** Stable id of the tab, unique among the panel's tabs. */
+  /** Stable id of the view, unique among the panel's views. */
   id: string;
-  /** The tab's name, as the tab bar shows it. */
+  /** The view's name, as the ⋯ menu and the header show it. */
   label: string;
-  /** What the tab shows: the host's own element, such as `<Workflows layout="compact" … />`. */
+  /** What the view shows: the host's own element, such as `<Workflows layout="compact" … />`. */
   content: ReactNode;
 }
 
-/** The id of the chat's own tab when the panel has tabs. */
+/** The id of the chat's own view when the panel has more views. */
 export const CHAT_TAB = "chat";
 
 /** The widget's chat, its corner, its panel's size and header, and whether it is open. */
@@ -68,13 +77,13 @@ export interface ChatLauncherProps {
   launcherLabel?: string;
   /** The launcher's accessible name while the panel is open; "Hide chat" by default. */
   closeLabel?: string;
-  /** More screens beside the chat, each a tab; left out, the panel holds the chat alone and has no tab bar. */
+  /** More views beside the chat, picked from the header's ⋯ menu; left out, the panel holds the chat alone and has no menu. */
   tabs?: readonly ChatLauncherTab[];
-  /** The chat tab's name; "Chat" by default. */
+  /** The chat view's name in the menu; "Chat" by default. */
   chatTabLabel?: string;
-  /** The tab open first: `chat` (the default) or one of `tabs`' ids. */
+  /** The view open first: `chat` (the default) or one of `tabs`' ids. */
   defaultTab?: string;
-  /** Called with the tab's id when the person opens another tab. */
+  /** Called with the view's id when the person opens another view. */
   onTabChange?: (id: string) => void;
 }
 
@@ -141,33 +150,80 @@ export function ChatLauncher({
   const mark = avatar ?? <IgniMark />;
   const panelId = useId();
   const titleId = useId();
-  const tabsId = useId();
+  const menuId = useId();
   const hasTabs = Boolean(tabs && tabs.length > 0);
   const tabIds = hasTabs ? [CHAT_TAB, ...tabs!.map((t) => t.id)] : [CHAT_TAB];
   const [tab, setTab] = useState(defaultTab);
   const current = tabIds.includes(tab) ? tab : CHAT_TAB;
   // A tab's screen mounts on first visit and stays, so it keeps what the person did there.
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set([current]));
-  const tabButtons = useRef(new Map<string, HTMLButtonElement>());
+  const more = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const items = useRef(new Map<string, HTMLButtonElement>());
+  const [menuOpen, setMenuOpen] = useState(false);
+  const labelOf = (id: string) => (id === CHAT_TAB ? chatTabLabel : (tabs?.find((t) => t.id === id)?.label ?? id));
 
-  const showTab = (id: string, focus = false) => {
+  const showTab = (id: string) => {
     setTab(id);
     setVisited((seen) => (seen.has(id) ? seen : new Set([...seen, id])));
     if (id !== current) onTabChange?.(id);
-    if (focus) tabButtons.current.get(id)?.focus();
   };
 
-  const onTabKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const at = tabIds.indexOf(current);
-    const next =
-      e.key === "ArrowRight" ? (at + 1) % tabIds.length
-      : e.key === "ArrowLeft" ? (at - 1 + tabIds.length) % tabIds.length
-      : e.key === "Home" ? 0
-      : e.key === "End" ? tabIds.length - 1
-      : -1;
+  const openMenu = () => setMenuOpen(true);
+  const closeMenu = (refocus: boolean) => {
+    setMenuOpen(false);
+    if (refocus) more.current?.focus();
+  };
+  const pickView = (id: string) => {
+    showTab(id);
+    closeMenu(true);
+  };
+
+  // The menu takes the focus on its checked view when it opens.
+  useEffect(() => {
+    if (menuOpen) items.current.get(current)?.focus();
+  }, [menuOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A press anywhere outside the menu and its button closes it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPress = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (target && (menu.current?.contains(target) || more.current?.contains(target))) return;
+      setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPress);
+    return () => document.removeEventListener("pointerdown", onPress);
+  }, [menuOpen]);
+
+  const onMoreKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      openMenu();
+    }
+  };
+
+  const onMenuKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const ids = tabIds;
+    const focused = ids.findIndex((id) => items.current.get(id) === document.activeElement);
+    const at = focused < 0 ? ids.indexOf(current) : focused;
+    let next = -1;
+    if (e.key === "ArrowDown") next = (at + 1) % ids.length;
+    else if (e.key === "ArrowUp") next = (at - 1 + ids.length) % ids.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = ids.length - 1;
+    else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMenu(true);
+      return;
+    } else if (e.key === "Tab") {
+      closeMenu(false);
+      return;
+    }
     if (next < 0) return;
     e.preventDefault();
-    showTab(tabIds[next], true);
+    items.current.get(ids[next])?.focus();
   };
 
   const change = useCallback(
@@ -208,16 +264,14 @@ export function ChatLauncher({
   // Focus: into the composer on open; back to the launcher on shut, unless it went elsewhere.
   useEffect(() => {
     if (open && !wasOpen.current) {
-      const target =
-        current === CHAT_TAB
-          ? panel.current?.querySelector<HTMLTextAreaElement>(".composer-input")
-          : tabButtons.current.get(current);
+      const target = current === CHAT_TAB ? panel.current?.querySelector<HTMLTextAreaElement>(".composer-input") : more.current;
       target?.focus();
     } else if (!open && wasOpen.current) {
       const active = document.activeElement;
       if (!active || active === document.body || panel.current?.contains(active)) launcher.current?.focus();
     }
     wasOpen.current = open;
+    if (!open) setMenuOpen(false);
   }, [open]);
 
   // Escape shuts the panel from anywhere in the widget, or with nothing focused;
@@ -290,13 +344,69 @@ export function ChatLauncher({
         >
           <header className="igni-chat-launcher-head">
             <span ref={setBar} className="igni-chat-launcher-bar" hidden={current !== CHAT_TAB} />
-            <span className="igni-chat-launcher-avatar">{mark}</span>
+            {current === CHAT_TAB ? (
+              <span className="igni-chat-launcher-avatar">{mark}</span>
+            ) : (
+              <button
+                type="button"
+                className="igni-chat-launcher-action igni-chat-launcher-back"
+                aria-label={`Back to ${chatTabLabel}`}
+                onClick={() => showTab(CHAT_TAB)}
+              >
+                <ChevronLeftIcon />
+              </button>
+            )}
             <div className="igni-chat-launcher-titles">
               <div id={titleId} className="igni-chat-launcher-title">
-                {title}
+                {current === CHAT_TAB ? title : labelOf(current)}
               </div>
-              {subtitle && <div className="igni-chat-launcher-subtitle">{subtitle}</div>}
+              {current === CHAT_TAB ? (
+                subtitle && <div className="igni-chat-launcher-subtitle">{subtitle}</div>
+              ) : (
+                <div className="igni-chat-launcher-subtitle">{title}</div>
+              )}
             </div>
+            {hasTabs && (
+              <span className="igni-chat-launcher-more">
+                <button
+                  ref={more}
+                  type="button"
+                  className="igni-chat-launcher-action"
+                  aria-label="Views"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-controls={menuOpen ? menuId : undefined}
+                  onClick={() => (menuOpen ? closeMenu(false) : openMenu())}
+                  onKeyDown={onMoreKey}
+                >
+                  <MoreIcon />
+                </button>
+                {menuOpen && (
+                  <div ref={menu} id={menuId} className="igni-chat-launcher-menu" role="menu" aria-label="Views" onKeyDown={onMenuKey}>
+                    {tabIds.map((id) => (
+                      <button
+                        key={id}
+                        ref={(el) => {
+                          if (el) items.current.set(id, el);
+                          else items.current.delete(id);
+                        }}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={id === current}
+                        tabIndex={id === current ? 0 : -1}
+                        className="igni-chat-launcher-menu-item"
+                        onClick={() => pickView(id)}
+                      >
+                        <span className="igni-chat-launcher-menu-check" aria-hidden="true">
+                          {id === current && <CheckIcon />}
+                        </span>
+                        {labelOf(id)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </span>
+            )}
             <button type="button" className="igni-chat-launcher-action" aria-label="Minimise chat" onClick={() => change(false)}>
               <MinimiseIcon />
             </button>
@@ -304,39 +414,8 @@ export function ChatLauncher({
               <CloseIcon />
             </button>
           </header>
-          {hasTabs && (
-            <div className="igni-chat-launcher-tabs" role="tablist" aria-label="Sections">
-              {tabIds.map((id) => {
-                const label = id === CHAT_TAB ? chatTabLabel : tabs!.find((t) => t.id === id)!.label;
-                const selected = id === current;
-                return (
-                  <button
-                    key={id}
-                    ref={(el) => {
-                      if (el) tabButtons.current.set(id, el);
-                      else tabButtons.current.delete(id);
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`${tabsId}-tab-${id}`}
-                    aria-selected={selected}
-                    aria-controls={`${tabsId}-panel-${id}`}
-                    tabIndex={selected ? 0 : -1}
-                    className="igni-chat-launcher-tab"
-                    onClick={() => showTab(id)}
-                    onKeyDown={onTabKey}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
           <div
             className="igni-chat-launcher-body"
-            id={hasTabs ? `${tabsId}-panel-${CHAT_TAB}` : undefined}
-            role={hasTabs ? "tabpanel" : undefined}
-            aria-labelledby={hasTabs ? `${tabsId}-tab-${CHAT_TAB}` : undefined}
             hidden={current !== CHAT_TAB}
           >
             <ChatBarContext.Provider value={bar}>
@@ -349,9 +428,6 @@ export function ChatLauncher({
                 <div
                   key={t.id}
                   className="igni-chat-launcher-body igni-chat-launcher-screen"
-                  id={`${tabsId}-panel-${t.id}`}
-                  role="tabpanel"
-                  aria-labelledby={`${tabsId}-tab-${t.id}`}
                   hidden={current !== t.id}
                 >
                   {t.content}

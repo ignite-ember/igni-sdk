@@ -199,8 +199,8 @@ NPM_AREAS: Mapping[str, list[Area]] = {
             "The site widget",
             ("ChatLauncher.tsx",),
             "`<ChatLauncher>`: a corner button that opens `<Chat>` in a "
-            "small panel on the host's site, with the host's own screens as "
-            "tabs beside it.",
+            "small panel on the host's site, with the host's own views beside "
+            "it in a ⋯ menu.",
         ),
         Area(
             "the-workflows-screen",

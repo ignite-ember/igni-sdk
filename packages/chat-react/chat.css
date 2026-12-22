@@ -2993,64 +2993,73 @@
   display: none;
 }
 
-/* The optional tab bar: igni's segmented control, under the header. */
-.igni-chat-launcher-tabs {
+/* The optional views menu: ⋯ in the header, igni's menu under it. */
+.igni-chat-launcher-more {
+  position: relative;
+  display: inline-flex;
+}
+.igni-chat-launcher-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 180px;
+  padding: 4px;
   display: flex;
-  flex: none;
+  flex-direction: column;
   gap: 2px;
-  margin: var(--space-4, 8px) var(--space-6, 12px) 0;
-  padding: 3px;
-  border-radius: var(--radius-pill, 999px);
-  background: var(--bg-inset);
-  border: 1px solid var(--border-soft);
-  overflow-x: auto;
-  scrollbar-width: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--fg) 28%, transparent), 0 2px 6px color-mix(in srgb, var(--fg) 10%, transparent);
 }
-.igni-chat-launcher-tabs::-webkit-scrollbar {
-  display: none;
-}
-.igni-chat-launcher-tab {
-  flex: 1 0 auto;
+.igni-chat-launcher-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4, 8px);
   min-height: 36px;
-  padding: 0 var(--space-6, 12px);
+  padding: 0 var(--space-6, 12px) 0 var(--space-4, 8px);
   border: 0;
-  border-radius: var(--radius-pill, 999px);
+  border-radius: 6px;
   background: transparent;
-  color: var(--fg-muted);
+  color: var(--fg);
   font: inherit;
   font-size: var(--text-md, 13px);
-  font-weight: 500;
+  text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
 }
-.igni-chat-launcher-tab:hover {
-  color: var(--fg);
+.igni-chat-launcher-menu-item:hover,
+.igni-chat-launcher-menu-item:focus-visible {
+  background: var(--bg-raised);
+  outline: none;
 }
-.igni-chat-launcher-tab[aria-selected="true"] {
-  background: var(--bg-surface);
-  color: var(--fg);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 14%, transparent), 0 0 0 1px var(--border-soft);
+.igni-chat-launcher-menu-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
-.igni-chat-launcher-tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+.igni-chat-launcher-menu-item[aria-checked="true"] {
+  font-weight: 600;
+}
+.igni-chat-launcher-menu-check {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  color: var(--accent);
 }
 .igni-chat-launcher-screen {
   display: flex;
   flex-direction: column;
-  padding-top: var(--space-4, 8px);
 }
 .igni-chat-launcher-screen > .igni-chat {
   flex: 1;
   height: auto;
   min-height: 0;
 }
-/* The tab already names the screen: its own heading is kept for screen readers only. */
+/* The header already names the view: the screen's own heading is kept for screen readers only. */
 .igni-chat-launcher-screen .igni-screen-head {
   justify-content: flex-end;
   min-height: 0;
-  padding-top: var(--space-2, 4px);
+  padding-top: var(--space-4, 8px);
   padding-bottom: var(--space-4, 8px);
   border-bottom: 0;
   background: transparent;
@@ -3065,11 +3074,6 @@
 }
 .igni-chat-launcher-screen .igni-screen-head:not(:has(.igni-screen-actions)) {
   display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .igni-chat-launcher-tab {
-    transition: none;
-  }
 }
 
 @media (max-width: 479px) {

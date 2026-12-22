@@ -107,7 +107,7 @@ import "@ignite-ember/chat-react/chat.css";
 - **On a phone.** Below 480px the panel is a full-screen sheet: the launcher hides under it, the page behind does not scroll, Tab stays inside it, and it respects the screen's safe areas.
 - **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble; `launcherLabel` and `closeLabel` are its accessible names while shut and open ("Open chat", "Hide chat"; an unread reply adds ", new messages"). `avatar` sits before the title, and over the home page's greeting unless `chat.mark` is given (igni's mark by default).
 
-- **More screens, as tabs.** `tabs` adds the host's own screens beside the chat, under a tab bar (igni's segmented control; an ARIA tablist the arrow keys, Home and End move through). Each tab is `{ id, label, content }`; the chat's own tab comes first (`chatTabLabel`, "Chat" by default). A tab's screen mounts on first visit and stays, so it keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` the panel is the chat alone.
+- **More views, from a ⋯ menu.** `tabs` adds the host's own views beside the chat. A ⋯ button in the header, beside minimise and close, opens a small menu of them (the chat first, `chatTabLabel`, "Chat" by default; the current one checked). Picking one swaps the panel: the header then shows the view's name, with the panel's title under it and a chevron back to the chat on the left, and the thread-drawer toggle shows only on the chat. The menu is an ARIA menu of `menuitemradio`s: Enter or Space (or an arrow) opens it, the arrows, Home and End move, Escape closes it alone and gives the focus back to ⋯, and a press outside closes it. Each view mounts on first visit and keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` there is no ⋯ and the panel is the chat alone.
 
 ```tsx
 <ChatLauncher
@@ -176,7 +176,7 @@ The composer takes the host's own controls on either side of the text: `composer
 
 ## Workflows, schedules and files
 
-Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (`<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
+Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
 
 ```tsx
 import { Workflows } from "@ignite-ember/chat-react/workflows";

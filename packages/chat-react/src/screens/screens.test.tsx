@@ -136,7 +136,9 @@ describe("the modules and the stylesheet", () => {
       expect(Number(/padding-right: (\d+)px/.exec(body)?.[1]), selector).toBeGreaterThanOrEqual(36);
     }
     const chat = readFileSync(resolve(__dirname, "../../chat.css"), "utf-8");
-    expect(chat).toMatch(/\.igni-chat-launcher-tab \{[^}]*min-height: 36px/);
+    expect(chat).toMatch(/\.igni-chat-launcher-menu-item \{[^}]*min-height: 36px/);
+    expect(chat).toMatch(/\.igni-chat-launcher-menu \{[^}]*border-radius: 8px[^}]*box-shadow/);
+    expect(chat).not.toMatch(/igni-chat-launcher-tab/);
     expect(chat).toMatch(/\.igni-chat-launcher-screen \.igni-screen-title \{[^}]*clip-path: inset\(50%\)/);
     expect(chat).toMatch(/\.igni-chat-launcher-body\[hidden\],\s*\.igni-chat-launcher-bar\[hidden\] \{\s*display: none/);
   });

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /**
- * `<ChatLauncher tabs>`: one corner widget holding the chat and the host's
- * screens, as an ARIA tablist the arrow keys move through. Without `tabs` the
- * panel is the chat alone, as before.
+ * `<ChatLauncher tabs>`: the chat and the host's views in one corner widget,
+ * switched from a ⋯ menu in the header. Without `tabs` the panel is the chat
+ * alone, as before.
  */
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -34,91 +34,154 @@ function transport(): ChatTransport {
   };
 }
 
-const TABS = [
+const VIEWS = [
   { id: "workflows", label: "Workflows", content: <p>Workflows screen</p> },
   { id: "schedules", label: "Schedules", content: <input aria-label="Schedule search" /> },
   { id: "files", label: "Files", content: <p>Files screen</p> },
 ];
 
+const more = () => screen.getByRole("button", { name: "Views" });
+const item = (name: string) => screen.getByRole("menuitemradio", { name });
+const bar = (c: HTMLElement) => c.querySelector(".igni-chat-launcher-bar") as HTMLElement;
+
 describe("<ChatLauncher tabs>", () => {
-  it("has no tab bar without tabs, as before", () => {
-    render(<ChatLauncher chat={{ transport: transport() }} defaultOpen />);
+  it("has no ⋯ menu without views, as before", () => {
+    render(<ChatLauncher chat={{ transport: transport() }} title="Isora" defaultOpen />);
+    expect(screen.queryByRole("button", { name: "Views" })).toBeNull();
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.queryByRole("tabpanel")).toBeNull();
     expect(document.querySelector(".composer-input")).not.toBeNull();
   });
 
-  it("lists the chat first, then the host's screens, and shows the chat", () => {
-    render(<ChatLauncher chat={{ transport: transport() }} tabs={TABS} defaultOpen />);
-    const list = screen.getByRole("tablist", { name: "Sections" });
-    const tabs = within(list).getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Chat", "Workflows", "Schedules", "Files"]);
-    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
-    expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
-    const panel = screen.getByRole("tabpanel");
-    expect(panel.getAttribute("aria-labelledby")).toBe(tabs[0].id);
-    expect(tabs[0].getAttribute("aria-controls")).toBe(panel.id);
-    expect(screen.queryByText("Workflows screen")).toBeNull();
+  it("opens a menu of the views from ⋯, the current one checked and focused", () => {
+    render(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultOpen />);
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(more().getAttribute("aria-haspopup")).toBe("menu");
+    expect(more().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(more());
+    const menu = screen.getByRole("menu", { name: "Views" });
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+    expect(more().getAttribute("aria-controls")).toBe(menu.id);
+    expect(within(menu).getAllByRole("menuitemradio").map((i) => i.textContent)).toEqual(["Chat", "Workflows", "Schedules", "Files"]);
+    expect(item("Chat").getAttribute("aria-checked")).toBe("true");
+    expect(item("Files").getAttribute("aria-checked")).toBe("false");
+    expect(document.activeElement).toBe(item("Chat"));
+    fireEvent.click(more());
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("opens a tab on click, keeps the chat mounted, and hides the chat's thread toggle", () => {
+  it("swaps the panel to a picked view: its name in the header, back to the chat, no thread toggle", () => {
     const onTabChange = vi.fn();
-    const { container } = render(<ChatLauncher chat={{ transport: transport() }} tabs={TABS} onTabChange={onTabChange} defaultOpen />);
-    fireEvent.click(screen.getByRole("tab", { name: "Workflows" }));
-    expect(onTabChange).toHaveBeenCalledWith("workflows");
-    expect(screen.getByRole("tabpanel").textContent).toBe("Workflows screen");
+    const { container } = render(
+      <ChatLauncher chat={{ transport: transport() }} title="Isora assistant" tabs={VIEWS} onTabChange={onTabChange} defaultOpen />,
+    );
+    expect(screen.getByRole("dialog").textContent).toContain("Isora assistant");
+    fireEvent.click(more());
+    fireEvent.click(item("Schedules"));
+    expect(onTabChange).toHaveBeenCalledWith("schedules");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(more());
+    const dialog = screen.getByRole("dialog", { name: "Schedules" });
+    expect(within(dialog).getByText("Isora assistant")).toBeTruthy();
+    expect(screen.getByLabelText("Schedule search")).toBeTruthy();
+    expect(bar(container).hidden).toBe(true);
     expect(container.querySelector(".composer-input")).not.toBeNull();
-    expect((container.querySelector(".igni-chat-launcher-bar") as HTMLElement).hidden).toBe(true);
-    fireEvent.click(screen.getByRole("tab", { name: "Workflows" }));
-    expect(onTabChange).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("tab", { name: "Chat" }));
-    expect((container.querySelector(".igni-chat-launcher-bar") as HTMLElement).hidden).toBe(false);
-    expect(screen.getByText("Workflows screen", { selector: "p" }).closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Back to Chat" }));
+    expect(screen.getByRole("dialog", { name: "Isora assistant" })).toBeTruthy();
+    expect(bar(container).hidden).toBe(false);
+    expect(screen.queryByRole("button", { name: "Back to Chat" })).toBeNull();
+    expect(onTabChange).toHaveBeenLastCalledWith("chat");
   });
 
-  it("moves with the arrow keys, Home and End, wrapping around, and focuses the tab", () => {
-    render(<ChatLauncher chat={{ transport: transport() }} tabs={TABS} defaultOpen />);
-    const tab = (name: string) => screen.getByRole("tab", { name });
-    tab("Chat").focus();
-    fireEvent.keyDown(tab("Chat"), { key: "ArrowRight" });
-    expect(document.activeElement).toBe(tab("Workflows"));
-    expect(tab("Workflows").getAttribute("aria-selected")).toBe("true");
-    fireEvent.keyDown(tab("Workflows"), { key: "End" });
-    expect(document.activeElement).toBe(tab("Files"));
-    fireEvent.keyDown(tab("Files"), { key: "ArrowRight" });
-    expect(document.activeElement).toBe(tab("Chat"));
-    fireEvent.keyDown(tab("Chat"), { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(tab("Files"));
-    fireEvent.keyDown(tab("Files"), { key: "Home" });
-    expect(document.activeElement).toBe(tab("Chat"));
-    expect(fireEvent.keyDown(tab("Chat"), { key: "a" })).toBe(true);
+  it("is used from the keyboard: arrows move and wrap, Home and End, Enter picks", () => {
+    render(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultOpen />);
+    fireEvent.keyDown(more(), { key: "ArrowDown" });
+    const menu = screen.getByRole("menu");
+    expect(document.activeElement).toBe(item("Chat"));
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(item("Workflows"));
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(document.activeElement).toBe(item("Files"));
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(item("Chat"));
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(item("Files"));
+    fireEvent.keyDown(menu, { key: "Home" });
+    expect(document.activeElement).toBe(item("Chat"));
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    expect(fireEvent.keyDown(menu, { key: "q" })).toBe(true);
+    fireEvent.click(document.activeElement as HTMLElement);
+    expect(screen.getByRole("dialog", { name: "Schedules" })).toBeTruthy();
   });
 
-  it("keeps what the person did in a tab when they come back", () => {
-    render(<ChatLauncher chat={{ transport: transport() }} tabs={TABS} defaultOpen />);
-    fireEvent.click(screen.getByRole("tab", { name: "Schedules" }));
+  it("closes the menu only on Escape, giving focus back to ⋯, and on Tab", () => {
+    const onOpenChange = vi.fn();
+    render(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultOpen onOpenChange={onOpenChange} />);
+    const host = vi.fn();
+    window.addEventListener("keydown", host);
+    fireEvent.click(more());
+    expect(fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" })).toBe(false);
+    window.removeEventListener("keydown", host);
+    expect(host).not.toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(more());
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog").hidden).toBe(false);
+    fireEvent.click(more());
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Tab" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("closes on a press outside, not on one inside", () => {
+    render(
+      <>
+        <button>Elsewhere</button>
+        <ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultOpen />
+      </>,
+    );
+    fireEvent.click(more());
+    fireEvent.pointerDown(item("Files"));
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.pointerDown(more());
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Elsewhere" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("keeps what the person did in a view when they come back, and reports only real changes", () => {
+    const onTabChange = vi.fn();
+    render(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} onTabChange={onTabChange} defaultOpen />);
+    const pick = (name: string) => {
+      fireEvent.click(more());
+      fireEvent.click(item(name));
+    };
+    pick("Schedules");
     fireEvent.change(screen.getByLabelText("Schedule search"), { target: { value: "nightly" } });
-    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Schedules" }));
+    pick("Files");
+    expect(screen.getByLabelText("Schedule search").closest("[hidden]")).not.toBeNull();
+    pick("Schedules");
     expect((screen.getByLabelText("Schedule search") as HTMLInputElement).value).toBe("nightly");
+    pick("Schedules");
+    expect(onTabChange.mock.calls.map((c) => c[0])).toEqual(["schedules", "files", "schedules"]);
   });
 
-  it("opens on the tab asked for, and focuses it when the panel opens", () => {
-    const { rerender } = render(<ChatLauncher chat={{ transport: transport() }} tabs={TABS} defaultTab="files" open={false} />);
-    rerender(<ChatLauncher chat={{ transport: transport() }} tabs={TABS} defaultTab="files" open />);
-    expect(screen.getByRole("tab", { name: "Files" }).getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Files" }));
-    expect(screen.getByRole("tabpanel").textContent).toBe("Files screen");
+  it("opens on the view asked for, focuses ⋯ when the panel opens there, and closes the menu with the panel", () => {
+    const { rerender } = render(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultTab="files" open={false} />);
+    rerender(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultTab="files" open />);
+    expect(screen.getByRole("dialog", { name: "Files" })).toBeTruthy();
+    expect(screen.getByText("Files screen")).toBeTruthy();
+    expect(document.activeElement).toBe(more());
+    fireEvent.click(more());
+    rerender(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultTab="files" open={false} />);
+    rerender(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultTab="files" open />);
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("falls back to the chat for a default tab it does not have", () => {
-    render(<ChatLauncher chat={{ transport: transport() }} tabs={TABS} defaultTab="nope" defaultOpen />);
-    expect(screen.getByRole("tab", { name: "Chat" }).getAttribute("aria-selected")).toBe("true");
+  it("falls back to the chat for a view it does not have, and names the chat as the host says", () => {
+    render(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultTab="nope" chatTabLabel="Ask" defaultOpen />);
+    act(() => more().click());
+    expect(item("Ask").getAttribute("aria-checked")).toBe("true");
     expect(CHAT_TAB).toBe("chat");
-  });
-
-  it("names the chat tab as the host says", () => {
-    render(<ChatLauncher chat={{ transport: transport() }} tabs={TABS} chatTabLabel="Ask" defaultOpen />);
-    expect(screen.getByRole("tab", { name: "Ask" })).toBeTruthy();
   });
 });

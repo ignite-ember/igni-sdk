@@ -2,15 +2,15 @@
 
 # The site widget
 
-`<ChatLauncher>`: a corner button that opens `<Chat>` in a small panel on the host's site, with the host's own screens as tabs beside it.
+`<ChatLauncher>`: a corner button that opens `<Chat>` in a small panel on the host's site, with the host's own views beside it in a ⋯ menu.
 
 Read from the source: every name below, its signature, its JSDoc, and — for a type or a class — its own members.
 
 | Name | Kind | Defined in | What it is |
 |---|---|---|---|
 | [`ChatLauncherPosition`](#chatlauncherposition) | type | `ChatLauncher.tsx` | Which corner of the page the launcher sits in. |
-| [`ChatLauncherTab`](#chatlaunchertab) | interface | `ChatLauncher.tsx` | One more screen in the panel, beside the chat: a tab and what it shows. |
-| [`CHAT_TAB`](#chat-tab) | const | `ChatLauncher.tsx` | The id of the chat's own tab when the panel has tabs. |
+| [`ChatLauncherTab`](#chatlaunchertab) | interface | `ChatLauncher.tsx` | One more view in the panel, beside the chat: its name and what it shows. |
+| [`CHAT_TAB`](#chat-tab) | const | `ChatLauncher.tsx` | The id of the chat's own view when the panel has more views. |
 | [`ChatLauncherProps`](#chatlauncherprops) | interface | `ChatLauncher.tsx` | The widget's chat, its corner, its panel's size and header, and whether it is open. |
 | [`ChatLauncher`](#chatlauncher) | function | `ChatLauncher.tsx` | A corner button that opens `<Chat>` in a panel: minimise keeps the conversation, × closes it. |
 
@@ -28,13 +28,13 @@ Which corner of the page the launcher sits in.
 interface ChatLauncherTab
 ```
 
-One more screen in the panel, beside the chat: a tab and what it shows.
+One more view in the panel, beside the chat: its name and what it shows.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `id` | field | `string` | Stable id of the tab, unique among the panel's tabs. |
-| `label` | field | `string` | The tab's name, as the tab bar shows it. |
-| `content` | field | `ReactNode` | What the tab shows: the host's own element, such as `<Workflows layout="compact" … />`. |
+| `id` | field | `string` | Stable id of the view, unique among the panel's views. |
+| `label` | field | `string` | The view's name, as the ⋯ menu and the header show it. |
+| `content` | field | `ReactNode` | What the view shows: the host's own element, such as `<Workflows layout="compact" … />`. |
 
 ## CHAT_TAB
 
@@ -42,7 +42,7 @@ One more screen in the panel, beside the chat: a tab and what it shows.
 const CHAT_TAB = "chat"
 ```
 
-The id of the chat's own tab when the panel has tabs.
+The id of the chat's own view when the panel has more views.
 
 ## ChatLauncherProps
 
@@ -70,10 +70,10 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 | `launcherIcon?` | field | `ReactNode` | The launcher's icon in place of the speech bubble. |
 | `launcherLabel?` | field | `string` | The launcher's accessible name while the panel is shut; "Open chat" by default. |
 | `closeLabel?` | field | `string` | The launcher's accessible name while the panel is open; "Hide chat" by default. |
-| `tabs?` | field | `readonly ChatLauncherTab[]` | More screens beside the chat, each a tab; left out, the panel holds the chat alone and has no tab bar. |
-| `chatTabLabel?` | field | `string` | The chat tab's name; "Chat" by default. |
-| `defaultTab?` | field | `string` | The tab open first: `chat` (the default) or one of `tabs`' ids. |
-| `onTabChange?` | field | `(id: string) => void` | Called with the tab's id when the person opens another tab. |
+| `tabs?` | field | `readonly ChatLauncherTab[]` | More views beside the chat, picked from the header's ⋯ menu; left out, the panel holds the chat alone and has no menu. |
+| `chatTabLabel?` | field | `string` | The chat view's name in the menu; "Chat" by default. |
+| `defaultTab?` | field | `string` | The view open first: `chat` (the default) or one of `tabs`' ids. |
+| `onTabChange?` | field | `(id: string) => void` | Called with the view's id when the person opens another view. |
 
 ## ChatLauncher
 
