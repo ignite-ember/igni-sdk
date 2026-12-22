@@ -103,6 +103,7 @@ import type {
   SchedulerCompletedPush,
   SchedulerStartedPush,
   SearchCodeResult,
+  SecretNames,
   ServerChoice,
   ServerFound,
   SessionListResult,
@@ -246,6 +247,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "list_dirs": { wire: "list_dirs", python: "igni.files.list_dirs", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "list_extensions": { wire: "list_extensions", python: "igni.extensions.list", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "list_mcp_approvals": { wire: "list_mcp_approvals", python: "session.mcp.list_approvals", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "list_secret_names": { wire: "list_secret_names", python: "session.secret_names", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "list_session_states": { wire: "list_session_states", python: "igni.sessions.states", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "list_sessions": { wire: "list_sessions", python: "session.list_sessions", scope: "session", access: "client", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "list_workflow_events": { wire: "list_workflow_events", python: "session.workflows.events", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -1545,12 +1547,14 @@ export class SessionScheduler {
    * `daily at 9am`, `every 2 hours`…), or `cron` as a five-field
    * expression; either is read in `time_zone`, the person's when
    * empty. `retries` (0–5) tries a failed run again a minute later,
-   * as a new occurrence of the same series. `permission_mode` is Ask
+   * as a new occurrence of the same series. `secrets` holds every
+   * run's shell commands to the named secrets only (left out: all the
+   * VM holds; a name it does not hold fails the run). `permission_mode` is Ask
    * or Strict: Auto is the person's to set, in igni's window. Returns
    * the task. Fails when the time cannot be read or Auto is asked for.
    */
-  create(description: string, cron?: string, permission_mode?: TaskRunMode, retries?: number, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
-    return this.caller.rpc<ScheduledTask>("create_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
+  create(description: string, cron?: string, permission_mode?: TaskRunMode, retries?: number, secrets?: string[] | null, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
+    return this.caller.rpc<ScheduledTask>("create_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, secrets: secrets, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
   }
 
   /**
@@ -1640,8 +1644,8 @@ export class SessionScheduler {
    * project has no task for, and for a task already running, finished
    * or cancelled.
    */
-  update(description: string, task_id: string, cron?: string, permission_mode?: TaskRunMode | null, retries?: number, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
-    return this.caller.rpc<ScheduledTask>("update_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, task_id: task_id, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
+  update(description: string, task_id: string, cron?: string, permission_mode?: TaskRunMode | null, retries?: number, secrets?: string[] | null, time_zone?: string, when?: string, workflow?: string, workflow_args?: Record<string, JsonValue>): Promise<ScheduledTask> {
+    return this.caller.rpc<ScheduledTask>("update_scheduled_task", { cron: cron, description: description, permission_mode: permission_mode, retries: retries, secrets: secrets, task_id: task_id, time_zone: time_zone, when: when, workflow: workflow, workflow_args: workflow_args });
   }
 }
 
@@ -1776,13 +1780,15 @@ export class SessionWorkflows {
    * `workflow_run_id` and `name`. The run goes on in the
    * background: each step it takes is pushed as `workflow_event`
    * carrying that id, ending with `workflow_completed` or
-   * `workflow_failed`. Fails when there is no such workflow or the
-   * workflow runtime is missing.
+   * `workflow_failed`. `secrets` holds the run's shell commands to
+   * the named secrets only (the workflow's `meta.secrets` when left
+   * out). Fails when there is no such workflow, the workflow runtime is
+   * missing, or a named secret is not held.
    *
    * ``async with`` the call to follow it: it yields every ``workflow_event`` push carrying the ``workflow_run_id`` igni answered with — those that came before the answer too — and ends with the run's ``workflow_completed`` or ``workflow_failed``.
    */
-  run(name: string, args?: Record<string, JsonValue>, approvals?: ApprovalsMode | null): Call<WorkflowRunResponse, RunWorkflowEvent> {
-    return this.caller.follow<WorkflowRunResponse, RunWorkflowEvent>("run_workflow", { approvals: approvals, args: args, name: name });
+  run(name: string, args?: Record<string, JsonValue>, secrets?: string[] | null, approvals?: ApprovalsMode | null): Call<WorkflowRunResponse, RunWorkflowEvent> {
+    return this.caller.follow<WorkflowRunResponse, RunWorkflowEvent>("run_workflow", { approvals: approvals, args: args, name: name, secrets: secrets });
   }
 
   /**
@@ -2109,6 +2115,17 @@ export class SessionApi {
    */
   run_timeout(): Promise<number> {
     return this.caller.rpc<number>("get_run_timeout", {});
+  }
+
+  /**
+   * The names of the secrets this VM holds, sorted; never a value.
+   *
+   * The organisation gives a VM its secrets (by group, app, profile and
+   * space). A scheduled task's or a workflow run's `secrets` names some
+   * of them to hold its shell commands to those only.
+   */
+  secret_names(): Promise<SecretNames> {
+    return this.caller.rpc<SecretNames>("list_secret_names", {});
   }
 
   /**

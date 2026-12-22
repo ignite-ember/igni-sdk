@@ -806,6 +806,16 @@ the id its `process_*` pushes carry.
 
 **Returned by** [`session.run_shell()`](/docs/sdk/igni-client/shell-and-processes#session-run-shell).
 
+### SecretNames
+
+The names of the secrets this VM holds; never a value.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `names` | `list[str]` | required | Each held secret's name, sorted: what a run's `secrets` may name. |
+
+**Returned by** [`session.secret_names()`](/docs/sdk/igni-client/shell-and-processes#session-secret-names).
+
 ### StopProcessResult
 
 Result of stopping a background process.
@@ -1051,6 +1061,7 @@ One firing of a scheduled task, its session, and how it ended.
 | `output_tokens` | `int` | `0` | Tokens the model produced over the run. |
 | `retry_of` | `str` | `''` | The `run_id` of the failed run this one tried again; empty if none. |
 | `run_id` | `str` | required | The run's id. |
+| `secrets` | `list[str] \| None` | `None` | The names of the only secrets the run's shell commands got; null for all the VM held. Never a value. |
 | `session_deleted` | `bool` | `False` | True once the run's session was deleted to keep the task's last runs only. |
 | `session_id` | `str` | required | The session the run ran in; open it to watch the run. |
 | `task_id` | `str` | required | The task the run belongs to: its `series_id`, shared by every occurrence. |
@@ -1082,6 +1093,7 @@ retries left.
 | `retries` | `int` | `0` | How many times a failed run is tried again, a minute apart; at most 5. |
 | `retry_of` | `str` | `''` | The `run_id` of the failed run this occurrence tries again. |
 | `scheduled_at` | `datetime` | required | When the task is due to run, as a wall-clock time in its `time_zone`. |
+| `secrets` | `list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] \| None` | `None` | The only named secrets the task's runs' shell commands get; null for all the VM holds, `[]` for none. |
 | `series_id` | `str` | `''` | The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`. |
 | `status` | [`TaskStatus`](/docs/sdk/igni-client/models-reference#taskstatus) | `'pending'` | Where the task is in its lifecycle. |
 | `time_zone` | `str` | `''` | The IANA time zone `scheduled_at` is read in, e.g. `Europe/Amsterdam`; empty means the machine's own zone. |
@@ -1186,6 +1198,7 @@ A workflow script available to run in this project.
 | `name` | `str` | required | The workflow's name; pass it to run the workflow. |
 | `path` | `str` | required | Where the workflow file is: relative to the project root, or absolute for a workflow outside the project (e.g. in the user's home). |
 | `phases` | `list[`[`WorkflowPhase`](/docs/sdk/igni-client/models-reference#workflowphase)`]` | required | The workflow's steps, in order. |
+| `secrets` | `list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] \| None` | `None` | The only named secrets a run's shell commands get unless its start says otherwise (the workflow's `meta.secrets`); null for every secret the VM holds. |
 | `when_to_use` (wire `whenToUse`) | `str` | `''` | When the workflow is the right choice; may be empty. |
 
 **Returned by** [`session.workflows.list()`](/docs/sdk/igni-client/workflows#session-workflows-list).
@@ -1246,6 +1259,7 @@ One workflow run of the session, as far as it has gone.
 | `phases` | `list[`[`WorkflowPhaseProgress`](/docs/sdk/igni-client/models-reference#workflowphaseprogress)`]` | required | The phases it entered, in order. |
 | `result` | `JsonValue` | `None` | What a completed run returned; null otherwise. |
 | `retry_of` | `str` | `''` | The `workflow_run_id` of the run this one tries again (`retry_workflow_run`); empty for a first run. |
+| `secrets` | `list[str] \| None` | `None` | The names of the only secrets the run's shell commands got; null for every secret the VM held. A retry keeps them. Never a value. |
 | `started_at` | `int` | required | When it started, in Unix epoch milliseconds. |
 | `state` | `Literal['running', 'cancelling', 'completed', 'failed', 'cancelled', 'interrupted']` | required | Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. |
 | `workflow_run_id` | `str` | required | Id of the run. |
@@ -1636,7 +1650,7 @@ pages are served, and what it contributes.
 | `dropped` | `list[`[`ExtensionSwitchedOff`](/docs/sdk/igni-client/models-reference#extensionswitchedoff)`]` | `[]` | Its prompt edits that have no effect, because another extension replaces that prompt and has no section the edit names. |
 | `faulty` | `str` | `''` | Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers. |
 | `host` | `list[str]` | `[]` | The host permissions it was granted, for display. |
-| `host_schema_version` | `str` | `'1.16.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
+| `host_schema_version` | `str` | `'1.17.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
 | `id` | `str` | required | The extension's id, a reverse-DNS name. |
 | `indicators` | `list[`[`ExtensionIndicator`](/docs/sdk/igni-client/models-reference#extensionindicator)`]` | `[]` | Status indicators it contributes. |
 | `menu` | `list[`[`ExtensionMenuEntry`](/docs/sdk/igni-client/models-reference#extensionmenuentry)`]` | `[]` | Entries it adds to the tools menu. |

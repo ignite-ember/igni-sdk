@@ -134,6 +134,7 @@ METHODS: dict[str, str] = {
     "list_mcp_approvals": "session.mcp.list_approvals",
     "set_mcp_approval": "session.mcp.set_approval",
     "set_mcp_session_headers": "session.mcp.set_session_headers",
+    "list_secret_names": "session.secret_names",
     "get_plugin_details": "session.plugins.list",
     "get_plugin_contents": "session.plugins.contents",
     "preview_plugin": "session.plugins.preview",
@@ -281,7 +282,7 @@ REFERENCE_PAGES: list[tuple[str, str, tuple[str, ...]]] = [
     (
         "shell-and-processes",
         "Shell and background processes",
-        ("session.run_shell", "igni.processes"),
+        ("session.run_shell", "session.secret_names", "igni.processes"),
     ),
     ("agents", "Agents", ("session.agents", "igni.agents")),
     (

@@ -12,6 +12,7 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | Method | What it does |
 |---|---|
 | [`session.run_shell()`](/docs/sdk/igni-client/shell-and-processes#session-run-shell) | Run a shell command in this session's project folder and return its output. |
+| [`session.secret_names()`](/docs/sdk/igni-client/shell-and-processes#session-secret-names) | The names of the secrets this VM holds, sorted; never a value. |
 | [`igni.processes.list()`](/docs/sdk/igni-client/shell-and-processes#igni-processes-list) | List the background processes igni is tracking, in every session. |
 | [`igni.processes.stop()`](/docs/sdk/igni-client/shell-and-processes#igni-processes-stop) | Stop a background process. |
 | [`igni.processes.tail()`](/docs/sdk/igni-client/shell-and-processes#igni-processes-tail) | Read the last lines a background process printed. |
@@ -82,6 +83,47 @@ for await (const event of run) {
 const result = await run.result();
 console.log(result.exit_code);
 console.log(result.output);
+```
+
+## session.secret_names()
+
+The names of the secrets this VM holds, sorted; never a value.
+
+```python
+async def secret_names(self) -> SecretNames
+```
+
+```typescript
+secret_names(): Promise<SecretNames>
+```
+
+The organisation gives a VM its secrets (by group, app, profile and
+space). A scheduled task's or a workflow run's `secrets` names some
+of them to hold its shell commands to those only.
+
+Takes no arguments.
+
+**Returns** [`SecretNames`](/docs/sdk/igni-client/models-reference#secretnames).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `list_secret_names`, scope `session`, area `scheduler`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+secret_names = await session.secret_names()
+print(secret_names.names)
+```
+
+```typescript
+const secret_names = await session.secret_names();
+console.log(secret_names.names);
 ```
 
 ## igni.processes.list()

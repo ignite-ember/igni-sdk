@@ -16,6 +16,10 @@ from tools.client_types import Types
 _NOT_MODELS = frozenset({"Literal", "Annotated", "JsonValue", "None", "Field"})
 
 
+
+#: A quoted string in an annotation, either quote: a `Field(pattern=...)` names no model.
+_STRING_LITERAL = re.compile(r"'(?:[^'\\]|\\.)*'" + r'|"(?:[^"\\]|\\.)*"')
+
 class Param(BaseModel):
     """One parameter of a generated method."""
 
@@ -42,7 +46,8 @@ class MethodSignatures:
         self.models: set[str] = set()
 
     def _use(self, annotation: str) -> str:
-        for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", annotation):
+        code = _STRING_LITERAL.sub("''", annotation)
+        for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", code):
             if token[0].isupper() and token not in _NOT_MODELS:
                 self.models.add(token)
         return annotation

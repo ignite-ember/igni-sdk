@@ -21,13 +21,18 @@ or another client answered it first. The loop then yields an
 `ApprovalWithdrawn` — whether igni said so before the answer went (nothing
 is sent) or refused the answer — and carries on with whatever is still
 going; answering such an approval never ends the loop with an error.
+
+A call whose `editable` is true can be allowed with changed arguments:
+`Decision.allow_edited({...})`. igni checks them against the tool's argument
+schema and the permission rules; if it refuses, the loop yields an
+`EditRefused` and the same approval waits for another answer.
 """
 
 from __future__ import annotations
 
 import inspect
 from collections.abc import Awaitable, Callable, Mapping
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -50,11 +55,18 @@ class Decision(BaseModel):
 
     action: Literal["confirm", "reject"]
     choice: Scope = "once"
+    #: The arguments to run the call with instead of the model's (an editable call, allowed once).
+    edited_args: dict[str, Any] | None = None
 
     @classmethod
     def allow(cls, choice: Choice = "once") -> Decision:
         """Let the call run. `always` and `similar` save a permission rule for next time."""
         return cls(action="confirm", choice=choice)
+
+    @classmethod
+    def allow_edited(cls, edited_args: Mapping[str, Any]) -> Decision:
+        """Let the call run once, with `edited_args` instead of the model's arguments."""
+        return cls(action="confirm", choice="once", edited_args=dict(edited_args))
 
     @classmethod
     def deny(cls, *, remember: bool = False) -> Decision:
@@ -63,7 +75,14 @@ class Decision(BaseModel):
 
     def frame(self, requirement_id: str) -> HitlDecision:
         """This answer as igni reads it, for the call `requirement_id`."""
-        return HitlDecision(requirement_id=requirement_id, action=self.action, choice=self.choice)
+        if self.edited_args is None:
+            return HitlDecision(requirement_id=requirement_id, action=self.action, choice=self.choice)
+        return HitlDecision(
+            requirement_id=requirement_id,
+            action=self.action,
+            choice=self.choice,
+            edited_args=self.edited_args,
+        )
 
 
 Answer = bool | Decision
@@ -106,6 +125,14 @@ class ApprovalRequested:
         missing = [r.requirement_id for r in self.requirements if r.requirement_id not in decisions]
         if missing:
             raise ValueError(f"every call needs an answer; missing {missing}")
+        for r in self.requirements:
+            decision = decisions[r.requirement_id]
+            if decision.edited_args is None:
+                continue
+            if not r.editable:
+                raise ValueError(f"the call {r.requirement_id} cannot be edited")
+            if decision.action != "confirm" or decision.choice != "once":
+                raise ValueError("edited arguments go with allowing the call once")
         frames = [decisions[r.requirement_id].frame(r.requirement_id) for r in self.requirements]
         self._sending = True
         try:
@@ -141,6 +168,27 @@ class ApprovalWithdrawn:
 
     def __repr__(self) -> str:
         return f"ApprovalWithdrawn({self.requirement_ids!r})"
+
+
+class EditRefused:
+    """igni refused an answer's edited arguments: nothing was answered, and the approval waits again.
+
+    `reason` says which call and why (the arguments did not fit the tool's
+    schema, or the permission rules refuse the edited call). Answer
+    `approval` again — with other arguments, as the model asked, or a no.
+    """
+
+    #: Not a wire message: the run's own word, so a loop can match on `type` as on igni's.
+    type = "edit_refused"
+
+    def __init__(self, approval: ApprovalRequested, reason: str) -> None:
+        #: The same approval, open for another answer.
+        self.approval = approval
+        #: What igni said.
+        self.reason = reason
+
+    def __repr__(self) -> str:
+        return f"EditRefused({self.reason!r})"
 
 
 class Approver:

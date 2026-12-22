@@ -48,6 +48,9 @@ class FakeRuns:
         self.script: Script = Steps.echo
         #: Every approval answer, in order: the decisions of each batch.
         self.decisions: list[list[HitlDecision]] = []
+        #: Refuse every answer that changes a call's arguments (`edit_refused`), as igni does
+        #: when the edit does not fit the tool or the rules refuse it; the run keeps waiting.
+        self.refuse_edits = False
         self._paused: dict[str, Continuation] = {}
         self._active: dict[str, str] = {}
 
@@ -126,12 +129,30 @@ class FakeRuns:
 
     async def resume(self, batch: HitlResponseBatch) -> None:
         self.decisions.append(list(batch.decisions))
+        refused = self._refused_edit(batch)
+        if refused:
+            # As igni refuses an edit: nothing in the message is answered, every call keeps waiting.
+            await self._socket.broadcast(
+                ErrorMessage(id=batch.id, session_id=batch.session_id, text=refused, code="edit_refused")
+            )
+            await self._socket.broadcast(StreamEnd(id=batch.id, session_id=batch.session_id))
+            return
         continuation: Continuation | None = None
         gone: list[str] = []
         for decision in batch.decisions:
+            waiting = self._paused.get(decision.requirement_id)
+            edited = decision.edited_args is not None and waiting is not None
             await self._socket.broadcast(
                 RequirementResolved(
-                    session_id=batch.session_id, requirement_id=decision.requirement_id
+                    session_id=batch.session_id,
+                    requirement_id=decision.requirement_id,
+                    edited=edited,
+                    original_args=(
+                        waiting.requirement.tool_args
+                        if edited and waiting is not None and waiting.requirement is not None
+                        else None
+                    ),
+                    edited_args=decision.edited_args if edited else None,
                 )
             )
             waiting = self._paused.pop(decision.requirement_id, None)
@@ -154,6 +175,18 @@ class FakeRuns:
             steps = Steps.rejected() if rejected else list(continuation.steps)
         self._active[batch.session_id] = batch.id
         await self._play(batch.id, batch.session_id, steps)
+
+    def _refused_edit(self, batch: HitlResponseBatch) -> str:
+        """Why igni would refuse this answer's edited arguments, or "" when it would take them."""
+        for decision in batch.decisions:
+            if decision.edited_args is None:
+                continue
+            waiting = self._paused.get(decision.requirement_id)
+            if waiting is not None and (waiting.requirement is None or not waiting.requirement.editable):
+                return f"{decision.requirement_id}: this call cannot be edited"
+            if self.refuse_edits:
+                return f"{decision.requirement_id}: the edited arguments do not fit the tool"
+        return ""
 
     async def _play(self, request_id: str, session_id: str, steps: list[Step]) -> None:
         for index, step in enumerate(steps):

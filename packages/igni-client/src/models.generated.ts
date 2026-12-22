@@ -505,6 +505,8 @@ export interface CreateScheduledTaskArgs {
   permission_mode?: TaskRunMode;
   /** How many times a failed run is tried again, a minute apart; at most 5. */
   retries?: number;
+  /** The only named secrets the task's runs' shell commands get, by name; omit or null for every secret the VM holds, `[]` for none. A name the VM does not hold fails the run. */
+  secrets?: string[] | null;
   /** The IANA zone the times are read in; empty for the person's (`set_time_zone`). */
   time_zone?: string;
   /** When it runs, as the `/schedule` command reads it: `in 30 minutes`, `at 5pm`, `2026-03-20 14:00`, or a repeat such as `every 2 hours`, `daily at 9am`, `weekly`. Leave empty when `cron` is given. */
@@ -921,6 +923,8 @@ export interface HitlDecision {
   action?: "confirm" | "reject";
   /** How long the answer stands. `once` (or empty): this call only. `always`: save a rule allowing this exact call. `similar`: save a rule allowing calls like it. `deny`: save a rule refusing it. */
   choice?: "" | "once" | "always" | "similar" | "deny";
+  /** With `confirm` and `once` only: the arguments to run the call with instead of the model's, for a request whose `editable` is true. They must fit the tool's argument schema, and the permission rules must not refuse the edited call; otherwise the answer is refused with an `edit_refused` error and the request keeps waiting. Null runs the call as the model asked. */
+  edited_args?: Record<string, JsonValue> | null;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
   event_seq?: number;
   /** Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. */
@@ -950,6 +954,8 @@ export interface Requirement {
   details?: string;
   /** True when `details` is still being written; it arrives later in a `requirement_details` message. Show a placeholder until then. */
   details_pending?: boolean;
+  /** True when the answer may carry `edited_args`: the call is the agent's own and its arguments are not the question itself. The edit is checked against the tool's argument schema and the permission rules when it is sent. */
+  editable?: boolean;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
   event_seq?: number;
   /** A human-readable name for the tool, for display; empty when there is none. */
@@ -978,6 +984,8 @@ export interface HitlResponse {
   action?: "confirm" | "reject";
   /** How long the answer stands. `once` (or empty): this call only. `always`: save a rule allowing this exact call. `similar`: save a rule allowing calls like it. `deny`: save a rule refusing it. */
   choice?: "" | "once" | "always" | "similar" | "deny";
+  /** With `confirm` and `once` only: the arguments to run the call with instead of the model's, for a request whose `editable` is true. They must fit the tool's argument schema, and the permission rules must not refuse the edited call; otherwise the answer is refused with an `edit_refused` error and the request keeps waiting. Null runs the call as the model asked. */
+  edited_args?: Record<string, JsonValue> | null;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
   event_seq?: number;
   /** Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. */
@@ -2319,10 +2327,16 @@ export interface RequirementDetails {
  * On the wire: `requirement_resolved`.
  */
 export interface RequirementResolved {
+  /** True when the person approved the call with arguments of their own. */
+  edited?: boolean;
+  /** For an edited call: the arguments it runs with. */
+  edited_args?: Record<string, JsonValue> | null;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
   event_seq?: number;
   /** Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. */
   id?: string;
+  /** For an edited call: the arguments the model asked for. */
+  original_args?: Record<string, JsonValue> | null;
   /** The id of the approval request that was answered or withdrawn. */
   requirement_id?: string;
   /** The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. */
@@ -2512,6 +2526,8 @@ export interface ScheduledRun {
   retry_of?: string;
   /** The run's id. */
   run_id: string;
+  /** The names of the only secrets the run's shell commands got; null for all the VM held. Never a value. */
+  secrets?: string[] | null;
   /** True once the run's session was deleted to keep the task's last runs only. */
   session_deleted?: boolean;
   /** The session the run ran in; open it to watch the run. */
@@ -2558,6 +2574,8 @@ export interface ScheduledTask {
   retry_of?: string;
   /** When the task is due to run, as a wall-clock time in its `time_zone`. */
   scheduled_at: string;
+  /** The only named secrets the task's runs' shell commands get; null for all the VM holds, `[]` for none. */
+  secrets?: string[] | null;
   /** The id of the task's first occurrence: every occurrence of a recurring task shares it, and its runs are listed under it. A one-time task's own `id`. */
   series_id?: string;
   /** Where the task is in its lifecycle. */
@@ -2705,6 +2723,12 @@ export interface SearchCodeResult {
   matches?: SearchCodeMatch[];
   /** `true` when the result limit was hit or the search timed out, so there may be more matches. */
   truncated?: boolean;
+}
+
+/** The names of the secrets this VM holds; never a value. */
+export interface SecretNames {
+  /** Each held secret's name, sorted: what a run's `secrets` may name. */
+  names: string[];
 }
 
 /** What is selected in a window. Each part is independent; `None` for nothing. */
@@ -3610,6 +3634,8 @@ export interface UpdateScheduledTaskArgs {
   permission_mode?: TaskRunMode | null;
   /** How many times a failed run is tried again, a minute apart; at most 5. */
   retries?: number;
+  /** The only named secrets the task's runs' shell commands get, by name; omit or null for every secret the VM holds, `[]` for none. A name the VM does not hold fails the run. */
+  secrets?: string[] | null;
   /** The task's `id`, as `get_scheduled_tasks` lists it. */
   task_id: string;
   /** The IANA zone the times are read in; empty for the person's (`set_time_zone`). */
@@ -4053,6 +4079,8 @@ export interface WorkflowListItem {
   path: string;
   /** The workflow's steps, in order. */
   phases: WorkflowPhase[];
+  /** The only named secrets a run's shell commands get unless its start says otherwise (the workflow's `meta.secrets`); null for every secret the VM holds. */
+  secrets?: string[] | null;
   /** When the workflow is the right choice; may be empty. */
   whenToUse?: string;
 }
@@ -4132,6 +4160,8 @@ export interface WorkflowRunDetail {
   result?: JsonValue;
   /** The `workflow_run_id` of the run this one tries again (`retry_workflow_run`); empty for a first run. */
   retry_of?: string;
+  /** The names of the only secrets the run's shell commands got; null for every secret the VM held. A retry keeps them. Never a value. */
+  secrets?: string[] | null;
   /** When it started, in Unix epoch milliseconds. */
   started_at: number;
   /** Where the run stands: `running`; `cancelling` once asked to stop; `completed`, `failed` or `cancelled` once it ended; `interrupted` when igni stopped (a restart, a VM put away) before the run reported an end. */
@@ -4158,6 +4188,8 @@ export interface WorkflowRunRequest {
   args?: Record<string, JsonValue>;
   /** Name of the workflow to run. */
   name: string;
+  /** The only named secrets the run's shell commands get (its agents' and its `tool()` calls'), by name: `[]` for none. Omit or null for the workflow's own `meta.secrets`, or every secret the VM holds when it declares none. A name the VM does not hold refuses the start. */
+  secrets?: string[] | null;
 }
 
 /**

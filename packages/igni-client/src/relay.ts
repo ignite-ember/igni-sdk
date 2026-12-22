@@ -16,7 +16,8 @@
 // (`mayApprove`); left out, it never does — the agent cannot approve its own
 // calls through a page that relays its words.
 
-import { ApprovalRequested, ApprovalWithdrawn, Decision, type Scope } from "./approvals.js";
+import { ApprovalRequested, ApprovalWithdrawn, EditRefused, Decision, type Scope } from "./approvals.js";
+import type { JsonValue } from "./models.generated.js";
 import type { Event } from "./events.js";
 import type { ChatTurn, Requirement, SessionListEntry } from "./models.generated.js";
 import type { RunItem } from "./runs.js";
@@ -33,6 +34,14 @@ export interface RelayAttachment {
   path: string;
 }
 
+/** The page's answer to one tool call; `edited_args` allows an editable call once with changed arguments. */
+export interface RelayDecision {
+  requirement_id: string;
+  action: "confirm" | "reject";
+  choice: Scope;
+  edited_args?: Record<string, JsonValue> | null;
+}
+
 /** What the page may ask the relay to do. */
 export type RelayCommand =
   | { type: "send"; text: string; attachments?: RelayAttachment[] }
@@ -40,7 +49,7 @@ export type RelayCommand =
   | {
       type: "approve";
       run_id: string;
-      decisions: { requirement_id: string; action: "confirm" | "reject"; choice: Scope }[];
+      decisions: RelayDecision[];
     }
   | { type: "cancel" }
   | { type: "upload"; filename: string; content_base64: string }
@@ -101,7 +110,8 @@ export class ChatRelay {
   }
 
   /** Every item of a run, to the page: events as igni sent them, an approval as its
-   *  `run_paused`, one withdrawn as the `requirement_resolved` of each call. */
+   *  `run_paused`, one withdrawn as the `requirement_resolved` of each call, a refused
+   *  edit as an `error` with the `edit_refused` code (the approval waits again). */
   private follow(run: AsyncGenerator<RunItem>): void {
     void (async () => {
       try {
@@ -120,6 +130,12 @@ export class ChatRelay {
       await this.sink.send({ ...item.paused });
       return;
     }
+    if (item instanceof EditRefused) {
+      // Nothing was answered: the approval waits again, and the page says why.
+      this.waiting.set(item.approval.run_id, item.approval);
+      await this.sink.send({ type: "error", code: "edit_refused", text: item.reason });
+      return;
+    }
     if (item instanceof ApprovalWithdrawn) {
       for (const id of item.requirementIds) {
         await this.sink.send({ type: "requirement_resolved", requirement_id: id });
@@ -131,7 +147,7 @@ export class ChatRelay {
 
   private async approve(
     runId: string,
-    decisions: { requirement_id: string; action: "confirm" | "reject"; choice: Scope }[],
+    decisions: RelayDecision[],
   ): Promise<unknown> {
     const request = this.waiting.get(runId);
     if (!request || request.answered) {
@@ -140,7 +156,9 @@ export class ChatRelay {
     if (!this.options.mayApprove || !(await this.options.mayApprove(request.requirements))) {
       throw new RelayRefused("You may not answer these tool calls.");
     }
-    await request.decide(new Map(decisions.map((d) => [d.requirement_id, new Decision(d.action, d.choice)])));
+    await request.decide(
+      new Map(decisions.map((d) => [d.requirement_id, new Decision(d.action, d.choice, d.edited_args ?? null)])),
+    );
     this.waiting.delete(runId);
     return { ok: true };
   }

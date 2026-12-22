@@ -1,4 +1,4 @@
-// GENERATED from the igni host schema 1.16.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+// GENERATED from the igni host schema 1.17.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 //
 // `bridge.host` as an extension's page sees it. Read
 // igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -11,7 +11,7 @@ import { HostObject, Property, Signal, type HostLink, type JsonValue } from "./h
  * It moves when igni's host model moves. The bridge carries it on the
  * wire, so a host and a page can say which model they are speaking.
  */
-export const SCHEMA_VERSION = "1.16.0";
+export const SCHEMA_VERSION = "1.17.0";
 
 /** One change anywhere in the model, as `host.changed` reports it. */
 export interface Change {
@@ -443,6 +443,8 @@ export interface Approval {
   details: string;
   /** Which sub-agent is asking, outermost first. */
   agent_path: string[];
+  /** True when an answer may carry `edited_args`: the person's own arguments for the call. */
+  editable: boolean;
 }
 
 /** A run waiting on approvals. */
@@ -461,6 +463,8 @@ export interface ApprovalResolved {
   session_id: string;
   /** The request that was answered. */
   requirement_id: string;
+  /** True when it was approved with the person's own arguments. */
+  edited: boolean;
 }
 
 /** An approval began or stopped waiting on a person — however it ended: answered in a window or through the API, after a restart, or dropped with its run. */
@@ -539,6 +543,8 @@ export interface ApprovalAnswer {
   action: string;
   /** `once`, `always` or `similar`; empty with `reject`. */
   choice?: string;
+  /** With `confirm` and `once`, for an `editable` request: the arguments to run it with. */
+  edited_args?: Record<string, JsonValue> | null;
 }
 
 /** The agent started calling a tool. */
@@ -1529,6 +1535,8 @@ export interface Workflow {
   whenToUse: string;
   /** The phases it runs through. */
   phases: WorkflowPhase[];
+  /** The only named secrets its runs get by default; null for all the VM holds. */
+  secrets: string[] | null;
   /** Where it lives on this machine. */
   path: string;
 }
@@ -1577,6 +1585,8 @@ export interface ScheduledTask {
   attempt: number;
   /** The run this occurrence tries again; empty if none. */
   retry_of: string;
+  /** The only named secrets its runs' shell commands get; null for all the VM holds. */
+  secrets: string[] | null;
 }
 
 /** One background shell. */
@@ -1733,9 +1743,10 @@ export class HostChatApprovals extends HostObject {
    * @param requirement_id — The request to answer.
    * @param action — `confirm` or `reject`.
    * @param choice — `once`, `always` or `similar`.
+   * @param edited_args — With `confirm` and `once`, for an `editable` request: the arguments to run the call with instead. Checked against the tool and the rules; a refused edit answers nothing.
    */
-  answer(requirement_id: string, action: string, choice?: string): Promise<void> {
-    return this.call<void>("answer", { requirement_id, action, choice });
+  answer(requirement_id: string, action: string, choice?: string, edited_args?: Record<string, JsonValue>): Promise<void> {
+    return this.call<void>("answer", { requirement_id, action, choice, edited_args });
   }
 
   /**
@@ -2761,9 +2772,10 @@ export class HostWorkflows extends HostObject {
    *
    * @param name — The workflow's name.
    * @param input — What the workflow works on, as its own words.
+   * @param secrets — The only named secrets the run gets; the workflow's own when left out.
    */
-  run(name: string, input?: Record<string, JsonValue>): Promise<WorkflowRun> {
-    return this.call<WorkflowRun>("run", { name, input });
+  run(name: string, input?: Record<string, JsonValue>, secrets?: string[]): Promise<WorkflowRun> {
+    return this.call<WorkflowRun>("run", { name, input, secrets });
   }
 
   /**
@@ -2849,10 +2861,11 @@ export class HostScheduler extends HostObject {
    * @param workflow — A workflow to start instead of a prompt.
    * @param input — The workflow's input.
    * @param retries — Tries again a failed run, up to 5 times.
+   * @param secrets — The only named secrets its runs get; all the VM holds when left out.
    * @param permission_mode — `default` (Ask) or `dontAsk` (Strict); Auto is the person's.
    */
-  create(description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, permission_mode?: string): Promise<ScheduledTask> {
-    return this.call<ScheduledTask>("create", { description, when, cron, time_zone, workflow, input, retries, permission_mode });
+  create(description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, secrets?: string[], permission_mode?: string): Promise<ScheduledTask> {
+    return this.call<ScheduledTask>("create", { description, when, cron, time_zone, workflow, input, retries, secrets, permission_mode });
   }
 
   /**
@@ -2866,10 +2879,11 @@ export class HostScheduler extends HostObject {
    * @param workflow — A workflow to start instead of a prompt.
    * @param input — The workflow's input.
    * @param retries — Tries again a failed run, up to 5 times.
+   * @param secrets — The only named secrets its runs get; all the VM holds when left out.
    * @param permission_mode — `default` or `dontAsk`; left out, the task keeps its mode.
    */
-  update(task_id: string, description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, permission_mode?: string): Promise<ScheduledTask> {
-    return this.call<ScheduledTask>("update", { task_id, description, when, cron, time_zone, workflow, input, retries, permission_mode });
+  update(task_id: string, description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, secrets?: string[], permission_mode?: string): Promise<ScheduledTask> {
+    return this.call<ScheduledTask>("update", { task_id, description, when, cron, time_zone, workflow, input, retries, secrets, permission_mode });
   }
 
   /**

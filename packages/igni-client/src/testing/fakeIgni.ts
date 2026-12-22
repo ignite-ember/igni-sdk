@@ -37,7 +37,13 @@ export interface RunScript {
   /** Content chunks streamed before (and, after an approval, after) the pause. */
   chunks?: string[];
   /** When set, the run pauses for approval of these tool calls. */
-  pause?: Array<{ requirement_id: string; tool_name: string; friendly_name?: string }>;
+  pause?: Array<{
+    requirement_id: string;
+    tool_name: string;
+    friendly_name?: string;
+    editable?: boolean;
+    tool_args?: Record<string, unknown>;
+  }>;
   /** Chunks streamed after the approval is answered. */
   afterApproval?: string[];
   /** When set, the run ends with this `run_error` instead of completing. */
@@ -90,6 +96,12 @@ export interface FakeOptions {
   commandStatus?: number;
   /** Refuse an approval answer with an error on its own stream (igni said no). */
   refuseApproval?: boolean;
+  /**
+   * Refuse an answer that changes a call's arguments as igni refuses an edit it
+   * will not run (an `error` with the `edit_refused` code): nothing is answered
+   * and the run keeps waiting, so the next answer resumes it.
+   */
+  refuseEdits?: boolean;
   /**
    * Refuse an approval answer as igni refuses one no longer waiting (an `error`
    * with the `unknown_requirement` code), then play the rest of the run: the
@@ -386,6 +398,19 @@ export class FakeIgni {
       this.playRun(ws, String(msg.id ?? ""), String(msg.session_id ?? ""), String(msg.text ?? ""));
     } else if (type === "hitl_response_batch") {
       this.decisions.push((msg.decisions as Ev[]) ?? []);
+      if (this.opts.refuseEdits && ((msg.decisions as Ev[]) ?? []).some((d) => d.edited_args)) {
+        ws.send(
+          JSON.stringify({
+            type: "error",
+            id: msg.id,
+            session_id: msg.session_id,
+            text: "the edited arguments do not fit the tool",
+            code: "edit_refused",
+          }),
+        );
+        ws.send(JSON.stringify({ type: "stream_end", id: msg.id, session_id: msg.session_id }));
+        return;
+      }
       if (this.opts.refuseApproval) {
         ws.send(JSON.stringify({ type: "error", id: msg.id, session_id: msg.session_id, text: "igni refused" }));
         return;

@@ -18,7 +18,7 @@ that follows this call's events; `igni.commands.run()` runs a shell
 command in the VM.
 """
 
-from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn, Decision
+from igni_client.approvals import ApprovalRequested, ApprovalWithdrawn, Decision, EditRefused
 from igni_client.auth.app import App
 from igni_client.auth.approvals import AppApprovals, ApprovalPolicies
 from igni_client.auth.person import ApiKey, Person
@@ -134,6 +134,7 @@ __all__ = [
     "Call",
     "ApprovalRequested",
     "ApprovalWithdrawn",
+    "EditRefused",
     "Decision",
     "Reply",
     "PIIFinding",

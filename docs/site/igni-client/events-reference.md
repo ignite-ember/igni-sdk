@@ -311,6 +311,7 @@ Wire type `hitl_request`.
 | `agent_path` | `list[str]` | `[]` | The chain of agents that made the call, outermost first. Empty (or one entry) for the main agent; for example `["architect", "reviewer"]` when a reviewer started by an architect asked. |
 | `details` | `str` | `''` | Why approval is being asked, for the person; empty when there is no reason given. |
 | `details_pending` | `bool` | `False` | True when `details` is still being written; it arrives later in a `requirement_details` message. Show a placeholder until then. |
+| `editable` | `bool` | `False` | True when the answer may carry `edited_args`: the call is the agent's own and its arguments are not the question itself. The edit is checked against the tool's argument schema and the permission rules when it is sent. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `friendly_name` | `str` | `''` | A human-readable name for the tool, for display; empty when there is none. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
@@ -352,8 +353,11 @@ Wire type `requirement_resolved`.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `edited` | `bool` | `False` | True when the person approved the call with arguments of their own. |
+| `edited_args` | `dict[str, JsonValue] \| None` | `None` | For an edited call: the arguments it runs with. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
+| `original_args` | `dict[str, JsonValue] \| None` | `None` | For an edited call: the arguments the model asked for. |
 | `requirement_id` | `str` | `''` | The id of the approval request that was answered or withdrawn. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
 | `type` | `Literal['requirement_resolved']` | `'requirement_resolved'` | always `'requirement_resolved'`. Always `requirement_resolved`: what kind of message this is. |
@@ -1061,6 +1065,7 @@ Wire type `hitl_decision`. igni-client sends it from a row of `hitl_response_bat
 |---|---|---|---|
 | `action` | `Literal['confirm', 'reject']` | `'reject'` | `confirm` to run the tool call, `reject` to refuse it. |
 | `choice` | `Literal['', 'once', 'always', 'similar', 'deny']` | `''` | How long the answer stands. `once` (or empty): this call only. `always`: save a rule allowing this exact call. `similar`: save a rule allowing calls like it. `deny`: save a rule refusing it. |
+| `edited_args` | `dict[str, JsonValue] \| None` | `None` | With `confirm` and `once` only: the arguments to run the call with instead of the model's, for a request whose `editable` is true. They must fit the tool's argument schema, and the permission rules must not refuse the edited call; otherwise the answer is refused with an `edit_refused` error and the request keeps waiting. Null runs the call as the model asked. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `requirement_id` | `str` | `''` | The approval request's id, from its `hitl_request`. |
@@ -1078,6 +1083,7 @@ Wire type `hitl_response`. igni-client does not send it: answers one call of a p
 |---|---|---|---|
 | `action` | `Literal['confirm', 'reject']` | `'reject'` | `confirm` to run the tool call, `reject` to refuse it. |
 | `choice` | `Literal['', 'once', 'always', 'similar', 'deny']` | `''` | How long the answer stands. `once` (or empty): this call only. `always`: save a rule allowing this exact call. `similar`: save a rule allowing calls like it. `deny`: save a rule refusing it. |
+| `edited_args` | `dict[str, JsonValue] \| None` | `None` | With `confirm` and `once` only: the arguments to run the call with instead of the model's, for a request whose `editable` is true. They must fit the tool's argument schema, and the permission rules must not refuse the edited call; otherwise the answer is refused with an `edit_refused` error and the request keeps waiting. Null runs the call as the model asked. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `requirement_id` | `str` | `''` | The approval request's id, from its `hitl_request`. |

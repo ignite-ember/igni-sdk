@@ -10,9 +10,9 @@ what `Session` adds for one session. A method that streams returns a
 from __future__ import annotations
 
 import builtins
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import JsonValue, TypeAdapter
+from pydantic import Field, JsonValue, TypeAdapter
 
 from igni_client.calls import Call, Caller, MethodSpec
 from igni_client.follow import Correlation
@@ -145,6 +145,7 @@ from igni_client.models import (
     SearchChatArgs,
     SearchCodeArgs,
     SearchCodeResult,
+    SecretNames,
     ServerChoice,
     ServerFound,
     SessionIdArgs,
@@ -281,6 +282,7 @@ _LIST_BACKGROUND_PROCESSES: TypeAdapter[list[ProcessRow]] = TypeAdapter(list[Pro
 _LIST_DIRS: TypeAdapter[DirListResult] = TypeAdapter(DirListResult)
 _LIST_EXTENSIONS: TypeAdapter[ExtensionListResult] = TypeAdapter(ExtensionListResult)
 _LIST_MCP_APPROVALS: TypeAdapter[list[McpApproval]] = TypeAdapter(list[McpApproval])
+_LIST_SECRET_NAMES: TypeAdapter[SecretNames] = TypeAdapter(SecretNames)
 _LIST_SESSION_STATES: TypeAdapter[SessionStates] = TypeAdapter(SessionStates)
 _LIST_SESSIONS: TypeAdapter[SessionListResult] = TypeAdapter(SessionListResult)
 _LIST_WORKFLOW_EVENTS: TypeAdapter[WorkflowEventsPage] = TypeAdapter(WorkflowEventsPage)
@@ -1286,6 +1288,19 @@ METHODS: dict[str, MethodSpec] = {
     "list_mcp_approvals": MethodSpec(
         wire="list_mcp_approvals",
         python="session.mcp.list_approvals",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
+    "list_secret_names": MethodSpec(
+        wire="list_secret_names",
+        python="session.secret_names",
         scope="session",
         access="client",
         reply="rpc_response",
@@ -3391,6 +3406,8 @@ class SessionScheduler:
         cron: str = "",
         permission_mode: TaskRunMode = "default",
         retries: int = 0,
+        secrets: builtins.list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]]
+        | None = None,
         time_zone: str = "",
         when: str = "",
         workflow: str = "",
@@ -3405,7 +3422,9 @@ class SessionScheduler:
         `daily at 9am`, `every 2 hours`…), or `cron` as a five-field
         expression; either is read in `time_zone`, the person's when
         empty. `retries` (0–5) tries a failed run again a minute later,
-        as a new occurrence of the same series. `permission_mode` is Ask
+        as a new occurrence of the same series. `secrets` holds every
+        run's shell commands to the named secrets only (left out: all the
+        VM holds; a name it does not hold fails the run). `permission_mode` is Ask
         or Strict: Auto is the person's to set, in igni's window. Returns
         the task. Fails when the time cannot be read or Auto is asked for.
         """
@@ -3417,6 +3436,7 @@ class SessionScheduler:
                 "description": description,
                 "permission_mode": permission_mode,
                 "retries": retries,
+                "secrets": secrets,
                 "time_zone": time_zone,
                 "when": when,
                 "workflow": workflow,
@@ -3519,6 +3539,8 @@ class SessionScheduler:
         cron: str = "",
         permission_mode: TaskRunMode | None = None,
         retries: int = 0,
+        secrets: builtins.list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]]
+        | None = None,
         time_zone: str = "",
         when: str = "",
         workflow: str = "",
@@ -3541,6 +3563,7 @@ class SessionScheduler:
                 "description": description,
                 "permission_mode": permission_mode,
                 "retries": retries,
+                "secrets": secrets,
                 "task_id": task_id,
                 "time_zone": time_zone,
                 "when": when,
@@ -3690,6 +3713,8 @@ class SessionWorkflows:
         *,
         approvals: ApprovalsMode | None = None,
         args: dict[str, JsonValue] | None = None,
+        secrets: builtins.list[Annotated[str, Field(pattern="^[A-Za-z_][A-Za-z0-9_]*$")]]
+        | None = None,
     ) -> Call[WorkflowRunResponse, RunWorkflowEvent]:
         """Start a workflow in this session and return its run id at once.
 
@@ -3698,15 +3723,22 @@ class SessionWorkflows:
         `workflow_run_id` and `name`. The run goes on in the
         background: each step it takes is pushed as `workflow_event`
         carrying that id, ending with `workflow_completed` or
-        `workflow_failed`. Fails when there is no such workflow or the
-        workflow runtime is missing.
+        `workflow_failed`. `secrets` holds the run's shell commands to
+        the named secrets only (the workflow's `meta.secrets` when left
+        out). Fails when there is no such workflow, the workflow runtime is
+        missing, or a named secret is not held.
 
         ``async with`` the call to follow it: it yields every ``workflow_event`` push carrying the ``workflow_run_id`` igni answered with — those that came before the answer too — and ends with the run's ``workflow_completed`` or ``workflow_failed``.
         """
         return self._caller.follow(
             "run_workflow",
             WorkflowRunRequest,
-            {"approvals": approvals, "args": ({} if args is None else args), "name": name},
+            {
+                "approvals": approvals,
+                "args": ({} if args is None else args),
+                "name": name,
+                "secrets": secrets,
+            },
             _RUN_WORKFLOW,
         )
 
@@ -4015,6 +4047,15 @@ class SessionApi:
         does not stop a run at it, the client decides what to do.
         """
         return await self._caller.rpc("get_run_timeout", NoArgs, {}, _GET_RUN_TIMEOUT)
+
+    async def secret_names(self) -> SecretNames:
+        """The names of the secrets this VM holds, sorted; never a value.
+
+        The organisation gives a VM its secrets (by group, app, profile and
+        space). A scheduled task's or a workflow run's `secrets` names some
+        of them to hold its shell commands to those only.
+        """
+        return await self._caller.rpc("list_secret_names", NoArgs, {}, _LIST_SECRET_NAMES)
 
     async def shutdown(self) -> None:
         """Wind this session down: its hooks, its agents, its MCP servers, its scheduler.

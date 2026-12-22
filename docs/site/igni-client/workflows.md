@@ -309,6 +309,7 @@ def run(
     *,
     approvals: ApprovalsMode | None = None,
     args: dict[str, JsonValue] | None = None,
+    secrets: list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] | None = None,
 ) -> Call[WorkflowRunResponse, RunWorkflowEvent]
 ```
 
@@ -316,6 +317,7 @@ def run(
 run(
   name: string,
   args?: Record<string, JsonValue>,
+  secrets?: string[] | null,
   approvals?: ApprovalsMode | null,
 ): Call<WorkflowRunResponse, RunWorkflowEvent>
 ```
@@ -325,14 +327,17 @@ input, a JSON object the workflow reads as it defines. Returns the
 `workflow_run_id` and `name`. The run goes on in the
 background: each step it takes is pushed as `workflow_event`
 carrying that id, ending with `workflow_completed` or
-`workflow_failed`. Fails when there is no such workflow or the
-workflow runtime is missing.
+`workflow_failed`. `secrets` holds the run's shell commands to
+the named secrets only (the workflow's `meta.secrets` when left
+out). Fails when there is no such workflow, the workflow runtime is
+missing, or a named secret is not held.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `approvals` | [`ApprovalsMode`](/docs/sdk/igni-client/models-reference#approvalsmode)` \| None` | `None` | The run's own approvals policy for its agents' tool calls: `ask` (a client approves), `rules` (the rules decide, nothing waits) or `sandbox` (every call runs; the Bypass guard still stops a dangerous one). At most as permissive as the VM's approvals policy (`ask` without one); a looser one is refused. Omit to run in the session's mode. |
 | `args` | `dict[str, JsonValue] \| None` | `None` | The workflow's own input, passed to it unchanged. Each workflow defines the keys it reads; omit for none. |
 | `name` | `str` | required | Name of the workflow to run. |
+| `secrets` | `list[Annotated[str, Field(pattern='^[A-Za-z_][A-Za-z0-9_]*$')]] \| None` | `None` | The only named secrets the run's shell commands get (its agents' and its `tool()` calls'), by name: `[]` for none. Omit or null for the workflow's own `meta.secrets`, or every secret the VM holds when it declares none. A name the VM does not hold refuses the start. |
 
 **Returns** a [`Call`](/docs/sdk/igni-client/api-reference#call) — await it for the result, [`WorkflowRunResponse`](/docs/sdk/igni-client/models-reference#workflowrunresponse), or `async with` it to follow its events too.
 

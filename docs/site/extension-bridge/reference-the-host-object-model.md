@@ -304,7 +304,7 @@ the model their topic strings (`session.switched`, …).
 ## SCHEMA_VERSION
 
 ```typescript
-const SCHEMA_VERSION = "1.16.0"
+const SCHEMA_VERSION = "1.17.0"
 ```
 
 The version of igni's host schema this file was generated from.
@@ -896,6 +896,7 @@ The agent asking to act.
 | `tool_args` | field | `JsonValue` | The arguments the tool was about to be called with. |
 | `details` | field | `string` | Why the agent is asking, in a sentence. |
 | `agent_path` | field | `string[]` | Which sub-agent is asking, outermost first. |
+| `editable` | field | `boolean` | True when an answer may carry `edited_args`: the person's own arguments for the call. |
 
 ## RunPause
 
@@ -923,6 +924,7 @@ An approval was answered, by anyone.
 |---|---|---|---|
 | `session_id` | field | `string` | The session the request was made in. |
 | `requirement_id` | field | `string` | The request that was answered. |
+| `edited` | field | `boolean` | True when it was approved with the person's own arguments. |
 
 ## ApprovalChange
 
@@ -1016,6 +1018,7 @@ One answer to one approval.
 | `requirement_id` | field | `string` | The request the answer is for. |
 | `action` | field | `string` | `confirm` or `reject`. |
 | `choice?` | field | `string` | `once`, `always` or `similar`; empty with `reject`. |
+| `edited_args?` | field | `Record<string, JsonValue> \| null` | With `confirm` and `once`, for an `editable` request: the arguments to run it with. |
 
 ## ToolCall
 
@@ -2213,6 +2216,7 @@ One workflow.
 | `description` | field | `string` | What it does. |
 | `whenToUse` | field | `string` | When the agent should reach for it. |
 | `phases` | field | `WorkflowPhase[]` | The phases it runs through. |
+| `secrets` | field | `string[] \| null` | The only named secrets its runs get by default; null for all the VM holds. |
 | `path` | field | `string` | Where it lives on this machine. |
 
 ## WorkflowPhase
@@ -2255,6 +2259,7 @@ One scheduled task.
 | `retries` | field | `number` | How many times a failed run is tried again; at most 5. |
 | `attempt` | field | `number` | 0 for the task's own run; 1 and on for its retries. |
 | `retry_of` | field | `string` | The run this occurrence tries again; empty if none. |
+| `secrets` | field | `string[] \| null` | The only named secrets its runs' shell commands get; null for all the VM holds. |
 
 ## ProcessRow
 
@@ -2380,7 +2385,7 @@ The agent asking to act, and the answers. Through `host.sessions.chat(id)` `wait
 | `details` | field | `Signal<ApprovalDetails>` | The reason arrived. |
 | `changed` | field | `Signal<ApprovalChange>` | An approval appeared or went away, whoever answered and whenever — including after a restart. For an app following approvals through the API. |
 | `constructor` | method | `(link: HostLink, window: string \| null = null, session: string \| null = null)` | The object igni hands a page, bound to a host and to the window or session it was reached through. |
-| `answer` | method | `(requirement_id: string, action: string, choice?: string) => Promise<void>` | Answer one request, as the person's dialog does. |
+| `answer` | method | `(requirement_id: string, action: string, choice?: string, edited_args?: Record<string, JsonValue>) => Promise<void>` | Answer one request, as the person's dialog does. |
 | `answer_all` | method | `(answers: ApprovalAnswer[]) => Promise<void>` | Answer every request of a pause at once. |
 
 ### HostChatApprovals.constructor()
@@ -2398,6 +2403,7 @@ The agent asking to act, and the answers. Through `host.sessions.chat(id)` `wait
 | `requirement_id` | `string` | required | The request to answer. |
 | `action` | `string` | required | `confirm` or `reject`. |
 | `choice` | `string` | optional | `once`, `always` or `similar`. |
+| `edited_args` | `Record<string, JsonValue>` | optional | With `confirm` and `once`, for an `editable` request: the arguments to run the call with instead. Checked against the tool and the rules; a refused edit answers nothing. |
 
 ### HostChatApprovals.answer_all()
 
@@ -3049,7 +3055,7 @@ Workflows: scripted runs.
 | `list` | field | `Property<Workflow[]>` | Every workflow. |
 | `changed` | field | `Signal<CollectionChange>` | A workflow run moved on. |
 | `constructor` | method | `(link: HostLink, window: string \| null = null, session: string \| null = null)` | The object igni hands a page, bound to a host and to the window or session it was reached through. |
-| `run` | method | `(name: string, input?: Record<string, JsonValue>) => Promise<WorkflowRun>` | Start a workflow. |
+| `run` | method | `(name: string, input?: Record<string, JsonValue>, secrets?: string[]) => Promise<WorkflowRun>` | Start a workflow. |
 | `cancel` | method | `(workflow_run_id: string) => Promise<boolean>` | Stop a workflow run. |
 | `retry` | method | `(workflow_run_id: string) => Promise<WorkflowRun>` | Run a failed, cancelled or interrupted run again, from the top. |
 
@@ -3067,6 +3073,7 @@ Workflows: scripted runs.
 |---|---|---|---|
 | `name` | `string` | required | The workflow's name. |
 | `input` | `Record<string, JsonValue>` | optional | What the workflow works on, as its own words. |
+| `secrets` | `string[]` | optional | The only named secrets the run gets; the workflow's own when left out. |
 
 ### HostWorkflows.cancel()
 
@@ -3098,8 +3105,8 @@ Scheduled tasks.
 | `start` | method | `() => Promise<void>` | Start the scheduler. |
 | `run_now` | method | `(task_id: string) => Promise<string>` | Run a scheduled task now. |
 | `cancel` | method | `(task_id: string) => Promise<void>` | Cancel a scheduled task. |
-| `create` | method | `(description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, permission_mode?: string) => Promise<ScheduledTask>` | Schedule a prompt or a workflow, once or repeatedly. |
-| `update` | method | `(task_id: string, description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, permission_mode?: string) => Promise<ScheduledTask>` | Change a pending scheduled task, given in full. |
+| `create` | method | `(description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, secrets?: string[], permission_mode?: string) => Promise<ScheduledTask>` | Schedule a prompt or a workflow, once or repeatedly. |
+| `update` | method | `(task_id: string, description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, secrets?: string[], permission_mode?: string) => Promise<ScheduledTask>` | Change a pending scheduled task, given in full. |
 | `delete` | method | `(task_id: string) => Promise<number>` | Delete a scheduled task and every occurrence of it. |
 
 ### HostScheduler.constructor()
@@ -3133,6 +3140,7 @@ Scheduled tasks.
 | `workflow` | `string` | optional | A workflow to start instead of a prompt. |
 | `input` | `Record<string, JsonValue>` | optional | The workflow's input. |
 | `retries` | `number` | optional | Tries again a failed run, up to 5 times. |
+| `secrets` | `string[]` | optional | The only named secrets its runs get; all the VM holds when left out. |
 | `permission_mode` | `string` | optional | `default` (Ask) or `dontAsk` (Strict); Auto is the person's. |
 
 ### HostScheduler.update()
@@ -3147,6 +3155,7 @@ Scheduled tasks.
 | `workflow` | `string` | optional | A workflow to start instead of a prompt. |
 | `input` | `Record<string, JsonValue>` | optional | The workflow's input. |
 | `retries` | `number` | optional | Tries again a failed run, up to 5 times. |
+| `secrets` | `string[]` | optional | The only named secrets its runs get; all the VM holds when left out. |
 | `permission_mode` | `string` | optional | `default` or `dontAsk`; left out, the task keeps its mode. |
 
 ### HostScheduler.delete()
