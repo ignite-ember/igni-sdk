@@ -213,9 +213,24 @@ describe("<Schedules>", () => {
     expect(await screen.findByRole("article", { name: "Task Summarise the inbox" })).toBeTruthy();
   });
 
+  it("puts the filters as tabs in the header, and leaves a task the new tab hides", async () => {
+    render(<Schedules transport={fake()} layout="compact" refreshEveryMs={0} />);
+    const head = screen.getByRole("banner");
+    const tabs = within(head).getByRole("tablist", { name: "Show" });
+    fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
+    expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Active1", "All4", "Done1", "Failed1", "Cancelled1"]);
+    expect(within(head).getByRole("button", { name: "New" })).toBeTruthy();
+    await screen.findByRole("article", { name: "Task Summarise the inbox" });
+    fireEvent.click(within(tabs).getByRole("tab", { name: /^All/ }));
+    expect(screen.getByRole("article", { name: "Task Summarise the inbox" })).toBeTruthy();
+    fireEvent.click(within(tabs).getByRole("tab", { name: /^Done/ }));
+    expect(screen.queryByRole("article", { name: "Task Summarise the inbox" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Weekly review/ })).toBeTruthy();
+  });
+
   it("offers Edit only for a task still to run", async () => {
     render(<Schedules transport={fake()} layout="full" refreshEveryMs={0} />);
-    fireEvent.click(await screen.findByRole("button", { name: /^All/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^All/ }));
     fireEvent.click(screen.getByRole("button", { name: /Weekly review/ }));
     await screen.findByRole("article", { name: "Task Weekly review" });
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
@@ -234,7 +249,7 @@ describe("<Schedules>", () => {
     render(<Schedules transport={fake()} layout="full" refreshEveryMs={0} />);
     await screen.findByRole("button", { name: /Summarise the inbox/ });
     expect(screen.queryByRole("button", { name: /Weekly review/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Done/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Done/ }));
     expect(screen.getByRole("button", { name: /Weekly review \(workflow\)/ }).closest("li")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Search tasks"), { target: { value: "zzz" } });
     expect(screen.getByText("No tasks match.")).toBeTruthy();
@@ -245,7 +260,7 @@ describe("<Schedules>", () => {
     try {
       const transport = fake();
       render(<Schedules transport={transport} layout="full" refreshEveryMs={1000} />);
-      fireEvent.click(await screen.findByRole("button", { name: /^All/ }));
+      fireEvent.click(await screen.findByRole("tab", { name: /^All/ }));
       fireEvent.click(screen.getByRole("button", { name: /Broken/ }));
       expect((await screen.findByRole("alert")).textContent).toBe("it broke");
       expect(screen.getByText("Auto")).toBeTruthy();
@@ -265,6 +280,14 @@ describe("<Schedules>", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("gone");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByLabelText("Search tasks")).toBeTruthy();
+  });
+
+  it("slides a detail in from the right and the list back from the left, when compact", async () => {
+    const { container } = render(<Schedules transport={fake()} layout="compact" refreshEveryMs={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
+    expect(container.querySelector(".igni-screen-detail")?.getAttribute("data-enter")).toBe("forward");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(container.querySelector(".igni-screen-lists")?.getAttribute("data-enter")).toBe("back");
   });
 
   it("says when there is nothing scheduled", async () => {

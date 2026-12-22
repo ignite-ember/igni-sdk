@@ -241,9 +241,11 @@ NPM_AREAS: Mapping[str, list[Area]] = {
         Area(
             "the-screen-frame",
             "The screen frame",
-            ("screens/ScreenFrame.tsx",),
+            ("screens/ScreenFrame.tsx", "screens/ScreenTabs.tsx"),
             "The frame the three screens share: the chat's tokens and theme, a "
-            "header, and the compact or full layout picked from its width.",
+            "header with tabs in igni's portal style beside the title, actions "
+            "a host's header can take, and the compact or full layout picked "
+            "from its width.",
         ),
         Area(
             "the-parts",

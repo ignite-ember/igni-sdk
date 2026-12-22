@@ -297,6 +297,18 @@ describe("<Workflows>", () => {
     expect(screen.getByText("Runs")).toBeTruthy();
   });
 
+  it("slides between list and detail when compact, and shows skeletons while it reads", async () => {
+    let lists: (v: never[]) => void = () => undefined;
+    const { transport } = fake({ listWorkflows: vi.fn(() => new Promise<never[]>((r) => (lists = r))) });
+    const { container } = render(<Workflows transport={transport} layout="compact" />);
+    expect(screen.getByRole("status", { name: "Reading workflows" })).toBeTruthy();
+    await act(async () => lists([]));
+    fireEvent.click(await screen.findByRole("button", { name: /^review running/ }));
+    expect(container.querySelector(".igni-screen-detail")?.getAttribute("data-enter")).toBe("forward");
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(container.querySelector(".igni-screen-lists")?.getAttribute("data-enter")).toBe("back");
+  });
+
   it("says when listing fails, and when there is nothing", async () => {
     const { transport } = fake({
       listWorkflows: vi.fn(async () => Promise.reject(new Error("offline"))),

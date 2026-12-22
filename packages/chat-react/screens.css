@@ -14,7 +14,7 @@
 
 .igni-screen-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
   padding: var(--space-6) var(--space-8);
   border-bottom: 1px solid var(--border-soft);
@@ -22,11 +22,20 @@
   flex: none;
 }
 
+.igni-screen-titles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-8);
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+}
+
 .igni-screen-title {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 600;
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -116,7 +125,6 @@
 }
 
 .igni-screen-item:focus-visible,
-.igni-screen-filter:focus-visible,
 .igni-files-crumb:focus-visible,
 .igni-wf-phase-head:focus-visible {
   outline: 2px solid var(--accent);
@@ -256,38 +264,6 @@
   display: inline-flex;
   gap: var(--space-4);
   align-items: center;
-}
-
-.igni-screen-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.igni-screen-filter {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--fg-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.igni-screen-filter[aria-pressed="true"] {
-  color: var(--fg);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.igni-screen-count {
-  font-size: var(--text-xs);
-  color: var(--fg-faint);
-  font-variant-numeric: tabular-nums;
 }
 
 .igni-screen-facts {
@@ -471,11 +447,23 @@
   overflow-wrap: anywhere;
 }
 
+/* Pending approvals dock at the bottom of the screen, as the chat's sit by
+   its composer: in view however far the person has scrolled, and arriving
+   without pushing anything above them. */
 .igni-screen-approvals {
+  position: sticky;
+  bottom: calc(var(--space-8) * -1);
+  z-index: 5;
+  margin-top: auto;
+  flex-shrink: 0;
+  max-height: 70%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-6);
   border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border-soft));
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--warning) 6%, var(--bg-surface));
+  box-shadow: 0 -8px 24px -12px color-mix(in srgb, var(--fg) 30%, transparent);
 }
 
 /* Schedules */
@@ -561,11 +549,6 @@
   font-size: 0.92em;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .igni-screen-item {
-    transition: none;
-  }
-}
 
 /* Form controls, drawn in igni's look rather than the browser's */
 
@@ -798,7 +781,7 @@
 }
 
 .igni-screen[data-layout="compact"] .button,
-.igni-screen[data-layout="compact"] .igni-screen-filter,
+.igni-screen[data-layout="compact"] .igni-screen-tab,
 .igni-screen[data-layout="compact"] .igni-files-crumb {
   min-height: 36px;
 }
@@ -844,6 +827,7 @@
 
 .igni-screen[data-layout="compact"] .igni-screen-approvals {
   padding: var(--space-5);
+  bottom: calc(var(--space-6) * -1);
 }
 
 .igni-screen-back {
@@ -854,4 +838,340 @@
 .igni-screen-back-icon {
   display: inline-flex;
   transform: rotate(180deg);
+}
+
+/* Tabs, as igni's portal draws them: faint text, the chosen tab on a raised
+   fill, a count pill; beside the title, wrapping on a narrow screen. */
+
+.igni-screen-tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.igni-screen-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 32px;
+  padding: var(--space-2) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-faint);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.igni-screen-tab:hover,
+.igni-screen-tab[aria-selected="true"] {
+  color: var(--fg);
+}
+
+.igni-screen-tab[aria-selected="true"] {
+  background: var(--bg-raised);
+}
+
+.igni-screen-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.igni-screen-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  color: var(--fg-muted);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.igni-screen-tab[aria-selected="true"] .igni-screen-count-pill {
+  background: var(--bg-surface);
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-titles {
+  gap: var(--space-3);
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-tabs {
+  flex-basis: 100%;
+  margin-left: calc(var(--space-3) * -1);
+}
+
+/* An action with an icon alone: Refresh. */
+
+.igni-screen-icon-button.button {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--fg-muted);
+}
+
+.igni-screen-icon-button.button:hover {
+  color: var(--fg);
+  background: var(--bg-raised);
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-icon-button.button {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+}
+
+/* A screen's actions in a host's header (the launcher's): the chat's look,
+   without the chat root's box. */
+.igni-chat.igni-screen-actions--hosted {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: auto;
+  background: transparent;
+  font-size: var(--text-md);
+  line-height: 1;
+}
+
+/* Motion, in igni's app's vocabulary (chat.css defines the timings, the
+   eases and item-in / menu-pop / igni-fade-in / igni-view-*): transform and
+   opacity, under 200ms unless it loops, and nothing under reduced motion. */
+
+.igni-screen-tab {
+  position: relative;
+  z-index: 1;
+  transition: color var(--igni-motion-fast) ease, background var(--igni-motion-fast) ease;
+}
+
+.igni-screen-tab-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  transition: transform var(--igni-motion-slow) var(--igni-ease-out), width var(--igni-motion-slow) var(--igni-ease-out),
+    height var(--igni-motion-slow) var(--igni-ease-out);
+  pointer-events: none;
+}
+
+.igni-screen-tabs[data-sliding] .igni-screen-tab[aria-selected="true"] {
+  background: transparent;
+}
+
+@keyframes igni-count-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.igni-screen-count-pill {
+  animation: igni-count-pop var(--igni-motion) var(--igni-ease-pop);
+  transition: background var(--igni-motion) ease, color var(--igni-motion) ease;
+}
+
+.igni-screen-list > li,
+.igni-wf-agents > li,
+.igni-wf-phases > li,
+.igni-sched-run {
+  animation: item-in var(--igni-motion-slow) ease both;
+}
+
+.igni-screen-pill {
+  transition: color var(--igni-motion) ease, background var(--igni-motion) ease;
+}
+
+@keyframes igni-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.igni-screen-pill[data-tone="running"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: currentColor;
+  animation: igni-pulse 1.4s ease-in-out infinite;
+}
+
+.igni-wf-progress {
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+
+.igni-wf-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform var(--igni-motion-slow) var(--igni-ease-out);
+}
+
+.igni-wf-progress[data-status="failed"] .igni-wf-progress-fill {
+  background: var(--danger);
+}
+
+.igni-wf-progress[data-status="completed"] .igni-wf-progress-fill {
+  background: var(--success);
+}
+
+/* List to detail and back, in the compact form. */
+.igni-screen[data-layout="compact"] .igni-screen-detail[data-enter="forward"] {
+  animation: igni-view-forward var(--igni-motion-slow) var(--igni-ease-out);
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-lists[data-enter="back"] {
+  animation: igni-view-back var(--igni-motion-slow) var(--igni-ease-out);
+}
+
+.igni-files-view {
+  animation: igni-fade-in var(--igni-motion) ease;
+}
+
+.igni-screen-approvals,
+.igni-screen-approvals .hitl-card {
+  animation: item-in var(--igni-motion-slow) ease;
+}
+
+.igni-tz-list {
+  transform-origin: top center;
+  animation: menu-pop 140ms var(--igni-ease-pop);
+}
+
+.igni-tz-option {
+  transition: background var(--igni-motion-fast) ease;
+}
+
+/* Content that opens with its height (the workflow fields of a task). */
+.igni-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--igni-motion-slow) var(--igni-ease-out), opacity var(--igni-motion) ease;
+}
+
+.igni-collapse[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.igni-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.igni-screen-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-bottom: 1px;
+}
+
+/* Buttons: a quick hover, and a press that gives. */
+.igni-screen .button,
+.igni-screen-actions--hosted .button,
+.igni-screen-item {
+  transition: background var(--igni-motion-fast) ease, color var(--igni-motion-fast) ease,
+    border-color var(--igni-motion-fast) ease, transform var(--igni-motion-fast) ease;
+}
+
+.igni-screen .button:active:not(:disabled),
+.igni-screen-actions--hosted .button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.igni-screen-item:active {
+  transform: scale(0.99);
+}
+
+/* Loading: shimmering rows, the shine moved by transform. */
+.igni-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.igni-skeleton-row {
+  position: relative;
+  display: block;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+
+.igni-skeleton-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 7%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: igni-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes igni-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* An upload going: a bar that runs while igni stores the file. */
+.igni-upload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.igni-upload-track {
+  position: relative;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+
+.igni-upload-bar {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: igni-upload-run 1s ease-in-out infinite;
+}
+
+@keyframes igni-upload-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
 }

@@ -6,12 +6,13 @@
  * the scheduler's RPCs allow a program.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 
 import { PlainMarkdown } from "../markdown/PlainMarkdown.js";
 import { Button } from "../page/Button.js";
-import { BackButton, EmptyNote, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { BackButton, EmptyNote, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
+import { ScreenTabs } from "../screens/ScreenTabs.js";
 import { ScheduleForm } from "./ScheduleForm.js";
 import type { ScheduledRunInfo, ScheduledTaskInfo, ScheduledTaskSpec, SchedulesTransport } from "./transport.js";
 
@@ -64,9 +65,16 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
   const [runs, setRuns] = useState<ScheduledRunInfo[] | null>(null);
   const [filter, setFilter] = useState<TaskFilter>("active");
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<View>({ kind: "none" });
+  const [view, setViewState] = useState<View>({ kind: "none" });
+  // Which way the last move went, into a detail or back to the list; it picks the compact entrance.
+  const [nav, setNav] = useState<"forward" | "back">("forward");
+  const setView = (next: View) => {
+    setNav(next.kind === "none" ? "back" : "forward");
+    setViewState(next);
+  };
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
+  const listId = useId();
 
   const refresh = useCallback(async () => {
     try {
@@ -124,21 +132,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
   const back = () => setView({ kind: "none" });
 
   const listing = (
-    <div className="igni-screen-lists">
-      <div className="igni-screen-filters" role="group" aria-label="Show">
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            className="igni-screen-filter"
-            aria-pressed={filter === f.key}
-            onClick={() => setFilter(f.key)}
-          >
-            {f.label}
-            <span className="igni-screen-count">{visibleTasks(list, f.key, "").length}</span>
-          </button>
-        ))}
-      </div>
+    <div className="igni-screen-lists" data-enter={nav}>
       <input
         type="search"
         className="igni-screen-input"
@@ -147,10 +141,10 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {tasks === null && !error && <EmptyNote>Reading tasks…</EmptyNote>}
+      {tasks === null && !error && <Skeleton label="Reading tasks" />}
       {tasks?.length === 0 && <EmptyNote>Nothing scheduled.</EmptyNote>}
       {list.length > 0 && visible.length === 0 && <EmptyNote>No tasks match.</EmptyNote>}
-      <ul className="igni-screen-list">
+      <ul className="igni-screen-list" id={listId}>
         {visible.map((t) => (
           <li key={t.id}>
             <button
@@ -258,7 +252,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           </section>
         )}
         <h4 className="igni-screen-subtitle">Runs</h4>
-        {runs === null && <EmptyNote>Reading runs…</EmptyNote>}
+        {runs === null && <Skeleton label="Reading runs" rows={2} />}
         {runs?.length === 0 && <EmptyNote>No runs yet.</EmptyNote>}
         <ul className="igni-screen-list igni-sched-runs">
           {runs?.map((r) => (
@@ -277,6 +271,19 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
     <ScreenFrame
       title={title}
       {...look}
+      tabs={
+        <ScreenTabs
+          label="Show"
+          controls={listId}
+          value={filter}
+          onChange={(f) => {
+            setFilter(f);
+            const shown = view.kind === "task" || view.kind === "edit" ? view.id : "";
+            if (shown && !visibleTasks(list, f, "").some((t) => t.id === shown)) setView({ kind: "none" });
+          }}
+          tabs={FILTERS.map((f) => ({ value: f.key, label: f.label, count: visibleTasks(list, f.key, "").length }))}
+        />
+      }
       actions={
         transport.create ? (
           <Button variant="primary" size="sm" onClick={() => setView({ kind: "new" })}>
@@ -289,7 +296,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
         <>
           {error && <ErrorNote>{error}</ErrorNote>}
           {compact ? (
-            view.kind === "none" ? listing : <div className="igni-screen-detail">{detail(true)}</div>
+            view.kind === "none" ? listing : <div className="igni-screen-detail" data-enter="forward">{detail(true)}</div>
           ) : (
             <div className="igni-screen-split">
               {listing}

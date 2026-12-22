@@ -2,7 +2,7 @@
 
 # The screen frame
 
-The frame the three screens share: the chat's tokens and theme, a header, and the compact or full layout picked from its width.
+The frame the three screens share: the chat's tokens and theme, a header with tabs in igni's portal style beside the title, actions a host's header can take, and the compact or full layout picked from its width.
 
 Read from the source: every name below, its signature, its JSDoc, and — for a type or a class — its own members.
 
@@ -13,8 +13,12 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`ScreenLook`](#screenlook) | interface | `screens/ScreenFrame.tsx` | What every screen takes for its look: theme, tokens, layout and an extra class. |
 | [`useElementWidth`](#useelementwidth) | function | `screens/ScreenFrame.tsx` | The element's width, kept current; 0 until measured (and where there is no `ResizeObserver`). |
 | [`isCompact`](#iscompact) | function | `screens/ScreenFrame.tsx` | Whether a screen of this layout and width takes its compact form. |
-| [`ScreenFrameProps`](#screenframeprops) | interface | `screens/ScreenFrame.tsx` | The frame's props: its look, title, header actions and what it holds. |
+| [`ScreenActionsContext`](#screenactionscontext) | const | `screens/ScreenFrame.tsx` | Where a host's own header takes a screen's actions (`<ChatLauncher>` provides its panel header's); `null` keeps them in the screen's header. |
+| [`ScreenFrameProps`](#screenframeprops) | interface | `screens/ScreenFrame.tsx` | The frame's props: its look, title, header tabs and actions, and what it holds. |
 | [`ScreenFrame`](#screenframe) | function | `screens/ScreenFrame.tsx` | A screen's root: the chat's tokens and theme, a header, and a body that knows its layout. |
+| [`ScreenTab`](#screentab) | interface | `screens/ScreenTabs.tsx` | One tab: its value, its name, and an optional count. |
+| [`ScreenTabsProps`](#screentabsprops) | interface | `screens/ScreenTabs.tsx` | A tab row's props: the tabs, the chosen one, what choosing does, and the row's name. |
+| [`ScreenTabs`](#screentabs) | function | `screens/ScreenTabs.tsx` | A row of tabs in igni's portal style. |
 
 ## ScreenLayout
 
@@ -74,32 +78,42 @@ Whether a screen of this layout and width takes its compact form.
 
 **Also** [`ScreenLayout`](/docs/sdk/chat-react/reference-the-screen-frame#screenlayout).
 
+## ScreenActionsContext
+
+```typescript
+const ScreenActionsContext = createContext<HTMLElement | null>(null)
+```
+
+Where a host's own header takes a screen's actions (`<ChatLauncher>` provides its panel header's); `null` keeps them in the screen's header.
+
 ## ScreenFrameProps
 
 ```typescript
 interface ScreenFrameProps extends ScreenLook
 ```
 
-The frame's props: its look, title, header actions and what it holds.
+The frame's props: its look, title, header tabs and actions, and what it holds.
 
 **Also** [`ScreenLook`](/docs/sdk/chat-react/reference-the-screen-frame#screenlook).
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `title` | field | `string` | The screen's heading, also its accessible name. |
-| `actions?` | field | `ReactNode` | Controls drawn at the right of the header. |
+| `actions?` | field | `ReactNode` | Controls drawn at the right of the header (or in the host's header, through `ScreenActionsContext`). |
+| `tabs?` | field | `ReactNode` | Tabs drawn beside the title, as the portal places them. |
 | `children` | field | `(compact: boolean) => ReactNode` | The screen's body, given whether the frame is compact. |
 
 ## ScreenFrame
 
 ```typescript
-function ScreenFrame({ title, actions, children, theme, tokens, layout = "auto", className }: ScreenFrameProps)
+function ScreenFrame({ title, actions, tabs, children, theme, tokens, layout = "auto", className }: ScreenFrameProps)
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `title` | `string` | required | Not documented yet. |
 | `actions` | `ReactNode` | optional | Not documented yet. |
+| `tabs` | `ReactNode` | optional | Not documented yet. |
 | `children` | `(compact: boolean) => ReactNode` | required | Not documented yet. |
 | `theme` | — | optional | Not documented yet. |
 | `tokens` | — | optional | Not documented yet. |
@@ -109,3 +123,51 @@ function ScreenFrame({ title, actions, children, theme, tokens, layout = "auto",
 A screen's root: the chat's tokens and theme, a header, and a body that knows its layout.
 
 **Also** [`ScreenFrameProps`](/docs/sdk/chat-react/reference-the-screen-frame#screenframeprops).
+
+## ScreenTab
+
+```typescript
+interface ScreenTab<V extends string>
+```
+
+One tab: its value, its name, and an optional count.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `value` | field | `V` | What choosing the tab sets. |
+| `label` | field | `string` | The tab's name. |
+| `count?` | field | `number` | A number shown in a pill beside the name. |
+
+## ScreenTabsProps
+
+```typescript
+interface ScreenTabsProps<V extends string>
+```
+
+A tab row's props: the tabs, the chosen one, what choosing does, and the row's name.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `tabs` | field | `readonly ScreenTab<V>[]` | The tabs, in order. |
+| `value` | field | `V` | The chosen tab's value. |
+| `onChange` | field | `(value: V) => void` | Called with a tab's value when it is chosen. |
+| `label` | field | `string` | The row's accessible name. |
+| `controls?` | field | `string` | The id of what the tabs filter, for `aria-controls`. |
+
+## ScreenTabs
+
+```typescript
+function ScreenTabs<V extends string>({ tabs, value, onChange, label, controls }: ScreenTabsProps<V>)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `tabs` | — | optional | Not documented yet. |
+| `value` | — | optional | Not documented yet. |
+| `onChange` | — | optional | Not documented yet. |
+| `label` | — | optional | Not documented yet. |
+| `controls` | — | optional | Not documented yet. |
+
+A row of tabs in igni's portal style.
+
+**Also** [`ScreenTabsProps`](/docs/sdk/chat-react/reference-the-screen-frame#screentabsprops).

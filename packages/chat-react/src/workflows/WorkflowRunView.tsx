@@ -69,6 +69,8 @@ function PhaseRow({ phase, now }: { phase: RunPhase; now: number }) {
 export function WorkflowRunView({ run, onCancel, onRetry, now = Date.now() }: WorkflowRunViewProps) {
   const running = run.status === "running";
   const argKeys = Object.keys(run.args);
+  const calls = [...run.phases.flatMap((p) => p.agents), ...run.loose];
+  const done = calls.filter((a) => a.status !== "running").length;
   return (
     <article className="igni-wf-run" data-status={run.status} aria-label={`Run of ${run.name}`}>
       <header className="igni-wf-run-head">
@@ -88,6 +90,19 @@ export function WorkflowRunView({ run, onCancel, onRetry, now = Date.now() }: Wo
           )}
         </span>
       </header>
+      {calls.length > 0 && (
+        <div
+          className="igni-wf-progress"
+          role="progressbar"
+          aria-label="Agent calls finished"
+          aria-valuemin={0}
+          aria-valuemax={calls.length}
+          aria-valuenow={done}
+          data-status={run.status}
+        >
+          <span className="igni-wf-progress-fill" style={{ transform: `scaleX(${done / calls.length})` }} />
+        </div>
+      )}
       {run.retryOf && <p className="igni-screen-note">Retry of run {run.retryOf}</p>}
       {run.status === "failed" && run.error && (
         <p className="igni-screen-error" role="alert">

@@ -11,7 +11,7 @@ import { ApprovalCard } from "../items/ApprovalCard.js";
 import type { ApprovalDecision } from "../events.js";
 import type { ApprovalItem } from "../model.js";
 import { Button } from "../page/Button.js";
-import { BackButton, EmptyNote, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { BackButton, EmptyNote, RefreshButton, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { foldApproval, markAnswered } from "./approvals.js";
 import { applyEvent, fromDetail, type RunState } from "./runModel.js";
@@ -43,6 +43,12 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
   const [run, setRun] = useState<RunState | null>(null);
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [now, setNow] = useState(() => Date.now());
+  // Which way the last move went, into a detail or back to the lists; it picks the compact entrance.
+  const [nav, setNav] = useState<"forward" | "back">("forward");
+  const go = (next: View) => {
+    setNav(next.kind === "none" ? "back" : "forward");
+    setView(next);
+  };
   const held = useRef<Held>(new Map());
   const selected = view.kind === "run" ? view.id : "";
 
@@ -163,10 +169,10 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
   const startWorkflow = view.kind === "start" ? workflows?.find((w) => w.name === view.name) : undefined;
 
   const lists = (
-    <div className="igni-screen-lists">
+    <div className="igni-screen-lists" data-enter={nav}>
       <section aria-label="Available workflows" className="igni-screen-section">
         <h3 className="igni-screen-subtitle">Available</h3>
-        {workflows === null && !error && <EmptyNote>Reading workflows…</EmptyNote>}
+        {workflows === null && !error && <Skeleton label="Reading workflows" />}
         {workflows?.length === 0 && <EmptyNote>No workflows in this workspace.</EmptyNote>}
         <ul className="igni-screen-list">
           {workflows?.map((w) => (
@@ -175,7 +181,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
                 type="button"
                 className="igni-screen-item"
                 aria-current={view.kind === "start" && view.name === w.name ? "true" : undefined}
-                onClick={() => setView({ kind: "start", name: w.name })}
+                onClick={() => go({ kind: "start", name: w.name })}
               >
                 <span className="igni-screen-item-title">{w.name}</span>
                 {w.description && <span className="igni-screen-item-sub">{w.description}</span>}
@@ -186,7 +192,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
       </section>
       <section aria-label="Runs" className="igni-screen-section">
         <h3 className="igni-screen-subtitle">Runs</h3>
-        {runs === null && !error && <EmptyNote>Reading runs…</EmptyNote>}
+        {runs === null && !error && <Skeleton label="Reading runs" />}
         {runs?.length === 0 && <EmptyNote>No runs yet.</EmptyNote>}
         <ul className="igni-screen-list">
           {runs?.map((r) => (
@@ -195,7 +201,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
                 type="button"
                 className="igni-screen-item"
                 aria-current={selected === r.workflow_run_id ? "true" : undefined}
-                onClick={() => setView({ kind: "run", id: r.workflow_run_id })}
+                onClick={() => go({ kind: "run", id: r.workflow_run_id })}
               >
                 <span className="igni-screen-item-title">
                   {r.name} <StatusPill status={r.state} />
@@ -209,17 +215,13 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
     </div>
   );
 
-  const back = () => setView(NONE);
+  const back = () => go(NONE);
 
   return (
     <ScreenFrame
       title={title}
       {...look}
-      actions={
-        <Button variant="secondary" size="sm" onClick={() => void refreshRuns()}>
-          Refresh
-        </Button>
-      }
+      actions={<RefreshButton onClick={() => void refreshRuns()} />}
     >
       {(compact) => {
         const detail =
@@ -242,7 +244,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
                   onRetry={retry}
                 />
               ) : (
-                <EmptyNote>Reading the run…</EmptyNote>
+                <Skeleton label="Reading the run" rows={4} />
               )}
             </>
           ) : (
@@ -251,6 +253,14 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
         return (
           <>
             {error && <ErrorNote>{error}</ErrorNote>}
+            {compact ? (
+              view.kind === "none" ? lists : <div className="igni-screen-detail" data-enter="forward">{detail}</div>
+            ) : (
+              <div className="igni-screen-split">
+                {lists}
+                <div className="igni-screen-detail">{detail}</div>
+              </div>
+            )}
             {pending.length > 0 && (
               <section aria-label="Waiting for you" className="igni-screen-section igni-screen-approvals">
                 <h3 className="igni-screen-subtitle">Waiting for you</h3>
@@ -258,14 +268,6 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
                   <ApprovalCard key={item.id} item={item} onDecide={decide(item)} />
                 ))}
               </section>
-            )}
-            {compact ? (
-              view.kind === "none" ? lists : <div className="igni-screen-detail">{detail}</div>
-            ) : (
-              <div className="igni-screen-split">
-                {lists}
-                <div className="igni-screen-detail">{detail}</div>
-              </div>
             )}
           </>
         );

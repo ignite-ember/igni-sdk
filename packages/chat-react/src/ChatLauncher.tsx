@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import { Chat, ChatBarContext, type ChatProps } from "./Chat.js";
+import { ScreenActionsContext } from "./screens/ScreenFrame.js";
 import {
   ChatBubbleIcon,
   CheckIcon,
@@ -161,9 +162,32 @@ export function ChatLauncher({
   const menu = useRef<HTMLDivElement>(null);
   const items = useRef(new Map<string, HTMLButtonElement>());
   const [menuOpen, setMenuOpen] = useState(false);
+  // Each view's own place in the header, for the actions its screen hosts there.
+  const [slots, setSlots] = useState<Readonly<Record<string, HTMLElement>>>({});
+  const slotRefs = useRef(new Map<string, (el: HTMLElement | null) => void>());
+  // One stable callback per view, so React does not detach and reattach it on every render.
+  const slotRef = (id: string) => {
+    let ref = slotRefs.current.get(id);
+    if (!ref) {
+      ref = (el: HTMLElement | null) =>
+        setSlots((known) => {
+          if (el ? known[id] === el : !(id in known)) return known;
+          const next = { ...known };
+          if (el) next[id] = el;
+          else delete next[id];
+          return next;
+        });
+      slotRefs.current.set(id, ref);
+    }
+    return ref;
+  };
   const labelOf = (id: string) => (id === CHAT_TAB ? chatTabLabel : (tabs?.find((t) => t.id === id)?.label ?? id));
 
+  // Which way the last switch went: into a view, or back to the chat; it picks the panel body's entrance.
+  const [nav, setNav] = useState<"forward" | "back" | undefined>(undefined);
+
   const showTab = (id: string) => {
+    if (id !== current) setNav(id === CHAT_TAB ? "back" : "forward");
     setTab(id);
     setVisited((seen) => (seen.has(id) ? seen : new Set([...seen, id])));
     if (id !== current) onTabChange?.(id);
@@ -340,6 +364,7 @@ export function ChatLauncher({
           role="dialog"
           aria-labelledby={titleId}
           aria-modal={sheet ? true : undefined}
+          data-nav={nav}
           hidden={!open}
         >
           <header className="igni-chat-launcher-head">
@@ -356,7 +381,7 @@ export function ChatLauncher({
                 <ChevronLeftIcon />
               </button>
             )}
-            <div className="igni-chat-launcher-titles">
+            <div key={current} className="igni-chat-launcher-titles">
               <div id={titleId} className="igni-chat-launcher-title">
                 {current === CHAT_TAB ? title : labelOf(current)}
               </div>
@@ -366,6 +391,9 @@ export function ChatLauncher({
                 <div className="igni-chat-launcher-subtitle">{title}</div>
               )}
             </div>
+            {tabs?.map((t) => (
+              <span key={t.id} ref={slotRef(t.id)} className="igni-chat-launcher-view-actions" hidden={current !== t.id} />
+            ))}
             {hasTabs && (
               <span className="igni-chat-launcher-more">
                 <button
@@ -430,7 +458,7 @@ export function ChatLauncher({
                   className="igni-chat-launcher-body igni-chat-launcher-screen"
                   hidden={current !== t.id}
                 >
-                  {t.content}
+                  <ScreenActionsContext.Provider value={slots[t.id] ?? null}>{t.content}</ScreenActionsContext.Provider>
                 </div>
               ),
           )}

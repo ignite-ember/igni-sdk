@@ -8,9 +8,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { UploadIcon } from "../Icons.js";
 import { PlainMarkdown } from "../markdown/PlainMarkdown.js";
 import { Button } from "../page/Button.js";
-import { BackButton, EmptyNote, ErrorNote, messageOf } from "../screens/parts.js";
+import { BackButton, EmptyNote, RefreshButton, Skeleton, ErrorNote, messageOf } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { baseName, browse, classify, find, looksBinary, parentDir } from "./fileModel.js";
 import type { FileBytes, FilesTransport, TextFile, WorkspaceFiles } from "./transport.js";
@@ -57,6 +58,7 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
   const [preview, setPreview] = useState<Preview>({ state: "none" });
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [uploading, setUploading] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const opening = useRef("");
 
@@ -104,6 +106,7 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
     if (!list || !transport.upload) return;
     const failures: string[] = [];
     for (const file of Array.from(list)) {
+      setUploading(file.name);
       try {
         const stored = await transport.upload(file);
         setNote(`Uploaded ${file.name}.`);
@@ -112,6 +115,7 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
         failures.push(`${file.name}: ${messageOf(e)}`);
       }
     }
+    setUploading(null);
     if (picker.current) picker.current.value = "";
     await reload();
     if (failures.length > 0) setError(failures.join("; "));
@@ -152,7 +156,7 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
           })}
         </nav>
       )}
-      {files === null && !error && <EmptyNote>Reading the workspace…</EmptyNote>}
+      {files === null && !error && <Skeleton label="Reading the workspace" rows={5} />}
       {files !== null && entries.length === 0 && <EmptyNote>{searching ? "No file matches." : "This folder is empty."}</EmptyNote>}
       <ul className="igni-screen-list">
         {!searching && dir && (
@@ -191,7 +195,7 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
     if (preview.state === "none") return <EmptyNote>Pick a file to preview it.</EmptyNote>;
     const { path } = preview;
     return (
-      <article className="igni-files-view" aria-label={baseName(path)}>
+      <article key={path} className="igni-files-view" aria-label={baseName(path)}>
         <header className="igni-wf-run-head">
           {compact && <BackButton onClick={() => setPreview({ state: "none" })} />}
           <h3 className="igni-wf-run-name" title={path}>
@@ -203,7 +207,7 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
             </Button>
           </span>
         </header>
-        {preview.state === "loading" && <EmptyNote>Reading…</EmptyNote>}
+        {preview.state === "loading" && <Skeleton label={`Reading ${baseName(path)}`} rows={6} />}
         {preview.state === "error" && <ErrorNote>{preview.message}</ErrorNote>}
         {preview.state === "binary" && <EmptyNote>No preview for this kind of file. Download it to open it.</EmptyNote>}
         {preview.state === "image" && (
@@ -233,12 +237,10 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
       {...look}
       actions={
         <>
-          <Button variant="secondary" size="sm" onClick={() => void reload()}>
-            Refresh
-          </Button>
+          <RefreshButton onClick={() => void reload()} />
           {canUpload && (
             <>
-              <Button variant="primary" size="sm" onClick={() => picker.current?.click()}>
+              <Button variant="primary" size="sm" icon={<UploadIcon size={14} />} onClick={() => picker.current?.click()}>
                 Upload
               </Button>
               <input
@@ -257,7 +259,15 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
       {(compact) => (
         <>
           {error && <ErrorNote>{error}</ErrorNote>}
-          {note && (
+          {uploading && (
+            <div className="igni-upload" role="progressbar" aria-label={`Uploading ${uploading}`}>
+              <span className="igni-screen-note">Uploading {uploading}…</span>
+              <span className="igni-upload-track" aria-hidden="true">
+                <span className="igni-upload-bar" />
+              </span>
+            </div>
+          )}
+          {note && !uploading && (
             <p className="igni-screen-note" role="status">
               {note}
             </p>

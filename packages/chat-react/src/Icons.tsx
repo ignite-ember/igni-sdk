@@ -255,6 +255,26 @@ export function MenuIcon({ size = 15 }: IconProps) {
   );
 }
 
+/** Two arrows chasing each other: read again. */
+export function RefreshIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M13 3.5v3h-3" />
+      <path d="M12.6 6.5A5 5 0 1 0 13 9.5" />
+    </Svg>
+  );
+}
+
+/** An arrow up into a tray: send a file. */
+export function UploadIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 10.5V2.5M5 5.5l3-3 3 3" />
+      <path d="M2.5 10.5v2.5h11v-2.5" />
+    </Svg>
+  );
+}
+
 /** Three dots: more choices. */
 export function MoreIcon({ size = 15 }: IconProps) {
   return (

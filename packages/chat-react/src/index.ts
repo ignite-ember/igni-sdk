@@ -24,8 +24,10 @@ export {
   type ChatFeatures,
 } from "./features.js";
 export { TOKEN_PROPERTIES, tokenStyle, type ChatTokens } from "./tokens.js";
+export { ScreenTabs, type ScreenTab, type ScreenTabsProps } from "./screens/ScreenTabs.js";
 export {
   SCREEN_COMPACT_BELOW,
+  ScreenActionsContext,
   ScreenFrame,
   isCompact,
   useElementWidth,

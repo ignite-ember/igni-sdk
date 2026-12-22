@@ -6,7 +6,8 @@
  * layout picked from the frame's own width, as `<Chat>` picks its own.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { tokenStyle, type ChatTokens } from "../tokens.js";
 
@@ -45,20 +46,26 @@ export function isCompact(layout: ScreenLayout, width: number): boolean {
   return layout === "compact" || (layout === "auto" && width > 0 && width < SCREEN_COMPACT_BELOW);
 }
 
-/** The frame's props: its look, title, header actions and what it holds. */
+/** Where a host's own header takes a screen's actions (`<ChatLauncher>` provides its panel header's); `null` keeps them in the screen's header. */
+export const ScreenActionsContext = createContext<HTMLElement | null>(null);
+
+/** The frame's props: its look, title, header tabs and actions, and what it holds. */
 export interface ScreenFrameProps extends ScreenLook {
   /** The screen's heading, also its accessible name. */
   title: string;
-  /** Controls drawn at the right of the header. */
+  /** Controls drawn at the right of the header (or in the host's header, through `ScreenActionsContext`). */
   actions?: ReactNode;
+  /** Tabs drawn beside the title, as the portal places them. */
+  tabs?: ReactNode;
   /** The screen's body, given whether the frame is compact. */
   children: (compact: boolean) => ReactNode;
 }
 
 /** A screen's root: the chat's tokens and theme, a header, and a body that knows its layout. */
-export function ScreenFrame({ title, actions, children, theme, tokens, layout = "auto", className }: ScreenFrameProps) {
+export function ScreenFrame({ title, actions, tabs, children, theme, tokens, layout = "auto", className }: ScreenFrameProps) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const compact = isCompact(layout, useElementWidth(root));
+  const elsewhere = useContext(ScreenActionsContext);
   return (
     <section
       ref={setRoot}
@@ -68,10 +75,14 @@ export function ScreenFrame({ title, actions, children, theme, tokens, layout = 
       style={tokenStyle(tokens)}
       aria-label={title}
     >
-      <header className="igni-screen-head">
-        <h2 className="igni-screen-title">{title}</h2>
-        {actions && <div className="igni-screen-actions">{actions}</div>}
+      <header className="igni-screen-head" data-tabs={tabs ? "" : undefined}>
+        <div className="igni-screen-titles">
+          <h2 className="igni-screen-title">{title}</h2>
+          {tabs}
+        </div>
+        {actions && !elsewhere && <div className="igni-screen-actions">{actions}</div>}
       </header>
+      {actions && elsewhere && createPortal(<span className="igni-chat igni-screen-actions igni-screen-actions--hosted">{actions}</span>, elsewhere)}
       <div className="igni-screen-body">{children(compact)}</div>
     </section>
   );

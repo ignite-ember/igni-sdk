@@ -1,9 +1,9 @@
 "use client";
 /** Small pieces the screens share: a status pill, durations and times, and an error line. */
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
-import { ChevronIcon } from "../Icons.js";
+import { ChevronIcon, RefreshIcon } from "../Icons.js";
 import { Button } from "../page/Button.js";
 
 /** How a status reads at a glance: working, good, a warning, bad, or quiet. */
@@ -90,5 +90,35 @@ export function BackButton({ onClick }: { onClick: () => void }) {
     >
       Back
     </Button>
+  );
+}
+
+/** Read the screen again: an icon button, named and titled "Refresh". */
+export function RefreshButton({ onClick }: { onClick: () => void }) {
+  return <Button variant="icon" label="Refresh" className="igni-screen-icon-button" icon={<RefreshIcon />} onClick={onClick} />;
+}
+
+/** A list still loading: shimmering placeholder rows, read out as `label`. */
+export function Skeleton({ label, rows = 3 }: { label: string; rows?: number }) {
+  return (
+    <div className="igni-skeleton" role="status" aria-label={label}>
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={i} className="igni-skeleton-row" aria-hidden="true" />
+      ))}
+    </div>
+  );
+}
+
+/** Content that opens and closes with its height; shut, it is out of the Tab order and hidden from screen readers. */
+export function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  // Set on the element itself: React 18 does not pass a boolean `inert`.
+  useEffect(() => {
+    box.current?.toggleAttribute("inert", !open);
+  }, [open]);
+  return (
+    <div ref={box} className="igni-collapse" data-open={open || undefined} aria-hidden={!open || undefined}>
+      <div className="igni-collapse-inner">{children}</div>
+    </div>
   );
 }

@@ -18,6 +18,7 @@ vi.mock("react-virtuoso", async () => {
 });
 
 import { CHAT_TAB, ChatLauncher } from "./ChatLauncher.js";
+import { ScreenFrame } from "./screens/ScreenFrame.js";
 import type { ChatTransport } from "./transport.js";
 
 afterEach(cleanup);
@@ -183,5 +184,26 @@ describe("<ChatLauncher tabs>", () => {
     act(() => more().click());
     expect(item("Ask").getAttribute("aria-checked")).toBe("true");
     expect(CHAT_TAB).toBe("chat");
+  });
+
+  it("puts each view's actions in the panel header, only while that view is open", () => {
+    const views = [
+      { id: "workflows", label: "Workflows", content: <ScreenFrame title="Workflows" actions={<button>Refresh runs</button>}>{() => <p>runs</p>}</ScreenFrame> },
+      { id: "files", label: "Files", content: <ScreenFrame title="Files" actions={<button>Upload</button>}>{() => <p>files</p>}</ScreenFrame> },
+    ];
+    render(<ChatLauncher chat={{ transport: transport() }} tabs={views} defaultTab="workflows" defaultOpen />);
+    const head = document.querySelector(".igni-chat-launcher-head") as HTMLElement;
+    const shown = (name: string) => {
+      const button = within(head).queryByRole("button", { name, hidden: true });
+      return Boolean(button && !button.closest("[hidden]"));
+    };
+    expect(shown("Refresh runs")).toBe(true);
+    expect(within(head).queryByRole("button", { name: "Upload", hidden: true })).toBeNull();
+    fireEvent.click(more());
+    fireEvent.click(item("Files"));
+    expect(shown("Upload")).toBe(true);
+    expect(shown("Refresh runs")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Back to Chat" }));
+    expect(shown("Upload")).toBe(false);
   });
 });

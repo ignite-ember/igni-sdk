@@ -9,6 +9,7 @@
 import { useId, useState, type FormEvent } from "react";
 
 import { Button } from "../page/Button.js";
+import { Collapse } from "../screens/parts.js";
 import { browserZone, TimeZonePicker } from "../screens/TimeZonePicker.js";
 import { readArgs } from "../workflows/StartWorkflowForm.js";
 import type { ScheduledTaskInfo, ScheduledTaskSpec } from "./transport.js";
@@ -147,8 +148,8 @@ export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleForm
       ) : (
         <textarea id={`${id}-desc`} className="igni-screen-input" rows={3} value={draft.description} onChange={(e) => set("description", e.target.value)} />
       )}
-      {draft.kind === "workflow" && (
-        <>
+      <Collapse open={draft.kind === "workflow"}>
+        <div className="igni-screen-stack">
           <label className="igni-screen-label" htmlFor={`${id}-wf`}>
             Workflow
           </label>
@@ -168,8 +169,8 @@ export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleForm
             Input (a JSON object)
           </label>
           <textarea id={`${id}-args`} className="igni-screen-input igni-screen-code" rows={3} spellCheck={false} value={draft.args} onChange={(e) => set("args", e.target.value)} />
-        </>
-      )}
+        </div>
+      </Collapse>
       <fieldset className="igni-screen-choice">
         <legend className="igni-screen-label">When</legend>
         <label>
