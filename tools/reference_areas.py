@@ -199,7 +199,8 @@ NPM_AREAS: Mapping[str, list[Area]] = {
             "The site widget",
             ("ChatLauncher.tsx",),
             "`<ChatLauncher>`: a corner button that opens `<Chat>` in a "
-            "small panel on the host's site.",
+            "small panel on the host's site, with the host's own screens as "
+            "tabs beside it.",
         ),
         Area(
             "the-workflows-screen",
@@ -219,7 +220,12 @@ NPM_AREAS: Mapping[str, list[Area]] = {
         Area(
             "the-schedules-screen",
             "The schedules screen",
-            ("schedules/Schedules.tsx", "schedules/ScheduleForm.tsx", "schedules/transport.ts"),
+            (
+                "schedules/Schedules.tsx",
+                "schedules/ScheduleForm.tsx",
+                "schedules/transport.ts",
+                "screens/TimeZonePicker.tsx",
+            ),
             "`<Schedules>` from `@ignite-ember/chat-react/schedules`: list, "
             "make, change, delete, run now and cancel scheduled tasks, and "
             "read each task's runs.",

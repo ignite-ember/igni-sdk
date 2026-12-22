@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PlainMarkdown } from "../markdown/PlainMarkdown.js";
 import { Button } from "../page/Button.js";
-import { EmptyNote, ErrorNote, messageOf } from "../screens/parts.js";
+import { BackButton, EmptyNote, ErrorNote, messageOf } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { baseName, browse, classify, find, looksBinary, parentDir } from "./fileModel.js";
 import type { FileBytes, FilesTransport, TextFile, WorkspaceFiles } from "./transport.js";
@@ -193,11 +193,7 @@ export function Files({ transport, readOnly = false, onUploaded, title = "Files"
     return (
       <article className="igni-files-view" aria-label={baseName(path)}>
         <header className="igni-wf-run-head">
-          {compact && (
-            <Button variant="secondary" size="sm" onClick={() => setPreview({ state: "none" })}>
-              Back
-            </Button>
-          )}
+          {compact && <BackButton onClick={() => setPreview({ state: "none" })} />}
           <h3 className="igni-wf-run-name" title={path}>
             {baseName(path)}
           </h3>

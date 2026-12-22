@@ -3,6 +3,9 @@
 
 import type { ReactNode } from "react";
 
+import { ChevronIcon } from "../Icons.js";
+import { Button } from "../page/Button.js";
+
 /** How a status reads at a glance: working, good, a warning, bad, or quiet. */
 export type Tone = "running" | "good" | "warn" | "bad" | "muted";
 
@@ -69,4 +72,23 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 /** A quiet line for an empty or loading state. */
 export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="igni-screen-empty">{children}</p>;
+}
+
+/** The compact layout's way back from a detail to its list: small, at the start, with a chevron. */
+export function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="igni-screen-back"
+      icon={
+        <span className="igni-screen-back-icon" aria-hidden="true">
+          <ChevronIcon size={12} />
+        </span>
+      }
+      onClick={onClick}
+    >
+      Back
+    </Button>
+  );
 }

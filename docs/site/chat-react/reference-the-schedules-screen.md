@@ -18,6 +18,14 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`draftOf`](#draftof) | function | `schedules/ScheduleForm.tsx` | A draft from a task to change, or an empty one. |
 | [`specOf`](#specof) | function | `schedules/ScheduleForm.tsx` | The spec a draft asks for, or why it cannot be saved. |
 | [`ScheduleForm`](#scheduleform) | function | `schedules/ScheduleForm.tsx` | The form that makes or changes a scheduled task. |
+| [`FALLBACK_ZONES`](#fallback-zones) | const | `screens/TimeZonePicker.tsx` | The zones used where the browser cannot list its own (`Intl.supportedValuesOf`). |
+| [`CURRENT_NAMES`](#current-names) | const | `screens/TimeZonePicker.tsx` | Older names some browsers still list, and the IANA name people search for today. |
+| [`timeZones`](#timezones) | function | `screens/TimeZonePicker.tsx` | Every IANA zone this browser knows, by its current name, with `UTC` first; the fallback list where it cannot say. |
+| [`browserZone`](#browserzone) | function | `screens/TimeZonePicker.tsx` | The browser's own zone; `UTC` when it cannot say. |
+| [`zoneOffset`](#zoneoffset) | function | `screens/TimeZonePicker.tsx` | A zone's offset from UTC at `when`, as `UTC+01:00`; empty for a zone the browser does not know. |
+| [`filterZones`](#filterzones) | function | `screens/TimeZonePicker.tsx` | The zones whose name or offset contains `query` (case, `_` and spaces aside). |
+| [`TimeZonePickerProps`](#timezonepickerprops) | interface | `screens/TimeZonePicker.tsx` | A time zone picker's props: the zone, what a pick does, and its label. |
+| [`TimeZonePicker`](#timezonepicker) | function | `screens/TimeZonePicker.tsx` | Pick an IANA time zone: type to filter, arrows to step, Enter to choose, Escape to leave. |
 
 ## SchedulesProps
 
@@ -170,3 +178,94 @@ function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleFormProps)
 The form that makes or changes a scheduled task.
 
 **Also** [`ScheduleFormProps`](/docs/sdk/chat-react/reference-the-schedules-screen#scheduleformprops).
+
+## FALLBACK_ZONES
+
+```typescript
+const FALLBACK_ZONES: readonly string[]
+```
+
+The zones used where the browser cannot list its own (`Intl.supportedValuesOf`).
+
+## CURRENT_NAMES
+
+```typescript
+const CURRENT_NAMES: Readonly<Record<string, string>>
+```
+
+Older names some browsers still list, and the IANA name people search for today.
+
+## timeZones
+
+```typescript
+function timeZones(): string[]
+```
+
+Every IANA zone this browser knows, by its current name, with `UTC` first; the fallback list where it cannot say.
+
+## browserZone
+
+```typescript
+function browserZone(): string
+```
+
+The browser's own zone; `UTC` when it cannot say.
+
+## zoneOffset
+
+```typescript
+function zoneOffset(zone: string, when: Date = new Date()): string
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `zone` | `string` | required | Not documented yet. |
+| `when` | `Date` | `new Date()` | Not documented yet. |
+
+A zone's offset from UTC at `when`, as `UTC+01:00`; empty for a zone the browser does not know.
+
+## filterZones
+
+```typescript
+function filterZones(zones: readonly string[], query: string, offsets: ReadonlyMap<string, string>): string[]
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `zones` | `readonly string[]` | required | Not documented yet. |
+| `query` | `string` | required | Not documented yet. |
+| `offsets` | `ReadonlyMap<string, string>` | required | Not documented yet. |
+
+The zones whose name or offset contains `query` (case, `_` and spaces aside).
+
+## TimeZonePickerProps
+
+```typescript
+interface TimeZonePickerProps
+```
+
+A time zone picker's props: the zone, what a pick does, and its label.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `value` | field | `string` | The zone chosen; empty for none yet. |
+| `onChange` | field | `(zone: string) => void` | Called with the zone the person picks. |
+| `labelledBy?` | field | `string` | The id of the element that labels the picker. |
+| `zones?` | field | `readonly string[]` | The zones offered; every zone the browser knows by default. |
+
+## TimeZonePicker
+
+```typescript
+function TimeZonePicker({ value, onChange, labelledBy, zones }: TimeZonePickerProps)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `value` | `string` | required | Not documented yet. |
+| `onChange` | `(zone: string) => void` | required | Not documented yet. |
+| `labelledBy` | `string` | optional | Not documented yet. |
+| `zones` | `readonly string[]` | optional | Not documented yet. |
+
+Pick an IANA time zone: type to filter, arrows to step, Enter to choose, Escape to leave.
+
+**Also** [`TimeZonePickerProps`](/docs/sdk/chat-react/reference-the-schedules-screen#timezonepickerprops).

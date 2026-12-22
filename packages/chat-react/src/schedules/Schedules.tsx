@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { PlainMarkdown } from "../markdown/PlainMarkdown.js";
 import { Button } from "../page/Button.js";
-import { EmptyNote, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { BackButton, EmptyNote, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { ScheduleForm } from "./ScheduleForm.js";
 import type { ScheduledRunInfo, ScheduledTaskInfo, ScheduledTaskSpec, SchedulesTransport } from "./transport.js";
@@ -189,9 +189,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
     return (
       <article className="igni-sched-task" aria-label={`Task ${open.description}`}>
         {compact && (
-          <Button variant="secondary" size="sm" onClick={back}>
-            Back
-          </Button>
+          <BackButton onClick={back} />
         )}
         <header className="igni-wf-run-head">
           <h3 className="igni-wf-run-name">{open.description}</h3>

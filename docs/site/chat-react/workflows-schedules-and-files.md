@@ -2,7 +2,7 @@
 
 # Workflows, schedules and files
 
-Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). They share the chat's theme tokens, light and dark, and lay themselves out compact below 640px (`layout` forces either form). Load `screens.css` after `chat.css`.
+Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (`<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
 
 ```tsx
 import { Workflows } from "@ignite-ember/chat-react/workflows";
@@ -17,7 +17,7 @@ import "@ignite-ember/chat-react/screens.css";
 ```
 
 - **`<Workflows>`** lists the workflows a session can run and its runs, starts one with a JSON input, follows a run live (phases, agent calls, log, result) from `get_workflow_run` and the `workflow_event` pushes after its `last_seq`, cancels it, and retries an ended one (`retry_workflow_run`, igni-core 1.0.30 and later). A workflow's approval questions are answered in place with the chat's `ApprovalCard` when the transport has `subscribeApprovals` and `approve`.
-- **`<Schedules>`** lists scheduled tasks with filters and search, shows a task's runs, and makes, changes, deletes, runs now and cancels tasks. A task runs a prompt or starts a workflow, on words igni reads (`daily at 9am`) or a cron expression, in a time zone, with retries. The form offers Ask and Strict only: Auto is the person's to set, in igni's own window. Create, update and delete need igni-core 1.0.30 or later.
+- **`<Schedules>`** lists scheduled tasks with filters and search, shows a task's runs, and makes, changes, deletes, runs now and cancels tasks. A task runs a prompt or starts a workflow, on words igni reads (`daily at 9am`) or a cron expression, in a time zone, with retries. The time zone is picked from every IANA zone the browser knows, with its UTC offset, typed to filter (`TimeZonePicker`), starting at the browser's own. The form offers Ask and Strict only: Auto is the person's to set, in igni's own window. Create, update and delete need igni-core 1.0.30 or later.
 - **`<Files>`** browses the session's workspace by folder (from `complete_files`), searches every path, previews text, Markdown and images (`read_file`, `read_file_bytes`), downloads any file, and uploads files for the session (`upload_attachment`) unless `readOnly`.
 
 Each transport method names the RPC it stands for; a method marked optional can be left out, and the screen then offers nothing for it.

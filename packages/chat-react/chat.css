@@ -2988,6 +2988,89 @@
   flex: 1;
   min-height: 0;
 }
+.igni-chat-launcher-body[hidden],
+.igni-chat-launcher-bar[hidden] {
+  display: none;
+}
+
+/* The optional tab bar: igni's segmented control, under the header. */
+.igni-chat-launcher-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin: var(--space-4, 8px) var(--space-6, 12px) 0;
+  padding: 3px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--bg-inset);
+  border: 1px solid var(--border-soft);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.igni-chat-launcher-tabs::-webkit-scrollbar {
+  display: none;
+}
+.igni-chat-launcher-tab {
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 0 var(--space-6, 12px);
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-md, 13px);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.igni-chat-launcher-tab:hover {
+  color: var(--fg);
+}
+.igni-chat-launcher-tab[aria-selected="true"] {
+  background: var(--bg-surface);
+  color: var(--fg);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 14%, transparent), 0 0 0 1px var(--border-soft);
+}
+.igni-chat-launcher-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.igni-chat-launcher-screen {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-4, 8px);
+}
+.igni-chat-launcher-screen > .igni-chat {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+/* The tab already names the screen: its own heading is kept for screen readers only. */
+.igni-chat-launcher-screen .igni-screen-head {
+  justify-content: flex-end;
+  min-height: 0;
+  padding-top: var(--space-2, 4px);
+  padding-bottom: var(--space-4, 8px);
+  border-bottom: 0;
+  background: transparent;
+}
+.igni-chat-launcher-screen .igni-screen-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.igni-chat-launcher-screen .igni-screen-head:not(:has(.igni-screen-actions)) {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .igni-chat-launcher-tab {
+    transition: none;
+  }
+}
 
 @media (max-width: 479px) {
   /* The sheet covers the page and has its own minimise and close. */

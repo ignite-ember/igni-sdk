@@ -21,4 +21,17 @@ import "@ignite-ember/chat-react/chat.css";
 - **On a phone.** Below 480px the panel is a full-screen sheet: the launcher hides under it, the page behind does not scroll, Tab stays inside it, and it respects the screen's safe areas.
 - **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble; `launcherLabel` and `closeLabel` are its accessible names while shut and open ("Open chat", "Hide chat"; an unread reply adds ", new messages"). `avatar` sits before the title, and over the home page's greeting unless `chat.mark` is given (igni's mark by default).
 
+- **More screens, as tabs.** `tabs` adds the host's own screens beside the chat, under a tab bar (igni's segmented control; an ARIA tablist the arrow keys, Home and End move through). Each tab is `{ id, label, content }`; the chat's own tab comes first (`chatTabLabel`, "Chat" by default). A tab's screen mounts on first visit and stays, so it keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` the panel is the chat alone.
+
+```tsx
+<ChatLauncher
+  chat={{ transport: chat }}
+  tabs={[
+    { id: "workflows", label: "Workflows", content: <Workflows transport={workflows} layout="compact" /> },
+    { id: "schedules", label: "Schedules", content: <Schedules transport={schedules} layout="compact" /> },
+    { id: "files", label: "Files", content: <Files transport={files} layout="compact" /> },
+  ]}
+/>;
+```
+
 **Narrow places.** `<Chat>` takes a compact form below 640px of its own width (`layout="auto"`, the default), or always with `layout="compact"`: the thread list moves into a drawer (it takes the focus, Escape closes it, and what it covers is inert while it is open) opened from a button on a bar above the conversation (in `<ChatLauncher>`, in the panel's header; a host with its own header provides an element of it in `ChatBarContext`), the margins narrow, and wide tables and code scroll inside their own box. `layout="full"` keeps the wide form.

@@ -107,6 +107,19 @@ import "@ignite-ember/chat-react/chat.css";
 - **On a phone.** Below 480px the panel is a full-screen sheet: the launcher hides under it, the page behind does not scroll, Tab stays inside it, and it respects the screen's safe areas.
 - **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble; `launcherLabel` and `closeLabel` are its accessible names while shut and open ("Open chat", "Hide chat"; an unread reply adds ", new messages"). `avatar` sits before the title, and over the home page's greeting unless `chat.mark` is given (igni's mark by default).
 
+- **More screens, as tabs.** `tabs` adds the host's own screens beside the chat, under a tab bar (igni's segmented control; an ARIA tablist the arrow keys, Home and End move through). Each tab is `{ id, label, content }`; the chat's own tab comes first (`chatTabLabel`, "Chat" by default). A tab's screen mounts on first visit and stays, so it keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` the panel is the chat alone.
+
+```tsx
+<ChatLauncher
+  chat={{ transport: chat }}
+  tabs={[
+    { id: "workflows", label: "Workflows", content: <Workflows transport={workflows} layout="compact" /> },
+    { id: "schedules", label: "Schedules", content: <Schedules transport={schedules} layout="compact" /> },
+    { id: "files", label: "Files", content: <Files transport={files} layout="compact" /> },
+  ]}
+/>;
+```
+
 **Narrow places.** `<Chat>` takes a compact form below 640px of its own width (`layout="auto"`, the default), or always with `layout="compact"`: the thread list moves into a drawer (it takes the focus, Escape closes it, and what it covers is inert while it is open) opened from a button on a bar above the conversation (in `<ChatLauncher>`, in the panel's header; a host with its own header provides an element of it in `ChatBarContext`), the margins narrow, and wide tables and code scroll inside their own box. `layout="full"` keeps the wide form.
 
 ## Turning parts off
@@ -163,7 +176,7 @@ The composer takes the host's own controls on either side of the text: `composer
 
 ## Workflows, schedules and files
 
-Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). They share the chat's theme tokens, light and dark, and lay themselves out compact below 640px (`layout` forces either form). Load `screens.css` after `chat.css`.
+Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (`<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
 
 ```tsx
 import { Workflows } from "@ignite-ember/chat-react/workflows";
@@ -178,7 +191,7 @@ import "@ignite-ember/chat-react/screens.css";
 ```
 
 - **`<Workflows>`** lists the workflows a session can run and its runs, starts one with a JSON input, follows a run live (phases, agent calls, log, result) from `get_workflow_run` and the `workflow_event` pushes after its `last_seq`, cancels it, and retries an ended one (`retry_workflow_run`, igni-core 1.0.30 and later). A workflow's approval questions are answered in place with the chat's `ApprovalCard` when the transport has `subscribeApprovals` and `approve`.
-- **`<Schedules>`** lists scheduled tasks with filters and search, shows a task's runs, and makes, changes, deletes, runs now and cancels tasks. A task runs a prompt or starts a workflow, on words igni reads (`daily at 9am`) or a cron expression, in a time zone, with retries. The form offers Ask and Strict only: Auto is the person's to set, in igni's own window. Create, update and delete need igni-core 1.0.30 or later.
+- **`<Schedules>`** lists scheduled tasks with filters and search, shows a task's runs, and makes, changes, deletes, runs now and cancels tasks. A task runs a prompt or starts a workflow, on words igni reads (`daily at 9am`) or a cron expression, in a time zone, with retries. The time zone is picked from every IANA zone the browser knows, with its UTC offset, typed to filter (`TimeZonePicker`), starting at the browser's own. The form offers Ask and Strict only: Auto is the person's to set, in igni's own window. Create, update and delete need igni-core 1.0.30 or later.
 - **`<Files>`** browses the session's workspace by folder (from `complete_files`), searches every path, previews text, Markdown and images (`read_file`, `read_file_bytes`), downloads any file, and uploads files for the session (`upload_attachment`) unless `readOnly`.
 
 Each transport method names the RPC it stands for; a method marked optional can be left out, and the screen then offers nothing for it.

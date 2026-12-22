@@ -2,13 +2,15 @@
 
 # The site widget
 
-`<ChatLauncher>`: a corner button that opens `<Chat>` in a small panel on the host's site.
+`<ChatLauncher>`: a corner button that opens `<Chat>` in a small panel on the host's site, with the host's own screens as tabs beside it.
 
 Read from the source: every name below, its signature, its JSDoc, and — for a type or a class — its own members.
 
 | Name | Kind | Defined in | What it is |
 |---|---|---|---|
 | [`ChatLauncherPosition`](#chatlauncherposition) | type | `ChatLauncher.tsx` | Which corner of the page the launcher sits in. |
+| [`ChatLauncherTab`](#chatlaunchertab) | interface | `ChatLauncher.tsx` | One more screen in the panel, beside the chat: a tab and what it shows. |
+| [`CHAT_TAB`](#chat-tab) | const | `ChatLauncher.tsx` | The id of the chat's own tab when the panel has tabs. |
 | [`ChatLauncherProps`](#chatlauncherprops) | interface | `ChatLauncher.tsx` | The widget's chat, its corner, its panel's size and header, and whether it is open. |
 | [`ChatLauncher`](#chatlauncher) | function | `ChatLauncher.tsx` | A corner button that opens `<Chat>` in a panel: minimise keeps the conversation, × closes it. |
 
@@ -19,6 +21,28 @@ type ChatLauncherPosition = "bottom-right" | "bottom-left"
 ```
 
 Which corner of the page the launcher sits in.
+
+## ChatLauncherTab
+
+```typescript
+interface ChatLauncherTab
+```
+
+One more screen in the panel, beside the chat: a tab and what it shows.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `id` | field | `string` | Stable id of the tab, unique among the panel's tabs. |
+| `label` | field | `string` | The tab's name, as the tab bar shows it. |
+| `content` | field | `ReactNode` | What the tab shows: the host's own element, such as `<Workflows layout="compact" … />`. |
+
+## CHAT_TAB
+
+```typescript
+const CHAT_TAB = "chat"
+```
+
+The id of the chat's own tab when the panel has tabs.
 
 ## ChatLauncherProps
 
@@ -46,11 +70,15 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 | `launcherIcon?` | field | `ReactNode` | The launcher's icon in place of the speech bubble. |
 | `launcherLabel?` | field | `string` | The launcher's accessible name while the panel is shut; "Open chat" by default. |
 | `closeLabel?` | field | `string` | The launcher's accessible name while the panel is open; "Hide chat" by default. |
+| `tabs?` | field | `readonly ChatLauncherTab[]` | More screens beside the chat, each a tab; left out, the panel holds the chat alone and has no tab bar. |
+| `chatTabLabel?` | field | `string` | The chat tab's name; "Chat" by default. |
+| `defaultTab?` | field | `string` | The tab open first: `chat` (the default) or one of `tabs`' ids. |
+| `onTabChange?` | field | `(id: string) => void` | Called with the tab's id when the person opens another tab. |
 
 ## ChatLauncher
 
 ```typescript
-function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bottom-right", offset = 20, width = 400, height = 640, open: controlled, defaultOpen = false, onOpenChange, onClose, unread = false, launcherIcon, launcherLabel = "Open chat", closeLabel = "Hide chat", }: ChatLauncherProps)
+function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bottom-right", offset = 20, width = 400, height = 640, open: controlled, defaultOpen = false, onOpenChange, onClose, unread = false, launcherIcon, launcherLabel = "Open chat", closeLabel = "Hide chat", tabs, chatTabLabel = "Chat", defaultTab = CHAT_TAB, onTabChange, }: ChatLauncherProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -71,7 +99,11 @@ function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bott
 | `launcherIcon` | `ReactNode` | optional | Not documented yet. |
 | `launcherLabel` | `string` | `"Open chat"` | Not documented yet. |
 | `closeLabel` | `string` | `"Hide chat"` | Not documented yet. |
+| `tabs` | `readonly ChatLauncherTab[]` | optional | Not documented yet. |
+| `chatTabLabel` | `string` | `"Chat"` | Not documented yet. |
+| `defaultTab` | `string` | `CHAT_TAB` | Not documented yet. |
+| `onTabChange` | `(id: string) => void` | optional | Not documented yet. |
 
 A corner button that opens `<Chat>` in a panel: minimise keeps the conversation, × closes it.
 
-**Also** [`ChatLauncherProps`](/docs/sdk/chat-react/reference-the-site-widget#chatlauncherprops).
+**Also** [`Chat`](/docs/sdk/chat-react/reference-the-chat#chat), [`CHAT_TAB`](/docs/sdk/chat-react/reference-the-site-widget#chat-tab), [`ChatLauncherProps`](/docs/sdk/chat-react/reference-the-site-widget#chatlauncherprops).

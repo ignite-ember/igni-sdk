@@ -644,11 +644,11 @@
 .igni-screen select.igni-screen-input {
   appearance: none;
   -webkit-appearance: none;
-  padding-right: calc(var(--space-5) + 18px);
+  padding-right: 40px;
   background-image: linear-gradient(45deg, transparent 50%, var(--fg-muted) 50%),
     linear-gradient(135deg, var(--fg-muted) 50%, transparent 50%);
-  background-position: calc(100% - var(--space-5) - 6px) 52%, calc(100% - var(--space-5)) 52%;
-  background-size: 6px 6px, 6px 6px;
+  background-position: calc(100% - 22px) 50%, calc(100% - 17px) 50%;
+  background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
   cursor: pointer;
 }
@@ -692,4 +692,166 @@
   .igni-screen input[type="checkbox"]::before {
     transition: none;
   }
+}
+
+/* The time zone picker */
+
+.igni-tz {
+  position: relative;
+}
+
+.igni-tz-input {
+  padding-right: 40px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg-muted) 50%),
+    linear-gradient(135deg, var(--fg-muted) 50%, transparent 50%);
+  background-position: calc(100% - 22px) 50%, calc(100% - 17px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.igni-tz[data-open] .igni-tz-input {
+  cursor: text;
+}
+
+.igni-tz-list {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--fg) 25%, transparent);
+}
+
+.igni-tz-list[hidden] {
+  display: none;
+}
+
+.igni-tz-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 36px;
+  padding: 0 var(--space-5);
+  border-radius: var(--space-3);
+  cursor: pointer;
+}
+
+.igni-tz-option[data-active] {
+  background: var(--bg-raised);
+}
+
+.igni-tz-option[aria-selected="true"] .igni-tz-name {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.igni-tz-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.igni-tz-offset {
+  flex: none;
+  color: var(--fg-faint);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.igni-tz-none {
+  padding: var(--space-4) var(--space-5);
+  color: var(--fg-muted);
+}
+
+/* Compact: the corner panel and the phone, the screens' first target.
+   One column, comfortable tap targets, nothing wider than the panel. */
+
+.igni-screen[data-layout="compact"] .igni-screen-head {
+  padding: var(--space-4) var(--space-6);
+  min-height: 52px;
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-title {
+  font-size: var(--text-lg);
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-body {
+  padding: var(--space-6);
+  gap: var(--space-5);
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.igni-screen[data-layout="compact"] .button,
+.igni-screen[data-layout="compact"] .igni-screen-filter,
+.igni-screen[data-layout="compact"] .igni-files-crumb {
+  min-height: 36px;
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-input {
+  min-height: 40px;
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-item {
+  min-height: 44px;
+  justify-content: center;
+}
+
+.igni-screen[data-layout="compact"] .igni-wf-phase-head {
+  min-height: 40px;
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-choice {
+  gap: var(--space-2) var(--space-8);
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-choice label {
+  min-height: 36px;
+}
+
+.igni-screen[data-layout="compact"] .igni-wf-run-actions {
+  margin-left: 0;
+  flex-basis: 100%;
+}
+
+.igni-screen[data-layout="compact"] .igni-wf-run-actions:empty {
+  display: none;
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-facts {
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-6);
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-row > .button {
+  flex: 1 1 auto;
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-approvals {
+  padding: var(--space-5);
+}
+
+.igni-screen-back {
+  align-self: flex-start;
+  flex: none;
+}
+
+.igni-screen-back-icon {
+  display: inline-flex;
+  transform: rotate(180deg);
 }

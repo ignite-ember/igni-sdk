@@ -11,7 +11,7 @@ import { ApprovalCard } from "../items/ApprovalCard.js";
 import type { ApprovalDecision } from "../events.js";
 import type { ApprovalItem } from "../model.js";
 import { Button } from "../page/Button.js";
-import { EmptyNote, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { BackButton, EmptyNote, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { foldApproval, markAnswered } from "./approvals.js";
 import { applyEvent, fromDetail, type RunState } from "./runModel.js";
@@ -232,9 +232,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
           ) : view.kind === "run" ? (
             <>
               {compact && (
-                <Button variant="secondary" size="sm" onClick={back}>
-                  Back
-                </Button>
+                <BackButton onClick={back} />
               )}
               {run ? (
                 <WorkflowRunView

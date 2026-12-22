@@ -8582,7 +8582,7 @@
       "package": "chat-react",
       "slug": "reference-the-site-widget",
       "title": "The site widget",
-      "description": "Reference: ChatLauncherPosition, ChatLauncherProps, ChatLauncher — signatures and JSDoc, read from the source.",
+      "description": "Reference: ChatLauncherPosition, ChatLauncherTab, CHAT_TAB, ChatLauncherProps, ChatLauncher — signatures and JSDoc, read from the source.",
       "category": "reference",
       "order": 13,
       "file": "chat-react/reference-the-site-widget.md",
@@ -8591,6 +8591,16 @@
           "level": 2,
           "id": "chatlauncherposition",
           "title": "ChatLauncherPosition"
+        },
+        {
+          "level": 2,
+          "id": "chatlaunchertab",
+          "title": "ChatLauncherTab"
+        },
+        {
+          "level": 2,
+          "id": "chat-tab",
+          "title": "CHAT_TAB"
         },
         {
           "level": 2,
@@ -8753,6 +8763,46 @@
           "level": 2,
           "id": "scheduleform",
           "title": "ScheduleForm"
+        },
+        {
+          "level": 2,
+          "id": "fallback-zones",
+          "title": "FALLBACK_ZONES"
+        },
+        {
+          "level": 2,
+          "id": "current-names",
+          "title": "CURRENT_NAMES"
+        },
+        {
+          "level": 2,
+          "id": "timezones",
+          "title": "timeZones"
+        },
+        {
+          "level": 2,
+          "id": "browserzone",
+          "title": "browserZone"
+        },
+        {
+          "level": 2,
+          "id": "zoneoffset",
+          "title": "zoneOffset"
+        },
+        {
+          "level": 2,
+          "id": "filterzones",
+          "title": "filterZones"
+        },
+        {
+          "level": 2,
+          "id": "timezonepickerprops",
+          "title": "TimeZonePickerProps"
+        },
+        {
+          "level": 2,
+          "id": "timezonepicker",
+          "title": "TimeZonePicker"
         }
       ]
     },

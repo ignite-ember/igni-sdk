@@ -105,9 +105,40 @@ describe("the modules and the stylesheet", () => {
       "../files/Files.tsx",
       "ScreenFrame.tsx",
       "parts.tsx",
+      "TimeZonePicker.tsx",
     ]) {
       expect(readFileSync(resolve(__dirname, file), "utf-8").startsWith('"use client";\n'), file).toBe(true);
     }
+  });
+
+  it("lay out compact first: one column of fields, tap targets of 36px, chevrons inset from the edge", () => {
+    const css = readFileSync(resolve(__dirname, "../../screens.css"), "utf-8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rule = (selector: string) => {
+      const at = css.indexOf(`${selector} {`);
+      expect(at, selector).toBeGreaterThanOrEqual(0);
+      return css.slice(at, css.indexOf("}", at));
+    };
+    expect(rule('.igni-screen[data-layout="compact"] .igni-screen-fields')).toMatch(/grid-template-columns: minmax\(0, 1fr\)/);
+    for (const selector of [
+      '.igni-screen[data-layout="compact"] .igni-screen-choice label',
+      '.igni-screen[data-layout="compact"] .igni-wf-phase-head',
+      '.igni-screen[data-layout="compact"] .igni-screen-item',
+      '.igni-screen[data-layout="compact"] .igni-screen-input',
+    ]) {
+      const min = Number(/min-height: (\d+)px/.exec(rule(selector))?.[1]);
+      expect(min, selector).toBeGreaterThanOrEqual(36);
+    }
+    expect(css).toMatch(/\.igni-screen\[data-layout="compact"\] \.igni-files-crumb \{\s*min-height: 36px/);
+    for (const selector of [".igni-screen select.igni-screen-input", ".igni-tz-input"]) {
+      const body = rule(selector);
+      const inset = Math.min(...[...body.matchAll(/calc\(100% - (\d+)px\)/g)].map((m) => Number(m[1])));
+      expect(inset, selector).toBeGreaterThanOrEqual(12);
+      expect(Number(/padding-right: (\d+)px/.exec(body)?.[1]), selector).toBeGreaterThanOrEqual(36);
+    }
+    const chat = readFileSync(resolve(__dirname, "../../chat.css"), "utf-8");
+    expect(chat).toMatch(/\.igni-chat-launcher-tab \{[^}]*min-height: 36px/);
+    expect(chat).toMatch(/\.igni-chat-launcher-screen \.igni-screen-title \{[^}]*clip-path: inset\(50%\)/);
+    expect(chat).toMatch(/\.igni-chat-launcher-body\[hidden\],\s*\.igni-chat-launcher-bar\[hidden\] \{\s*display: none/);
   });
 
   it("draw every colour from the chat's variables, scoped under the screen", () => {
