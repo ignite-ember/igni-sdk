@@ -100,6 +100,7 @@ from igni_client.models import (
     PendingMessage,
     PendingMessageArgs,
     PermissionModeChangedPush,
+    PermissionModeState,
     PickDirArgs,
     PickDirResult,
     PlanDecidedPush,
@@ -153,6 +154,7 @@ from igni_client.models import (
     SessionStates,
     SessionStatesChangedPush,
     SetExtensionSettingsArgs,
+    SetPermissionModeArgs,
     SetServerArgs,
     SkillDefinition,
     SkillInfo,
@@ -261,6 +263,7 @@ _GET_MCP_STATUS: TypeAdapter[list[McpServerStatus]] = TypeAdapter(list[McpServer
 _GET_MODEL_REGISTRY: TypeAdapter[ModelRegistryResult] = TypeAdapter(ModelRegistryResult)
 _GET_OUTPUT_STYLES: TypeAdapter[OutputStylesResult] = TypeAdapter(OutputStylesResult)
 _GET_PENDING_MESSAGES: TypeAdapter[list[PendingMessage]] = TypeAdapter(list[PendingMessage])
+_GET_PERMISSION_MODE: TypeAdapter[PermissionModeState] = TypeAdapter(PermissionModeState)
 _GET_PLUGIN_CONTENTS: TypeAdapter[PluginContents] = TypeAdapter(PluginContents)
 _GET_PLUGIN_DETAILS: TypeAdapter[list[PluginInfo]] = TypeAdapter(list[PluginInfo])
 _GET_PROCESSING: TypeAdapter[bool] = TypeAdapter(bool)
@@ -328,6 +331,7 @@ _SET_EXTENSION_SETTINGS: TypeAdapter[ExtensionListResult] = TypeAdapter(Extensio
 _SET_MCP_APPROVAL: TypeAdapter[McpApproval] = TypeAdapter(McpApproval)
 _SET_MCP_SESSION_HEADERS: TypeAdapter[McpSessionHeaders] = TypeAdapter(McpSessionHeaders)
 _SET_MCP_TOOL_ENABLED: TypeAdapter[McpToolToggleResult] = TypeAdapter(McpToolToggleResult)
+_SET_PERMISSION_MODE: TypeAdapter[PermissionModeState] = TypeAdapter(PermissionModeState)
 _SET_PLUGIN_ENABLED: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
 _SET_SERVER: TypeAdapter[ServerChoice] = TypeAdapter(ServerChoice)
 _SET_TIME_ZONE: TypeAdapter[TimeZoneResult] = TypeAdapter(TimeZoneResult)
@@ -1022,6 +1026,19 @@ METHODS: dict[str, MethodSpec] = {
         may_stream=(),
         duration="io",
         timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
+    "get_permission_mode": MethodSpec(
+        wire="get_permission_mode",
+        python="session.mode.get",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
         correlate=None,
         followed=False,
     ),
@@ -1850,6 +1867,19 @@ METHODS: dict[str, MethodSpec] = {
         may_stream=(),
         duration="io",
         timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
+    "set_permission_mode": MethodSpec(
+        wire="set_permission_mode",
+        python="session.mode.set",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
         correlate=None,
         followed=False,
     ),
@@ -3065,6 +3095,36 @@ class SessionMcp:
         return await self._caller.rpc("get_mcp_status", NoArgs, {}, _GET_MCP_STATUS)
 
 
+class SessionMode:
+    """This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows."""
+
+    def __init__(self, caller: Caller) -> None:
+        self._caller = caller
+
+    async def get(self) -> PermissionModeState:
+        """This session's permission mode, the mode it started in, and the modes it may take.
+
+        `allowed` lists the modes the organisation's managed settings, its
+        group policy and the VM's approvals policy let it switch to now;
+        `locked_by` says who limits them (`organisation`, `group` or
+        null). `label` is the name igni's window shows. Takes no arguments.
+        """
+        return await self._caller.rpc("get_permission_mode", NoArgs, {}, _GET_PERMISSION_MODE)
+
+    async def set(self, mode: str) -> PermissionModeState:
+        """Switch this session's permission mode, as the window's mode chip does.
+
+        `mode` is a wire value (`default`, `plan`, `acceptEdits`,
+        `bypassPermissions`, `dontAsk`, `unchecked`). The policy is
+        never loosened: a mode it does not allow fails with
+        `mode_refused` and the reason. On a change every window gets the
+        `permission_mode_changed` push. Returns the session's mode state.
+        """
+        return await self._caller.rpc(
+            "set_permission_mode", SetPermissionModeArgs, {"mode": mode}, _SET_PERMISSION_MODE
+        )
+
+
 class SessionModels:
     """The models this session can use, and switching between them."""
 
@@ -3874,6 +3934,8 @@ class SessionApi:
     """This session's loop: a task the agent repeats until it is done."""
     mcp: SessionMcp
     """MCP servers this session connects to, and their tools."""
+    mode: SessionMode
+    """This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows."""
     models: SessionModels
     """The models this session can use, and switching between them."""
     permissions: SessionPermissions
@@ -3903,6 +3965,7 @@ class SessionApi:
         self.hooks = SessionHooks(caller)
         self.loop = SessionLoop(caller)
         self.mcp = SessionMcp(caller)
+        self.mode = SessionMode(caller)
         self.models = SessionModels(caller)
         self.permissions = SessionPermissions(caller)
         self.plan = SessionPlan(caller)

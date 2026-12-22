@@ -18,6 +18,7 @@
 
 import { ApprovalRequested, ApprovalWithdrawn, EditRefused, Decision, type Scope } from "./approvals.js";
 import type { JsonValue } from "./models.generated.js";
+import { ModeRefused } from "./errors.js";
 import type { Event } from "./events.js";
 import type { ChatTurn, Requirement, SessionListEntry } from "./models.generated.js";
 import type { RunItem } from "./runs.js";
@@ -53,6 +54,8 @@ export type RelayCommand =
     }
   | { type: "cancel" }
   | { type: "upload"; filename: string; content_base64: string }
+  | { type: "get_mode" }
+  | { type: "set_mode"; mode: string }
   | { type: "list_threads" }
   | { type: "open_thread"; session_id: string };
 
@@ -62,6 +65,9 @@ export interface RelayOptions {
   sessions?: Sessions;
   /** Whether the person on the page may answer these tool calls. Left out: never. */
   mayApprove?: (requirements: Requirement[]) => boolean | Promise<boolean>;
+  /** Whether the person on the page may switch the session to `mode` (igni's policy still decides).
+   *  Left out: never; the page may still read the mode (`get_mode`). */
+  mayChangeMode?: (mode: string) => boolean | Promise<boolean>;
 }
 
 /** The command was refused, with the sentence to show. */
@@ -102,6 +108,10 @@ export class ChatRelay {
         }
         return { name: command.filename, path: stored.path };
       }
+      case "get_mode":
+        return this.session.mode.get();
+      case "set_mode":
+        return this.setMode(command.mode);
       case "list_threads":
         return this.listThreads();
       case "open_thread":
@@ -161,6 +171,21 @@ export class ChatRelay {
     );
     this.waiting.delete(runId);
     return { ok: true };
+  }
+
+  /** Switch the session's permission mode; a mode the policy refuses is said in igni's words. */
+  private async setMode(mode: string): Promise<unknown> {
+    if (!this.options.mayChangeMode || !(await this.options.mayChangeMode(mode))) {
+      throw new RelayRefused("You may not change the permission mode.");
+    }
+    try {
+      const state = await this.session.mode.set(mode);
+      await this.sink.send({ type: "push_notification", channel: "permission_mode_changed", payload: { mode: state.mode } });
+      return state;
+    } catch (error) {
+      if (error instanceof ModeRefused) throw new RelayRefused(error.detail);
+      throw error;
+    }
   }
 
   private async listThreads(): Promise<SessionListEntry[]> {

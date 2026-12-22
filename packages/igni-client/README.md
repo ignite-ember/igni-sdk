@@ -2054,6 +2054,7 @@ by the token it offers:
 | [`session.hooks`](#sessionhooks) | `list`, `reload` |
 | [`session.loop`](#sessionloop) | `cancel`, `next_iteration`, `pause`, `resume`, `status` |
 | [`session.mcp`](#sessionmcp) | `connect`, `disconnect`, `ensure`, `list_approvals`, `server_details`, `servers`, `set_approval`, `set_session_headers`, `set_tool_enabled`, `status` |
+| [`session.mode`](#sessionmode) | `get`, `set` |
 | [`session.models`](#sessionmodels) | `list`, `switch` |
 | [`session.permissions`](#sessionpermissions) | `check`, `save_rule` |
 | [`session.plan`](#sessionplan) | `approve`, `dismiss`, `latest` |
@@ -3452,6 +3453,39 @@ List this session's MCP servers and whether each is connected.
 
 Takes no arguments. Returns one `{name, connected}` row per
 server, in no particular order.
+
+</details>
+
+#### session.mode
+
+This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows.
+
+<details>
+<summary><code>await session.mode.get()</code> → <code>PermissionModeState</code></summary>
+
+Wire method `get_permission_mode` · access `client`
+
+This session's permission mode, the mode it started in, and the modes it may take.
+
+`allowed` lists the modes the organisation's managed settings, its
+group policy and the VM's approvals policy let it switch to now;
+`locked_by` says who limits them (`organisation`, `group` or
+null). `label` is the name igni's window shows. Takes no arguments.
+
+</details>
+
+<details>
+<summary><code>await session.mode.set(mode: str)</code> → <code>PermissionModeState</code></summary>
+
+Wire method `set_permission_mode` · access `client`
+
+Switch this session's permission mode, as the window's mode chip does.
+
+`mode` is a wire value (`default`, `plan`, `acceptEdits`,
+`bypassPermissions`, `dontAsk`, `unchecked`). The policy is
+never loosened: a mode it does not allow fails with
+`mode_refused` and the reason. On a change every window gets the
+`permission_mode_changed` push. Returns the session's mode state.
 
 </details>
 

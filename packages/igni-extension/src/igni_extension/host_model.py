@@ -1,4 +1,4 @@
-"""GENERATED from the igni host schema 1.17.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+"""GENERATED from the igni host schema 1.18.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 
 `ext.host` as an extension's process sees it. Read
 igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -22,7 +22,7 @@ from igni_extension.members import (
 )
 from igni_extension.notifications import LocalNotification, Target
 
-SCHEMA_VERSION = "1.17.0"
+SCHEMA_VERSION = "1.18.0"
 """The version of igni's host object model this SDK was generated from."""
 
 NotificationTarget = Target
@@ -595,6 +595,23 @@ class RunPause(BaseModel):
     """The run that is waiting."""
     requirements: list[Approval]
     """The requests it waits on."""
+
+
+class PermissionModeState(BaseModel):
+    """A session's permission mode and what the policy lets it be."""
+
+    model_config = ConfigDict(extra="allow", use_attribute_docstrings=True)
+
+    mode: str
+    """The mode now, by its wire value."""
+    label: str
+    """The mode's name as igni's window shows it, e.g. `Auto`."""
+    started_in: str
+    """The mode the session started in."""
+    allowed: list[str]
+    """The modes the policy lets the session switch to now."""
+    locked_by: str | None
+    """`organisation` (managed settings), `group` (group policy), or `None`."""
 
 
 class ApprovalResolved(BaseModel):
@@ -3418,6 +3435,19 @@ class HostPermissions(HostObject):
         """
         await self._call("save_rule", {"rule": rule, "level": level}, NO_RESULT)
 
+    async def mode_state(self) -> PermissionModeState:
+        """The mode now, the mode the session started in, and the modes it may take.
+        """
+        return cast(PermissionModeState, await self._call("mode_state", {}, PermissionModeState))
+
+    async def set_mode(self, mode: str) -> PermissionModeState:
+        """Switch the session's mode, as the mode chip does; never past the policy.
+
+        Args:
+            mode: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`.
+        """
+        return cast(PermissionModeState, await self._call("set_mode", {"mode": mode}, PermissionModeState))
+
 class HostPolicy(HostObject):
     """The group policy in force.
 
@@ -3728,6 +3758,7 @@ __all__ = [
     "Panel",
     "PanelChange",
     "PermissionModeChange",
+    "PermissionModeState",
     "Plan",
     "PlanChange",
     "PlanDecision",

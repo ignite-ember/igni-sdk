@@ -216,7 +216,7 @@ and the [access](/docs/sdk/igni-client/concepts#who-may-call-what) it needs.
 | [Loop](/docs/sdk/igni-client/loop) | `session.loop` |
 | [Plans](/docs/sdk/igni-client/plans) | `session.plan` |
 | [Choosing a model](/docs/sdk/igni-client/models) | `session.models` |
-| [Permissions](/docs/sdk/igni-client/permissions) | `session.permissions` |
+| [Permissions](/docs/sdk/igni-client/permissions) | `session.permissions`, `session.mode` |
 | [Workspace trust](/docs/sdk/igni-client/workspace) | `session.workspace` |
 | [Files and folders](/docs/sdk/igni-client/files) | `session.files`, `igni.files` |
 | [Shell and background processes](/docs/sdk/igni-client/shell-and-processes) | `session.run_shell`, `session.secret_names`, `igni.processes` |

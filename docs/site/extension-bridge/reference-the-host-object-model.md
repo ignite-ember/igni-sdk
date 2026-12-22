@@ -58,6 +58,7 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`RunFailure`](#runfailure) | interface | `hostModel.generated.ts` | A run stopped with an error. |
 | [`Approval`](#approval) | interface | `hostModel.generated.ts` | The agent asking to act. |
 | [`RunPause`](#runpause) | interface | `hostModel.generated.ts` | A run waiting on approvals. |
+| [`PermissionModeState`](#permissionmodestate) | interface | `hostModel.generated.ts` | A session's permission mode and what the policy lets it be. |
 | [`ApprovalResolved`](#approvalresolved) | interface | `hostModel.generated.ts` | An approval was answered, by anyone. |
 | [`ApprovalChange`](#approvalchange) | interface | `hostModel.generated.ts` | An approval began or stopped waiting on a person — however it ended: answered in a window or through the API, after a restart, or dropped with its run. |
 | [`SessionActivity`](#sessionactivity) | interface | `hostModel.generated.ts` | One session's share of `Activity`. |
@@ -304,7 +305,7 @@ the model their topic strings (`session.switched`, …).
 ## SCHEMA_VERSION
 
 ```typescript
-const SCHEMA_VERSION = "1.17.0"
+const SCHEMA_VERSION = "1.18.0"
 ```
 
 The version of igni's host schema this file was generated from.
@@ -911,6 +912,22 @@ A run waiting on approvals.
 | `session_id` | field | `string` | The session the run is in. |
 | `run_id` | field | `string` | The run that is waiting. |
 | `requirements` | field | `Approval[]` | The requests it waits on. |
+
+## PermissionModeState
+
+```typescript
+interface PermissionModeState
+```
+
+A session's permission mode and what the policy lets it be.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `mode` | field | `string` | The mode now, by its wire value. |
+| `label` | field | `string` | The mode's name as igni's window shows it, e.g. `Auto`. |
+| `started_in` | field | `string` | The mode the session started in. |
+| `allowed` | field | `string[]` | The modes the policy lets the session switch to now. |
+| `locked_by` | field | `string \| null` | `organisation` (managed settings), `group` (group policy), or `None`. |
 
 ## ApprovalResolved
 
@@ -3539,6 +3556,8 @@ What the agent may do without asking.
 | `constructor` | method | `(link: HostLink, window: string \| null = null, session: string \| null = null)` | The object igni hands a page, bound to a host and to the window or session it was reached through. |
 | `check` | method | `(tool_name: string, func_name: string, tool_args?: Record<string, JsonValue>) => Promise<string>` | Would this tool call be allowed, asked or denied? One of `allow`, `ask` or `deny`. |
 | `save_rule` | method | `(rule: string, level: string) => Promise<void>` | Save a permission rule. |
+| `mode_state` | method | `() => Promise<PermissionModeState>` | The mode now, the mode the session started in, and the modes it may take. |
+| `set_mode` | method | `(mode: string) => Promise<PermissionModeState>` | Switch the session's mode, as the mode chip does; never past the policy. |
 
 ### HostPermissions.constructor()
 
@@ -3562,6 +3581,12 @@ What the agent may do without asking.
 |---|---|---|---|
 | `rule` | `string` | required | What the rule matches, as the rules are written. |
 | `level` | `string` | required | `allow`, `ask` or `deny`. |
+
+### HostPermissions.set_mode()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `mode` | `string` | required | `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`. |
 
 ## HostPolicy
 

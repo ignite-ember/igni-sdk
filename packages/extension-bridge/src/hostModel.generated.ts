@@ -1,4 +1,4 @@
-// GENERATED from the igni host schema 1.17.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+// GENERATED from the igni host schema 1.18.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 //
 // `bridge.host` as an extension's page sees it. Read
 // igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -11,7 +11,7 @@ import { HostObject, Property, Signal, type HostLink, type JsonValue } from "./h
  * It moves when igni's host model moves. The bridge carries it on the
  * wire, so a host and a page can say which model they are speaking.
  */
-export const SCHEMA_VERSION = "1.17.0";
+export const SCHEMA_VERSION = "1.18.0";
 
 /** One change anywhere in the model, as `host.changed` reports it. */
 export interface Change {
@@ -455,6 +455,20 @@ export interface RunPause {
   run_id: string;
   /** The requests it waits on. */
   requirements: Approval[];
+}
+
+/** A session's permission mode and what the policy lets it be. */
+export interface PermissionModeState {
+  /** The mode now, by its wire value. */
+  mode: string;
+  /** The mode's name as igni's window shows it, e.g. `Auto`. */
+  label: string;
+  /** The mode the session started in. */
+  started_in: string;
+  /** The modes the policy lets the session switch to now. */
+  allowed: string[];
+  /** `organisation` (managed settings), `group` (group policy), or `None`. */
+  locked_by: string | null;
 }
 
 /** An approval was answered, by anyone. */
@@ -3442,6 +3456,20 @@ export class HostPermissions extends HostObject {
    */
   save_rule(rule: string, level: string): Promise<void> {
     return this.call<void>("save_rule", { rule, level });
+  }
+
+  /** The mode now, the mode the session started in, and the modes it may take. */
+  mode_state(): Promise<PermissionModeState> {
+    return this.call<PermissionModeState>("mode_state", {});
+  }
+
+  /**
+   * Switch the session's mode, as the mode chip does; never past the policy.
+   *
+   * @param mode — `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`.
+   */
+  set_mode(mode: string): Promise<PermissionModeState> {
+    return this.call<PermissionModeState>("set_mode", { mode });
   }
 }
 

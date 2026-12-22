@@ -85,7 +85,7 @@ export type PlanDecision = "approved" | "dismissed";
  * Why a call failed, as a word a client can branch on; `error` beside
  * it is the sentence for a person.
  */
-export type RpcErrorCode = "unknown_method" | "invalid" | "forbidden" | "not_found" | "refused" | "unavailable" | "not_ready" | "cancelled" | "failed";
+export type RpcErrorCode = "unknown_method" | "invalid" | "forbidden" | "not_found" | "refused" | "unavailable" | "not_ready" | "cancelled" | "failed" | "mode_refused";
 
 /** Where one run of a scheduled task stands. */
 export type RunOutcome = "running" | "succeeded" | "failed" | "waiting" | "gave_up";
@@ -1751,6 +1751,20 @@ export interface PermissionModeChangedEventPayload {
 export interface PermissionModeChangedPayload {
 }
 
+/** The mode a session is in, where it started, and which modes the policy allows now. */
+export interface PermissionModeState {
+  /** The modes the organisation's policy lets this session switch to now. */
+  allowed: string[];
+  /** The mode's name as igni's window shows it, e.g. `Auto`. */
+  label: string;
+  /** Who limits the modes: the organisation's managed settings, its group policy, or nobody (null). */
+  locked_by: "organisation" | "group" | null;
+  /** The mode now: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`. */
+  mode: string;
+  /** The mode the session started in. */
+  started_in: string;
+}
+
 /** Arguments for opening the operating system's folder picker. */
 export interface PickDirArgs {
   /** Folder the picker opens in; the session's project folder when absent or empty. */
@@ -2942,6 +2956,12 @@ export interface SetExtensionSettingsArgs {
   extension_id: string;
   /** Setting key to new value, merged over the stored values. A key the extension does not declare is refused. */
   values: Record<string, JsonValue>;
+}
+
+/** Arguments for switching a session's permission mode. */
+export interface SetPermissionModeArgs {
+  /** The mode to switch to, by its wire value. */
+  mode: string;
 }
 
 /** The igni server to use from now on. */

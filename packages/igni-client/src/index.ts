@@ -103,6 +103,7 @@ export {
   InvalidArguments,
   UnexpectedAnswer,
   MethodFailed,
+  ModeRefused,
   NotReady,
   RunFailed,
   RunInterrupted,

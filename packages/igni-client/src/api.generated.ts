@@ -74,6 +74,7 @@ import type {
   OutputStylesResult,
   PendingMessage,
   PermissionModeChangedPush,
+  PermissionModeState,
   PickDirResult,
   PlanDecidedPush,
   PlanDecisionResult,
@@ -226,6 +227,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "get_model_registry": { wire: "get_model_registry", python: "session.models.list", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_output_styles": { wire: "get_output_styles", python: "session.output_styles", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_pending_messages": { wire: "get_pending_messages", python: "session.runs.pending_messages", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "get_permission_mode": { wire: "get_permission_mode", python: "session.mode.get", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_plugin_contents": { wire: "get_plugin_contents", python: "session.plugins.contents", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "get_plugin_details": { wire: "get_plugin_details", python: "session.plugins.list", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "get_processing": { wire: "get_processing", python: "session.is_processing", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -289,6 +291,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "set_mcp_approval": { wire: "set_mcp_approval", python: "session.mcp.set_approval", scope: "session", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_mcp_session_headers": { wire: "set_mcp_session_headers", python: "session.mcp.set_session_headers", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "network", timeoutSeconds: 60, correlate: null, followed: false },
   "set_mcp_tool_enabled": { wire: "set_mcp_tool_enabled", python: "session.mcp.set_tool_enabled", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "set_permission_mode": { wire: "set_permission_mode", python: "session.mode.set", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "set_plugin_enabled": { wire: "set_plugin_enabled", python: "session.plugins.set_enabled", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_server": { wire: "set_server", python: "igni.auth.set_server", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "set_time_zone": { wire: "set_time_zone", python: "igni.scheduler.set_time_zone", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -1239,6 +1242,36 @@ export class SessionMcp {
   }
 }
 
+/** This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows. */
+export class SessionMode {
+  constructor(readonly caller: Caller) {}
+
+  /**
+   * This session's permission mode, the mode it started in, and the modes it may take.
+   *
+   * `allowed` lists the modes the organisation's managed settings, its
+   * group policy and the VM's approvals policy let it switch to now;
+   * `locked_by` says who limits them (`organisation`, `group` or
+   * null). `label` is the name igni's window shows. Takes no arguments.
+   */
+  get(): Promise<PermissionModeState> {
+    return this.caller.rpc<PermissionModeState>("get_permission_mode", {});
+  }
+
+  /**
+   * Switch this session's permission mode, as the window's mode chip does.
+   *
+   * `mode` is a wire value (`default`, `plan`, `acceptEdits`,
+   * `bypassPermissions`, `dontAsk`, `unchecked`). The policy is
+   * never loosened: a mode it does not allow fails with
+   * `mode_refused` and the reason. On a change every window gets the
+   * `permission_mode_changed` push. Returns the session's mode state.
+   */
+  set(mode: string): Promise<PermissionModeState> {
+    return this.caller.rpc<PermissionModeState>("set_permission_mode", { mode: mode });
+  }
+}
+
 /** The models this session can use, and switching between them. */
 export class SessionModels {
   constructor(readonly caller: Caller) {}
@@ -1926,6 +1959,8 @@ export class SessionApi {
   readonly loop: SessionLoop;
   /** MCP servers this session connects to, and their tools. */
   readonly mcp: SessionMcp;
+  /** This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows. */
+  readonly mode: SessionMode;
   /** The models this session can use, and switching between them. */
   readonly models: SessionModels;
   /** Saved permission rules for tool calls. */
@@ -1954,6 +1989,7 @@ export class SessionApi {
     this.hooks = new SessionHooks(caller);
     this.loop = new SessionLoop(caller);
     this.mcp = new SessionMcp(caller);
+    this.mode = new SessionMode(caller);
     this.models = new SessionModels(caller);
     this.permissions = new SessionPermissions(caller);
     this.plan = new SessionPlan(caller);

@@ -636,6 +636,22 @@ What a successful `switch_model` answers.
 
 **Returned by** [`session.models.switch()`](/docs/sdk/igni-client/models#session-models-switch).
 
+## Permissions
+
+### PermissionModeState
+
+The mode a session is in, where it started, and which modes the policy allows now.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `allowed` | `list[str]` | required | The modes the organisation's policy lets this session switch to now. |
+| `label` | `str` | required | The mode's name as igni's window shows it, e.g. `Auto`. |
+| `locked_by` | `Literal['organisation', 'group'] \| None` | required | Who limits the modes: the organisation's managed settings, its group policy, or nobody (null). |
+| `mode` | `str` | required | The mode now: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`. |
+| `started_in` | `str` | required | The mode the session started in. |
+
+**Returned by** [`session.mode.get()`](/docs/sdk/igni-client/permissions#session-mode-get), [`session.mode.set()`](/docs/sdk/igni-client/permissions#session-mode-set).
+
 ## Workspace trust
 
 ### WorkspaceTrustStatus
@@ -1650,7 +1666,7 @@ pages are served, and what it contributes.
 | `dropped` | `list[`[`ExtensionSwitchedOff`](/docs/sdk/igni-client/models-reference#extensionswitchedoff)`]` | `[]` | Its prompt edits that have no effect, because another extension replaces that prompt and has no section the edit names. |
 | `faulty` | `str` | `''` | Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers. |
 | `host` | `list[str]` | `[]` | The host permissions it was granted, for display. |
-| `host_schema_version` | `str` | `'1.17.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
+| `host_schema_version` | `str` | `'1.18.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
 | `id` | `str` | required | The extension's id, a reverse-DNS name. |
 | `indicators` | `list[`[`ExtensionIndicator`](/docs/sdk/igni-client/models-reference#extensionindicator)`]` | `[]` | Status indicators it contributes. |
 | `menu` | `list[`[`ExtensionMenuEntry`](/docs/sdk/igni-client/models-reference#extensionmenuentry)`]` | `[]` | Entries it adds to the tools menu. |
@@ -2745,7 +2761,7 @@ One of `'approved'`, `'dismissed'`.
 Why a call failed, as a word a client can branch on; `error` beside
 it is the sentence for a person.
 
-One of `'unknown_method'`, `'invalid'`, `'forbidden'`, `'not_found'`, `'refused'`, `'unavailable'`, `'not_ready'`, `'cancelled'`, `'failed'`.
+One of `'unknown_method'`, `'invalid'`, `'forbidden'`, `'not_found'`, `'refused'`, `'unavailable'`, `'not_ready'`, `'cancelled'`, `'failed'`, `'mode_refused'`.
 
 **Part of** [`RpcResponse`](/docs/sdk/igni-client/events-reference#rpcresponse).
 
@@ -2834,6 +2850,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `SearchCodeArgs` | [`session.files.search()`](/docs/sdk/igni-client/files#session-files-search) |
 | `SessionIdArgs` | [`session.history.get()`](/docs/sdk/igni-client/history-and-context#session-history-get), [`session.runs.interrupted()`](/docs/sdk/igni-client/runs#session-runs-interrupted), [`session.runs.pending_messages()`](/docs/sdk/igni-client/runs#session-runs-pending-messages), [`session.switch()`](/docs/sdk/igni-client/sessions#session-switch) |
 | `SetExtensionSettingsArgs` | [`igni.extensions.set_settings()`](/docs/sdk/igni-client/extensions#igni-extensions-set-settings) |
+| `SetPermissionModeArgs` | [`session.mode.set()`](/docs/sdk/igni-client/permissions#session-mode-set) |
 | `SetServerArgs` | [`igni.auth.set_server()`](/docs/sdk/igni-client/sign-in-and-server#igni-auth-set-server) |
 | `SwitchModelArgs` | [`session.models.switch()`](/docs/sdk/igni-client/models#session-models-switch) |
 | `TimeZoneArgs` | [`igni.scheduler.set_time_zone()`](/docs/sdk/igni-client/scheduler#igni-scheduler-set-time-zone) |

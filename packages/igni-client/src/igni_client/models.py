@@ -119,6 +119,7 @@ type RpcErrorCode = Literal[
     "not_ready",
     "cancelled",
     "failed",
+    "mode_refused",
 ]
 
 
@@ -818,7 +819,7 @@ class ExtensionSummary(Model):
     """Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers."""
     host: list[str] = Field(default_factory=list)
     """The host permissions it was granted, for display."""
-    host_schema_version: str = "1.17.0"
+    host_schema_version: str = "1.18.0"
     """The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it."""
     id: str
     """The extension's id, a reverse-DNS name."""
@@ -1875,6 +1876,21 @@ class PermissionModeChangedEventPayload(Model):
 
 class PermissionModeChangedPayload(Model):
     """The session's permission mode changed: the switch itself (`mode` and `previous`), or the plan tool's note that the agent entered plan mode (`mode`, `source`, `reason`)."""
+
+
+class PermissionModeState(Model):
+    """The mode a session is in, where it started, and which modes the policy allows now."""
+
+    allowed: list[str]
+    """The modes the organisation's policy lets this session switch to now."""
+    label: str
+    """The mode's name as igni's window shows it, e.g. `Auto`."""
+    locked_by: Literal["organisation", "group"] | None
+    """Who limits the modes: the organisation's managed settings, its group policy, or nobody (null)."""
+    mode: str
+    """The mode now: `default`, `plan`, `acceptEdits`, `bypassPermissions`, `dontAsk` or `unchecked`."""
+    started_in: str
+    """The mode the session started in."""
 
 
 class PickDirArgs(Args):
@@ -3113,6 +3129,13 @@ class SetExtensionSettingsArgs(Args):
     """The id of the extension to configure."""
     values: dict[str, JsonValue]
     """Setting key to new value, merged over the stored values. A key the extension does not declare is refused."""
+
+
+class SetPermissionModeArgs(Args):
+    """Arguments for switching a session's permission mode."""
+
+    mode: str = Field(min_length=1)
+    """The mode to switch to, by its wire value."""
 
 
 class SetServerArgs(Args):

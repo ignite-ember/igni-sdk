@@ -409,6 +409,19 @@ print(info.text)
 toggled = await session.mcp.set_tool_enabled(server="github", tool="delete_repo", enabled=False)
 print(toggled.tool, toggled.enabled)
 """,
+    "get_permission_mode": """
+state = await session.mode.get()
+print(state.label, state.allowed, state.locked_by)
+""",
+    "set_permission_mode": """
+from igni_client import ModeRefused
+
+try:
+    state = await session.mode.set("dontAsk")
+    print(state.label)
+except ModeRefused as refused:
+    print("not allowed:", refused.message)
+""",
     "create_scheduled_task": """
 task = await session.scheduler.create(
     "Nightly controls check",
@@ -883,6 +896,21 @@ console.log(info.text);
     "set_mcp_tool_enabled": """
 const toggled = await session.mcp.set_tool_enabled(false, "github", "delete_repo");
 console.log(toggled.tool, toggled.enabled);
+""",
+    "get_permission_mode": """
+const state = await session.mode.get();
+console.log(state.label, state.allowed, state.locked_by);
+""",
+    "set_permission_mode": """
+import { ModeRefused } from "@ignite-ember/igni-client";
+
+try {
+  const state = await session.mode.set("dontAsk");
+  console.log(state.label);
+} catch (error) {
+  if (error instanceof ModeRefused) console.log("not allowed:", error.detail);
+  else throw error;
+}
 """,
     "create_scheduled_task": """
 const task = await session.scheduler.create(
