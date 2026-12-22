@@ -121,6 +121,9 @@ describe("the modules and the stylesheet", () => {
       files: string[];
     };
     expect(pkg.exports["./screens.css"]).toBe("./screens.css");
+    for (const control of ['input[type="radio"]', 'input[type="checkbox"]', "select.igni-screen-input", 'input[type="number"]']) {
+      expect(body, control).toMatch(new RegExp(`\\.igni-screen ${control.replace(/[.[\]"]/g, "\\$&")}[^{]*\\{[^}]*appearance: (none|textfield)`));
+    }
     expect(pkg.files).toContain("screens.css");
     for (const entry of ["workflows", "schedules", "files"]) {
       expect(pkg.exports[`./${entry}`]).toEqual({

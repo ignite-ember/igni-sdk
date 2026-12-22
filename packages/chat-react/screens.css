@@ -254,7 +254,7 @@
 
 .igni-screen-choice label {
   display: inline-flex;
-  gap: var(--space-2);
+  gap: var(--space-4);
   align-items: center;
 }
 
@@ -563,6 +563,133 @@
 
 @media (prefers-reduced-motion: reduce) {
   .igni-screen-item {
+    transition: none;
+  }
+}
+
+/* Form controls, drawn in igni's look rather than the browser's */
+
+.igni-screen input[type="radio"],
+.igni-screen input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--border);
+  background: var(--bg-surface);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.igni-screen input[type="radio"] {
+  border-radius: 50%;
+}
+
+.igni-screen input[type="checkbox"] {
+  border-radius: var(--space-2);
+}
+
+.igni-screen input[type="radio"]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform 0.12s ease;
+}
+
+.igni-screen input[type="checkbox"]::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--on-primary);
+  border-bottom: 2px solid var(--on-primary);
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+  transition: transform 0.12s ease;
+}
+
+.igni-screen input[type="radio"]:checked {
+  border-color: var(--accent);
+}
+
+.igni-screen input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+.igni-screen input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.igni-screen input[type="checkbox"]:checked::before {
+  transform: translateY(-1px) rotate(-45deg) scale(1);
+}
+
+.igni-screen input[type="radio"]:hover,
+.igni-screen input[type="checkbox"]:hover {
+  border-color: var(--accent);
+}
+
+.igni-screen input[type="radio"]:focus-visible,
+.igni-screen input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.igni-screen select.igni-screen-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: calc(var(--space-5) + 18px);
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg-muted) 50%),
+    linear-gradient(135deg, var(--fg-muted) 50%, transparent 50%);
+  background-position: calc(100% - var(--space-5) - 6px) 52%, calc(100% - var(--space-5)) 52%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.igni-screen select.igni-screen-input option {
+  background: var(--bg-surface);
+  color: var(--fg);
+}
+
+.igni-screen input[type="number"].igni-screen-input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.igni-screen input[type="number"].igni-screen-input::-webkit-inner-spin-button,
+.igni-screen input[type="number"].igni-screen-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.igni-screen input[type="search"].igni-screen-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.igni-screen textarea.igni-screen-input {
+  resize: vertical;
+}
+
+.igni-screen .igni-screen-input::placeholder {
+  color: var(--fg-faint);
+}
+
+.igni-screen .igni-screen-choice label {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .igni-screen input[type="radio"],
+  .igni-screen input[type="checkbox"],
+  .igni-screen input[type="radio"]::before,
+  .igni-screen input[type="checkbox"]::before {
     transition: none;
   }
 }
