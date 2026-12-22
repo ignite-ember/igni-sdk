@@ -201,6 +201,28 @@ describe("the compact layout", () => {
     }
   });
 
+  it("draws its toggle on a solid bar the conversation scrolls beneath", async () => {
+    const { container } = render(<Chat transport={new FakeTransport()} layout="compact" />);
+    await act(async () => {});
+    const bar = container.querySelector(".igni-chat-bar") as HTMLElement;
+    expect(bar.querySelector('[aria-label="Conversations"]')).not.toBeNull();
+    expect(bar.nextElementSibling?.classList.contains("conversation")).toBe(true);
+    expect(css).toMatch(/\.igni-chat \.igni-chat-bar \{[^}]*background: var\(--bg\);[^}]*border-bottom: 1px solid var\(--border-soft\)/);
+  });
+
+  it("shows no toggle without a thread list", async () => {
+    const t = new FakeTransport();
+    const { container, unmount } = render(<Chat transport={t} layout="compact" hideThreads />);
+    await act(async () => {});
+    expect(container.querySelector(".igni-chat-bar")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Conversations" })).toBeNull();
+    unmount();
+    const bare: ChatTransport = new FakeTransport();
+    delete (bare as { listThreads?: unknown }).listThreads;
+    const second = render(<Chat transport={bare} layout="compact" />);
+    expect(second.container.querySelector(".igni-chat-bar")).toBeNull();
+  });
+
   it("is styled: margins narrow, wide content scrolls in its own box, actions wrap", () => {
     const compact = css.slice(css.indexOf("/* The compact layout"));
     expect(compact).toMatch(/\[data-layout="compact"\] \.msg-assistant table \{[^}]*overflow-x: auto/);
@@ -268,6 +290,36 @@ describe("the site widget", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
+  it("puts the thread-list toggle in the panel header, not over the conversation", async () => {
+    render(<ChatLauncher chat={{ transport: new FakeTransport() }} title="Ask Isora" defaultOpen />);
+    await act(async () => {});
+    const panel = screen.getByRole("dialog");
+    const toggle = screen.getByRole("button", { name: "Conversations" });
+    expect(panel.querySelector(".igni-chat-launcher-head")?.contains(toggle)).toBe(true);
+    const head = panel.querySelector(".igni-chat-launcher-head") as HTMLElement;
+    expect(head.compareDocumentPosition(screen.getByText("Ask Isora")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(panel.querySelector(".igni-chat-bar")).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByText("Supplier review")).toBeTruthy();
+    fireEvent.keyDown(screen.getByText("Supplier review"), { key: "Escape" });
+    expect(screen.queryByText("Supplier review")).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("hides the launcher behind the phone sheet, and keeps it on a desktop", () => {
+    const { container } = render(<ChatLauncher chat={chat} />);
+    const root = container.querySelector(".igni-chat-launcher") as HTMLElement;
+    expect(root.classList.contains("igni-chat-launcher--open")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Open chat" }));
+    expect(root.classList.contains("igni-chat-launcher--open")).toBe(true);
+    const phone = css.slice(css.indexOf("@media (max-width: 479px)"));
+    expect(phone.slice(0, phone.indexOf("@media (prefers"))).toMatch(
+      /\.igni-chat-launcher--open \.igni-chat-launcher-button \{\s*display: none;/,
+    );
+    expect(css.slice(0, css.indexOf("@media (max-width: 479px)"))).not.toContain("igni-chat-launcher--open");
+  });
+
   it("opens on first render with defaultOpen, without taking focus", () => {
     render(<ChatLauncher chat={chat} defaultOpen />);
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -316,6 +368,6 @@ describe("the site widget", () => {
   it("is styled from the theme variables, and is a sheet on a phone", () => {
     expect(css).toContain(".igni-chat,\n.igni-chat-launcher {");
     expect(css).toMatch(/\.igni-chat-launcher-button \{[^}]*background: var\(--accent\)/);
-    expect(css).toMatch(/@media \(max-width: 479px\) \{\s*\.igni-chat-launcher-panel \{[^}]*inset: 0/);
+    expect(css).toMatch(/@media \(max-width: 479px\) \{[^@]*\.igni-chat-launcher-panel \{[^}]*inset: 0/);
   });
 });

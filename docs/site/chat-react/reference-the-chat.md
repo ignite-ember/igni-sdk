@@ -10,6 +10,7 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 |---|---|---|---|
 | [`ChatHomeContext`](#chathomecontext) | interface | `Chat.tsx` | What a host's home page can do: start the conversation. |
 | [`ChatLayout`](#chatlayout) | type | `Chat.tsx` | How `<Chat>` lays itself out: `auto` follows its own width, `compact` is the narrow form, `full` the wide one. |
+| [`ChatBarContext`](#chatbarcontext) | const | `Chat.tsx` | Where a compact chat draws its thread-list toggle instead of its own bar: an element of the host's header (`<ChatLauncher>` provides its panel's). |
 | [`COMPACT_BELOW`](#compact-below) | const | `Chat.tsx` | Below this width (px) an `auto` chat takes its compact form. |
 | [`ChatProps`](#chatprops) | interface | `Chat.tsx` | What `<Chat>` is drawn over and with: the transport, the slots, the home page, the parts shown and the theme. |
 | [`Chat`](#chat) | function | `Chat.tsx` | igni's chat window: thread list, conversation and composer over one transport. |
@@ -41,6 +42,14 @@ type ChatLayout = "auto" | "compact" | "full"
 ```
 
 How `<Chat>` lays itself out: `auto` follows its own width, `compact` is the narrow form, `full` the wide one.
+
+## ChatBarContext
+
+```typescript
+const ChatBarContext = createContext<HTMLElement | null>(null)
+```
+
+Where a compact chat draws its thread-list toggle instead of its own bar: an element of the host's header (`<ChatLauncher>` provides its panel's).
 
 ## COMPACT_BELOW
 

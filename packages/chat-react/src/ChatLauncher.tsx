@@ -7,7 +7,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { Chat, type ChatProps } from "./Chat.js";
+import { Chat, ChatBarContext, type ChatProps } from "./Chat.js";
 import { ChatBubbleIcon, CloseIcon, MinimiseIcon } from "./Icons.js";
 import { tokenStyle } from "./tokens.js";
 
@@ -73,6 +73,7 @@ export function ChatLauncher({
   const panel = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(open);
+  const [bar, setBar] = useState<HTMLSpanElement | null>(null);
   const panelId = useId();
   const titleId = useId();
 
@@ -108,7 +109,7 @@ export function ChatLauncher({
 
   return (
     <div
-      className={`igni-chat-launcher igni-chat-launcher--${position}`}
+      className={`igni-chat-launcher igni-chat-launcher--${position}${open ? " igni-chat-launcher--open" : ""}`}
       data-theme={chat.theme}
       style={{
         ...tokenStyle(chat.tokens),
@@ -128,6 +129,7 @@ export function ChatLauncher({
           onKeyDown={onKeyDown}
         >
           <header className="igni-chat-launcher-head">
+            <span ref={setBar} className="igni-chat-launcher-bar" />
             {avatar && <span className="igni-chat-launcher-avatar">{avatar}</span>}
             <div className="igni-chat-launcher-titles">
               <div id={titleId} className="igni-chat-launcher-title">
@@ -143,7 +145,9 @@ export function ChatLauncher({
             </button>
           </header>
           <div className="igni-chat-launcher-body">
-            <Chat layout="compact" {...chat} />
+            <ChatBarContext.Provider value={bar}>
+              <Chat layout="compact" {...chat} />
+            </ChatBarContext.Provider>
           </div>
         </div>
       )}

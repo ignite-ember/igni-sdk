@@ -8426,7 +8426,7 @@
       "package": "chat-react",
       "slug": "reference-the-chat",
       "title": "The chat",
-      "description": "Reference: ChatHomeContext, ChatLayout, COMPACT_BELOW, ChatProps, Chat, ChatFeatures… — signatures and JSDoc, read from the source.",
+      "description": "Reference: ChatHomeContext, ChatLayout, ChatBarContext, COMPACT_BELOW, ChatProps, Chat… — signatures and JSDoc, read from the source.",
       "category": "reference",
       "order": 11,
       "file": "chat-react/reference-the-chat.md",
@@ -8440,6 +8440,11 @@
           "level": 2,
           "id": "chatlayout",
           "title": "ChatLayout"
+        },
+        {
+          "level": 2,
+          "id": "chatbarcontext",
+          "title": "ChatBarContext"
         },
         {
           "level": 2,

@@ -4,7 +4,8 @@
  * exported on its own for a host that lays them out differently.
  */
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import type { ChatSlots, ToolRenderer } from "./ChatItemView.js";
 import { Composer } from "./Composer.js";
@@ -26,6 +27,9 @@ export interface ChatHomeContext {
 
 /** How `<Chat>` lays itself out: `auto` follows its own width, `compact` is the narrow form, `full` the wide one. */
 export type ChatLayout = "auto" | "compact" | "full";
+
+/** Where a compact chat draws its thread-list toggle instead of its own bar: an element of the host's header (`<ChatLauncher>` provides its panel's). */
+export const ChatBarContext = createContext<HTMLElement | null>(null);
 
 /** Below this width (px) an `auto` chat takes its compact form. */
 export const COMPACT_BELOW = 640;
@@ -108,6 +112,7 @@ export function Chat({
   const compact = layout === "compact" || (layout === "auto" && width > 0 && width < COMPACT_BELOW);
   const [drawer, setDrawer] = useState(false);
   const drawerToggle = useRef<HTMLButtonElement>(null);
+  const hostBar = useContext(ChatBarContext);
   const chat = useChat(transport, { fold });
   const { refreshThreads, approve, retry, decidePlan, send } = chat;
   const features = useMemo(
@@ -176,6 +181,19 @@ export function Chat({
     />
   );
 
+  const toggle = listsThreads && compact && (
+    <button
+      ref={drawerToggle}
+      type="button"
+      className="igni-chat-bar-button"
+      aria-label="Conversations"
+      aria-expanded={drawerOpen}
+      onClick={() => setDrawer((open) => !open)}
+    >
+      <MenuIcon />
+    </button>
+  );
+
   return (
     <ChatFeaturesContext.Provider value={features}>
       <div
@@ -187,20 +205,8 @@ export function Chat({
       >
         {listsThreads && !compact && <nav className="igni-chat-threads">{threadList}</nav>}
         <section className="igni-chat-main">
-          {listsThreads && compact && (
-            <div className="igni-chat-bar">
-              <button
-                ref={drawerToggle}
-                type="button"
-                className="igni-chat-bar-button"
-                aria-label="Conversations"
-                aria-expanded={drawerOpen}
-                onClick={() => setDrawer((open) => !open)}
-              >
-                <MenuIcon />
-              </button>
-            </div>
-          )}
+          {toggle && !hostBar && <div className="igni-chat-bar">{toggle}</div>}
+          {toggle && hostBar && createPortal(toggle, hostBar)}
           <ConversationList items={chat.state.items} running={chat.state.running} slots={slots} empty={homePage} />
           <Composer
             running={chat.state.running}

@@ -2527,9 +2527,14 @@
   overflow-wrap: anywhere;
 }
 .igni-chat .igni-chat-bar {
+  position: relative;
+  z-index: 1;
+  flex: none;
   display: flex;
   align-items: center;
-  padding: var(--space-3) var(--space-5) 0;
+  padding: var(--space-2) var(--space-5);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border-soft);
 }
 .igni-chat .igni-chat-bar-button {
   display: inline-grid;
@@ -2663,6 +2668,29 @@
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-soft);
 }
+.igni-chat-launcher-bar {
+  display: contents;
+}
+.igni-chat-launcher-bar .igni-chat-bar-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.igni-chat-launcher-bar .igni-chat-bar-button:hover {
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+.igni-chat-launcher-bar .igni-chat-bar-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 .igni-chat-launcher-avatar {
   display: grid;
   place-items: center;
@@ -2707,6 +2735,10 @@
   min-height: 0;
 }
 @media (max-width: 479px) {
+  /* The sheet covers the page and has its own minimise and close. */
+  .igni-chat-launcher--open .igni-chat-launcher-button {
+    display: none;
+  }
   .igni-chat-launcher-panel {
     position: fixed;
     inset: 0;
