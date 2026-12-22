@@ -75,11 +75,21 @@ export function sent(state: ChatState, text: string, attachments: Attachment[] =
 }
 
 /** The approval card answered here: it shows the answer was given and waits no more. */
-export function answered(state: ChatState, itemId: number, _decisions: ApprovalDecision[]): ChatState {
+export function answered(state: ChatState, itemId: number, decisions: ApprovalDecision[]): ChatState {
   const index = state.items.findIndex((it) => it.id === itemId && it.kind === "approval");
   const item = state.items[index];
   if (!item || item.kind !== "approval") return state;
-  return replaceAt(state, index, { ...item, state: "answered" });
+  const editsSent = decisions.filter((d) => d.edited_args).map((d) => d.requirement_id);
+  const { refusal: _refusal, ...rest } = item;
+  return replaceAt(state, index, { ...rest, state: "answered", editsSent });
+}
+
+/** igni refused changed arguments: nothing was answered, and the card that sent them waits again. */
+function onEditRefused(state: ChatState, text: string): ChatState | null {
+  const index = lastIndex(state.items, (it) => it.kind === "approval" && !!it.editsSent?.length);
+  const item = state.items[index];
+  if (!item || item.kind !== "approval") return null;
+  return replaceAt(state, index, { ...item, state: "pending", editsSent: [], refusal: text });
 }
 
 /** The latest reply marked as cut off (stopped, failed or abandoned). */
@@ -117,6 +127,10 @@ export function reduce(state: ChatState, event: ChatEvent): ChatState {
     case "info":
       return event.text ? append(state, { kind: "info", text: event.text }) : state;
     case "error":
+      if (event.code === "edit_refused") {
+        const refused = onEditRefused(state, event.text ?? "");
+        if (refused) return refused;
+      }
       return event.text ? append(state, { kind: "error", text: event.text }) : state;
     case "push_notification":
       return applyPlanPush(state, event.channel ?? "", event.payload, append, replaceAt);
@@ -242,9 +256,14 @@ function onRequirementResolved(state: ChatState, msg: RequirementResolved): Chat
   if (!item || item.kind !== "approval") return state;
   const resolved = item.resolved.includes(id) ? item.resolved : [...item.resolved, id];
   const all = item.requirements.every((r) => resolved.includes(r.requirement_id ?? ""));
+  const changes = msg.edited
+    ? { ...item.changes, [id]: { before: msg.original_args ?? null, after: msg.edited_args ?? null } }
+    : item.changes;
   return replaceAt(state, index, {
     ...item,
     resolved,
+    ...(changes ? { changes } : {}),
+    ...(item.editsSent?.includes(id) ? { editsSent: item.editsSent.filter((r) => r !== id) } : {}),
     state: all && item.state === "pending" ? "withdrawn" : item.state,
   });
 }

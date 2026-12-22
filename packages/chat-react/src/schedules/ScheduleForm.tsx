@@ -12,6 +12,7 @@ import { Button } from "../page/Button.js";
 import { Collapse } from "../screens/parts.js";
 import { browserZone, TimeZonePicker } from "../screens/TimeZonePicker.js";
 import { readArgs } from "../workflows/StartWorkflowForm.js";
+import { SecretsPicker } from "../screens/SecretsPicker.js";
 import type { ScheduledTaskInfo, ScheduledTaskSpec } from "./transport.js";
 
 /** A schedule form's props: the task to change (none to make one), the workflows to pick from, and what saving does. */
@@ -24,6 +25,8 @@ export interface ScheduleFormProps {
   onSave: (spec: ScheduledTaskSpec) => Promise<void> | void;
   /** Leave the form without saving. */
   onCancel: () => void;
+  /** The secret names the VM holds; left out, there is no secrets choice and saving leaves the task's as they are. */
+  secretNames?: readonly string[];
 }
 
 /** What the form holds, as text. */
@@ -48,6 +51,8 @@ export interface ScheduleDraft {
   retries: string;
   /** Ask (`default`) or Strict (`dontAsk`). */
   mode: "default" | "dontAsk";
+  /** The only secrets its runs get; null: every secret the VM holds. */
+  secrets?: string[] | null;
 }
 
 /** A draft from a task to change, or an empty one. */
@@ -65,6 +70,7 @@ export function draftOf(task?: ScheduledTaskInfo): ScheduleDraft {
     timeZone: task?.time_zone || browserZone(),
     retries: String(task?.retries ?? 0),
     mode: task?.permission_mode === "dontAsk" ? "dontAsk" : "default",
+    secrets: task?.secrets ?? null,
   };
 }
 
@@ -103,7 +109,7 @@ export function specOf(draft: ScheduleDraft): { spec: ScheduledTaskSpec } | { er
 }
 
 /** The form that makes or changes a scheduled task. */
-export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleFormProps) {
+export function ScheduleForm({ task, workflows, onSave, onCancel, secretNames }: ScheduleFormProps) {
   const [draft, setDraft] = useState<ScheduleDraft>(() => draftOf(task));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -120,7 +126,7 @@ export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleForm
     setError("");
     setBusy(true);
     try {
-      await onSave(read.spec);
+      await onSave(secretNames ? { ...read.spec, secrets: draft.secrets ?? null } : read.spec);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -216,6 +222,9 @@ export function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleForm
           </select>
         </label>
       </div>
+      {secretNames && (
+        <SecretsPicker names={secretNames} value={draft.secrets ?? null} onChange={(secrets) => setDraft((d) => ({ ...d, secrets }))} />
+      )}
       {error && (
         <p className="igni-screen-error" role="alert">
           {error}

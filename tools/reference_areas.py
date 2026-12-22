@@ -225,6 +225,7 @@ NPM_AREAS: Mapping[str, list[Area]] = {
                 "schedules/ScheduleForm.tsx",
                 "schedules/transport.ts",
                 "screens/TimeZonePicker.tsx",
+                "screens/SecretsPicker.tsx",
             ),
             "`<Schedules>` from `@ignite-ember/chat-react/schedules`: list, "
             "make, change, delete, run now and cancel scheduled tasks, and "
@@ -262,6 +263,7 @@ NPM_AREAS: Mapping[str, list[Area]] = {
                 "items/ThinkingBlock.tsx",
                 "items/ToolCardView.tsx",
                 "items/ApprovalCard.tsx",
+                "items/ApprovalEdit.tsx",
                 "items/HitlArgsView.tsx",
                 "items/InterruptedBanner.tsx",
                 "items/PlanCard.tsx",

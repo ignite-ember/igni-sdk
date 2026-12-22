@@ -733,6 +733,11 @@
         },
         {
           "level": 2,
+          "id": "session-secret-names",
+          "title": "session.secret_names()"
+        },
+        {
+          "level": 2,
           "id": "igni-processes-list",
           "title": "igni.processes.list()"
         },
@@ -1534,6 +1539,11 @@
           "level": 3,
           "id": "runshellresult",
           "title": "RunShellResult"
+        },
+        {
+          "level": 3,
+          "id": "secretnames",
+          "title": "SecretNames"
         },
         {
           "level": 3,
@@ -8803,6 +8813,21 @@
           "level": 2,
           "id": "timezonepicker",
           "title": "TimeZonePicker"
+        },
+        {
+          "level": 2,
+          "id": "secretspickerprops",
+          "title": "SecretsPickerProps"
+        },
+        {
+          "level": 2,
+          "id": "secretsmodeof",
+          "title": "secretsModeOf"
+        },
+        {
+          "level": 2,
+          "id": "secretspicker",
+          "title": "SecretsPicker"
         }
       ]
     },
@@ -9042,6 +9067,31 @@
           "level": 2,
           "id": "approvalcard",
           "title": "ApprovalCard"
+        },
+        {
+          "level": 2,
+          "id": "approvaleditprops",
+          "title": "ApprovalEditProps"
+        },
+        {
+          "level": 2,
+          "id": "kindof",
+          "title": "kindOf"
+        },
+        {
+          "level": 2,
+          "id": "parsedraft",
+          "title": "parseDraft"
+        },
+        {
+          "level": 2,
+          "id": "approvaledit",
+          "title": "ApprovalEdit"
+        },
+        {
+          "level": 2,
+          "id": "changedkeys",
+          "title": "changedKeys"
         },
         {
           "level": 2,

@@ -75,6 +75,20 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
   const listId = useId();
+  const [secretNames, setSecretNames] = useState<string[] | undefined>(undefined);
+
+  // The VM's secret names, once: a run's secrets choice is offered only when the host lists them.
+  useEffect(() => {
+    if (!transport.listSecretNames) return;
+    let live = true;
+    transport.listSecretNames().then(
+      (names) => live && setSecretNames(names),
+      () => live && setSecretNames(undefined),
+    );
+    return () => {
+      live = false;
+    };
+  }, [transport]);
 
   const refresh = useCallback(async () => {
     try {
@@ -173,6 +187,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           key={view.kind === "edit" ? view.id : "new"}
           task={view.kind === "edit" ? open : undefined}
           workflows={workflows}
+          secretNames={secretNames}
           onSave={save}
           onCancel={view.kind === "edit" ? () => setView({ kind: "task", id: view.id }) : back}
         />
@@ -260,6 +275,11 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
               <StatusPill status={r.outcome} />
               <span className="igni-screen-item-sub">{formatWhen(r.fired_at)}</span>
               {r.detail && <span className="igni-screen-item-sub">{r.detail}</span>}
+              {r.secrets && (
+                <span className="igni-screen-item-sub">
+                  {r.secrets.length ? `Secrets: ${r.secrets.join(", ")}` : "No secrets"}
+                </span>
+              )}
             </li>
           ))}
         </ul>

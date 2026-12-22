@@ -247,14 +247,14 @@ The person's own message, as the chat shows it before igni answers.
 ## answered
 
 ```typescript
-function answered(state: ChatState, itemId: number, _decisions: ApprovalDecision[]): ChatState
+function answered(state: ChatState, itemId: number, decisions: ApprovalDecision[]): ChatState
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `state` | `ChatState` | required | Not documented yet. |
 | `itemId` | `number` | required | Not documented yet. |
-| `_decisions` | `ApprovalDecision[]` | required | Not documented yet. |
+| `decisions` | `ApprovalDecision[]` | required | Not documented yet. |
 
 The approval card answered here: it shows the answer was given and waits no more.
 

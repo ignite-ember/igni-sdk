@@ -8,14 +8,17 @@
 import { useId, useState, type FormEvent } from "react";
 
 import { Button } from "../page/Button.js";
+import { SecretsPicker } from "../screens/SecretsPicker.js";
 import type { WorkflowInfo } from "./transport.js";
 
 /** A start form's props: the workflow, and what starting it does. */
 export interface StartWorkflowFormProps {
   /** The workflow to start, as `list_workflows` lists it. */
   workflow: WorkflowInfo;
-  /** Start it with this input; a rejection is shown under the form. */
-  onStart: (args: Record<string, unknown>) => Promise<void> | void;
+  /** Start it with this input (and, with a secrets choice, the secrets it gets); a rejection is shown under the form. */
+  onStart: (args: Record<string, unknown>, secrets?: string[] | null) => Promise<void> | void;
+  /** The secret names the VM holds; left out, there is no secrets choice and the workflow's own default applies. */
+  secretNames?: readonly string[];
   /** Leave the form; left out, there is no Back. */
   onBack?: () => void;
 }
@@ -37,8 +40,9 @@ export function readArgs(text: string): { args: Record<string, unknown> } | { er
 }
 
 /** The form that starts a workflow. */
-export function StartWorkflowForm({ workflow, onStart, onBack }: StartWorkflowFormProps) {
+export function StartWorkflowForm({ workflow, onStart, onBack, secretNames }: StartWorkflowFormProps) {
   const [text, setText] = useState("{}");
+  const [secrets, setSecrets] = useState<string[] | null>(workflow.secrets ?? null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const inputId = useId();
@@ -54,7 +58,8 @@ export function StartWorkflowForm({ workflow, onStart, onBack }: StartWorkflowFo
     setError("");
     setBusy(true);
     try {
-      await onStart(read.args);
+      if (secretNames) await onStart(read.args, secrets);
+      else await onStart(read.args);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -91,6 +96,7 @@ export function StartWorkflowForm({ workflow, onStart, onBack }: StartWorkflowFo
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
       />
+      {secretNames && <SecretsPicker names={secretNames} value={secrets} onChange={setSecrets} />}
       {error && (
         <p id={errorId} className="igni-screen-error" role="alert">
           {error}

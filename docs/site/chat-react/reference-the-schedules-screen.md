@@ -26,6 +26,9 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`filterZones`](#filterzones) | function | `screens/TimeZonePicker.tsx` | The zones whose name or offset contains `query` (case, `_` and spaces aside). |
 | [`TimeZonePickerProps`](#timezonepickerprops) | interface | `screens/TimeZonePicker.tsx` | A time zone picker's props: the zone, what a pick does, and its label. |
 | [`TimeZonePicker`](#timezonepicker) | function | `screens/TimeZonePicker.tsx` | Pick an IANA time zone: type to filter, arrows to step, Enter to choose, Escape to leave. |
+| [`SecretsPickerProps`](#secretspickerprops) | interface | `screens/SecretsPicker.tsx` | A secrets choice's props: the names the VM holds, the choice, and what changing it does. |
+| [`secretsModeOf`](#secretsmodeof) | function | `screens/SecretsPicker.tsx` | The choice as the form shows it. |
+| [`SecretsPicker`](#secretspicker) | function | `screens/SecretsPicker.tsx` | The "Secrets this run may use" choice. |
 
 ## SchedulesProps
 
@@ -112,6 +115,7 @@ A schedule form's props: the task to change (none to make one), the workflows to
 | `workflows?` | field | `readonly string[]` | Workflow names to choose from; left out, a name is typed. |
 | `onSave` | field | `(spec: ScheduledTaskSpec) => Promise<void> \| void` | Save the task; a rejection is shown under the form. |
 | `onCancel` | field | `() => void` | Leave the form without saving. |
+| `secretNames?` | field | `readonly string[]` | The secret names the VM holds; left out, there is no secrets choice and saving leaves the task's as they are. |
 
 ## ScheduleDraft
 
@@ -133,6 +137,7 @@ What the form holds, as text.
 | `timeZone` | field | `string` | The IANA zone its times are read in. |
 | `retries` | field | `string` | How many retries, as typed. |
 | `mode` | field | `"default" \| "dontAsk"` | Ask (`default`) or Strict (`dontAsk`). |
+| `secrets?` | field | `string[] \| null` | The only secrets its runs get; null: every secret the VM holds. |
 
 ## draftOf
 
@@ -165,7 +170,7 @@ The spec a draft asks for, or why it cannot be saved.
 ## ScheduleForm
 
 ```typescript
-function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleFormProps)
+function ScheduleForm({ task, workflows, onSave, onCancel, secretNames }: ScheduleFormProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -174,6 +179,7 @@ function ScheduleForm({ task, workflows, onSave, onCancel }: ScheduleFormProps)
 | `workflows` | `readonly string[]` | optional | Not documented yet. |
 | `onSave` | `(spec: ScheduledTaskSpec) => Promise<void> \| void` | required | Not documented yet. |
 | `onCancel` | `() => void` | required | Not documented yet. |
+| `secretNames` | `readonly string[]` | optional | Not documented yet. |
 
 The form that makes or changes a scheduled task.
 
@@ -269,3 +275,45 @@ function TimeZonePicker({ value, onChange, labelledBy, zones }: TimeZonePickerPr
 Pick an IANA time zone: type to filter, arrows to step, Enter to choose, Escape to leave.
 
 **Also** [`TimeZonePickerProps`](/docs/sdk/chat-react/reference-the-schedules-screen#timezonepickerprops).
+
+## SecretsPickerProps
+
+```typescript
+interface SecretsPickerProps
+```
+
+A secrets choice's props: the names the VM holds, the choice, and what changing it does.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `names` | field | `readonly string[]` | The names `list_secret_names` answered. |
+| `value` | field | `readonly string[] \| null` | `null`: every secret the VM holds; a list: only those (empty: none). |
+| `onChange` | field | `(value: string[] \| null) => void` |  |
+
+## secretsModeOf
+
+```typescript
+function secretsModeOf(value: readonly string[] | null): "all" | "some" | "none"
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `value` | `readonly string[] \| null` | required | Not documented yet. |
+
+The choice as the form shows it.
+
+## SecretsPicker
+
+```typescript
+function SecretsPicker({ names, value, onChange }: SecretsPickerProps)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `names` | `readonly string[]` | required | Not documented yet. |
+| `value` | `readonly string[] \| null` | required | Not documented yet. |
+| `onChange` | `(value: string[] \| null) => void` | required | Not documented yet. |
+
+The "Secrets this run may use" choice.
+
+**Also** [`SecretsPickerProps`](/docs/sdk/chat-react/reference-the-schedules-screen#secretspickerprops).
