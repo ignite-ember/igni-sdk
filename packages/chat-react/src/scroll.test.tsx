@@ -61,8 +61,11 @@ import { AT_END_WITHIN, distanceFromEnd, useStickToBottom } from "./stickToBotto
 
 /** A scroller whose heights the test sets, and the ResizeObservers watching it. */
 function fakeScroller(height: number, client: number, top: number) {
+  // Virtuoso's shape: the scroller, a fixed viewport, and the item list and footer in it.
   const el = document.createElement("div");
-  el.appendChild(document.createElement("div"));
+  const viewport = el.appendChild(document.createElement("div"));
+  viewport.appendChild(document.createElement("div"));
+  viewport.appendChild(document.createElement("div"));
   const metrics = { height, client };
   Object.defineProperty(el, "scrollHeight", { get: () => metrics.height });
   Object.defineProperty(el, "clientHeight", { get: () => metrics.client });
@@ -121,7 +124,8 @@ describe("keeping to the end", () => {
     const api = mount();
     const { el, metrics } = fakeScroller(1000, 400, 600);
     act(() => api().scrollerRef(el));
-    expect(observers[0].targets).toEqual([el, el.firstElementChild]);
+    const viewport = el.firstElementChild as HTMLElement;
+    expect(observers[0].targets).toEqual([el, viewport, viewport.children[0], viewport.children[1]]);
     metrics.height = 1300;
     grow();
     expect(el.scrollTop).toBe(1300);
@@ -225,34 +229,118 @@ describe("the person moving up while it streams", () => {
     expect(api().sticking()).toBe(true);
   });
 
-  it("stops when the scroller moves up by a pixel or two, even within the end margin", () => {
+  it("stops on a scroll up away from the end, with no wheel or key seen", () => {
     const api = mount();
     const { el } = fakeScroller(1000, 400, 600);
     act(() => api().scrollerRef(el));
-    el.scrollTop = 598;
+    el.scrollTop = 600 - AT_END_WITHIN - 2;
     fireEvent.scroll(el);
     expect(api().sticking()).toBe(false);
   });
 
-  it("follows again only once the person is back at the end", () => {
+  it("keeps following when a shrink clamps the scroller up but still at the end", () => {
+    const api = mount();
+    const { el, metrics } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    metrics.height = 980;
+    el.scrollTop = 580;
+    fireEvent.scroll(el);
+    expect(api().sticking()).toBe(true);
+  });
+
+  it("follows again only when the person's own move down brings them to the end", () => {
+    for (const down of [
+      (el: HTMLElement) => fireEvent.wheel(el, { deltaY: 40 }),
+      (el: HTMLElement) => {
+        fireEvent.touchStart(el, { touches: [{ clientY: 100 }] });
+        fireEvent.touchMove(el, { touches: [{ clientY: 90 }] });
+      },
+      (el: HTMLElement) => fireEvent.keyDown(el, { key: "End" }),
+      (el: HTMLElement) => fireEvent.keyDown(el, { key: "PageDown" }),
+      (el: HTMLElement) => fireEvent.keyDown(el, { key: "ArrowDown" }),
+      (el: HTMLElement) => fireEvent.keyDown(el, { key: " " }),
+      (el: HTMLElement) => fireEvent.pointerDown(el),
+    ]) {
+      const api = mount();
+      const { el } = fakeScroller(1000, 400, 600);
+      act(() => api().scrollerRef(el));
+      fireEvent.wheel(el, { deltaY: -50 });
+      el.scrollTop = 500;
+      fireEvent.scroll(el);
+      down(el);
+      el.scrollTop = 580;
+      fireEvent.scroll(el);
+      expect(api().sticking()).toBe(false);
+      el.scrollTop = 600 - AT_END_WITHIN;
+      fireEvent.scroll(el);
+      expect(api().sticking()).toBe(true);
+      cleanup();
+    }
+  });
+
+  it("does not follow again when something else scrolls it to the end", () => {
     const api = mount();
     const { el } = fakeScroller(1000, 400, 600);
     act(() => api().scrollerRef(el));
     fireEvent.wheel(el, { deltaY: -50 });
     el.scrollTop = 500;
     fireEvent.scroll(el);
-    el.scrollTop = 580;
+    el.scrollTop = 600;
     fireEvent.scroll(el);
     expect(api().sticking()).toBe(false);
-    el.scrollTop = 600 - AT_END_WITHIN;
-    fireEvent.scroll(el);
-    expect(api().sticking()).toBe(true);
   });
 
-  it("leaves Virtuoso's own end margin at its default", () => {
+  it("does not take a press on a row for the scrollbar", () => {
+    const api = mount();
+    const { el } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    fireEvent.wheel(el, { deltaY: -50 });
+    el.scrollTop = 500;
+    fireEvent.scroll(el);
+    fireEvent.pointerDown(el.firstElementChild as HTMLElement);
+    el.scrollTop = 600;
+    fireEvent.scroll(el);
+    expect(api().sticking()).toBe(false);
+  });
+
+  it("says whether it is at the end, allowing for subpixel and negative distances", () => {
+    const api = mount();
+    const { el, metrics } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    metrics.client = 400.6;
+    fireEvent.scroll(el);
+    expect(api().atEnd).toBe(true);
+    el.scrollTop = 600 - AT_END_WITHIN - 1;
+    fireEvent.scroll(el);
+    expect(api().atEnd).toBe(false);
+    el.scrollTop = 600 - AT_END_WITHIN;
+    metrics.client = 400;
+    fireEvent.scroll(el);
+    expect(api().atEnd).toBe(true);
+  });
+
+  it("measures the end as soon as it has the scroller", () => {
+    const api = mount();
+    const { el } = fakeScroller(1000, 400, 100);
+    act(() => api().scrollerRef(el));
+    expect(api().atEnd).toBe(false);
+  });
+
+  it("measures the end again after growth it did not follow", () => {
+    const api = mount();
+    const { el, metrics } = fakeScroller(1000, 400, 600);
+    act(() => api().scrollerRef(el));
+    fireEvent.wheel(el, { deltaY: -50 });
+    metrics.height = 1300;
+    grow();
+    expect(api().atEnd).toBe(false);
+  });
+
+  it("turns Virtuoso's own following off and leaves its end margin at its default", () => {
     const { el } = fakeScroller(1000, 400, 600);
     virtuoso.scroller = el;
     render(<ConversationList items={[user(1, "x")]} running slots={{}} />);
+    expect(virtuoso.props.followOutput).toBe(false);
     expect(virtuoso.props).not.toHaveProperty("atBottomThreshold");
     expect(AT_END_WITHIN).toBeLessThanOrEqual(8);
   });
@@ -354,16 +442,29 @@ describe("the button back to the end", () => {
   const css = readFileSync(resolve(__dirname, "../chat.css"), "utf-8");
 
   it("shows only while away from the end, and sticks again", () => {
-    const { el } = fakeScroller(2000, 500, 200);
+    const { el } = fakeScroller(2000, 500, 1500);
     virtuoso.scroller = el;
     render(<ConversationList items={[user(1, "x"), user(2, "y")]} running={false} slots={{}} />);
     expect(screen.queryByRole("button", { name: "Jump to the end" })).toBeNull();
-    act(() => virtuoso.atBottom?.(false));
+    fireEvent.wheel(el, { deltaY: -100 });
+    el.scrollTop = 200;
     fireEvent.scroll(el);
     fireEvent.click(screen.getByRole("button", { name: "Jump to the end" }));
     expect(virtuoso.scrollToIndex).toEqual([{ index: 1, align: "end", behavior: "auto" }]);
     expect(el.scrollTop).toBe(2000);
-    act(() => virtuoso.atBottom?.(true));
+    expect(screen.queryByRole("button", { name: "Jump to the end" })).toBeNull();
+  });
+
+  it("hides at the end even while not following, as after something else scrolled it there", () => {
+    const { el } = fakeScroller(2000, 500, 1500);
+    virtuoso.scroller = el;
+    render(<ConversationList items={[user(1, "x"), user(2, "y")]} running={false} slots={{}} />);
+    fireEvent.wheel(el, { deltaY: -100 });
+    el.scrollTop = 1200;
+    fireEvent.scroll(el);
+    expect(screen.getByRole("button", { name: "Jump to the end" })).toBeTruthy();
+    el.scrollTop = 1500.4;
+    fireEvent.scroll(el);
     expect(screen.queryByRole("button", { name: "Jump to the end" })).toBeNull();
   });
 

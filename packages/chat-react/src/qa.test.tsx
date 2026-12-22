@@ -95,6 +95,19 @@ async function openDrawer() {
   return toggle;
 }
 
+describe("D: one bubble for the person's message", () => {
+  it("draws only the bubble; the row around it has no background, padding or corners", () => {
+    const row = rule(".igni-chat .msg-user");
+    expect(row).toContain("display: flex;");
+    const later = css.slice(css.indexOf("/* The row: the bubble inside it (.msg-user-bubble) is the only thing drawn. */"));
+    const body = later.slice(later.indexOf("{"), later.indexOf("}"));
+    expect(body.trim()).toBe("{\n  position: relative;");
+    for (const [selector] of css.matchAll(/^\.igni-chat \.msg-user \{[^}]*\}/gm)) {
+      expect(selector).not.toMatch(/background|padding|border-radius/);
+    }
+  });
+});
+
 describe("A: one focus ring on the composer", () => {
   it("draws the bar's ring and none on the text box", () => {
     expect(rule(".igni-chat .composer-input:focus,\n.igni-chat .composer-input:focus-visible")).toContain("outline: none;");

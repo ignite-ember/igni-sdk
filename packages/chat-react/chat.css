@@ -615,14 +615,8 @@
   }
 }
 
+/* The row: the bubble inside it (.msg-user-bubble) is the only thing drawn. */
 .igni-chat .msg-user {
-  align-self: flex-end;
-  max-width: 85%;
-  padding: var(--space-5) var(--space-8);
-  border-radius: var(--radius-lg);
-  background: var(--bg-raised, #3a3a37);
-  white-space: pre-wrap;
-  word-break: break-word;
   position: relative;
 }
 

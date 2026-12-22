@@ -69,7 +69,6 @@ export function ConversationList({ items: all, running, slots, empty, thread = n
   const features = useChatFeatures();
   const items = useMemo(() => all.filter((item) => shown(item, features, slots)), [all, features, slots]);
   const listRef = useRef<VirtuosoHandle>(null);
-  const [atBottom, setAtBottom] = useState(true);
   const components = useMemo(() => ({ Footer: () => <TypingFooter running={running} /> }), [running]);
   const follow = useStickToBottom();
   const toEnd = useCallback(() => {
@@ -106,9 +105,9 @@ export function ConversationList({ items: all, running, slots, empty, thread = n
         data={items as ChatItem[]}
         computeItemKey={(_index, item) => item.id}
         increaseViewportBy={OVERSCAN}
-        // Never `smooth`, so streaming does not visibly chase tokens.
-        followOutput={(isAtBottom) => (isAtBottom ? "auto" : false)}
-        atBottomStateChange={setAtBottom}
+        // Off: Virtuoso follows growth from its own, stale idea of the bottom
+        // whenever this is not `false`. useStickToBottom does all the following.
+        followOutput={false}
         scrollerRef={follow.scrollerRef}
         components={components}
         itemContent={(_index, item) => (
@@ -117,7 +116,7 @@ export function ConversationList({ items: all, running, slots, empty, thread = n
           </div>
         )}
       />
-      {!atBottom && (
+      {!follow.atEnd && (
         <Button variant="icon" className="scroll-to-bottom" label="Jump to the end" onClick={toEnd}>
           <ArrowDownIcon />
         </Button>
