@@ -12,29 +12,47 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // here every row is drawn.
 const scrolled = vi.hoisted(() => ({ toIndex: [] as unknown[], follow: [] as unknown[] }));
 vi.mock("react-virtuoso", async () => {
-  const { forwardRef, useImperativeHandle } = await import("react");
+  const { forwardRef, useEffect, useImperativeHandle, useRef } = await import("react");
   return {
     Virtuoso: forwardRef(function Virtuoso(
       {
         data,
         itemContent,
         components,
-        atBottomStateChange,
         followOutput,
+        scrollerRef,
       }: {
         data: unknown[];
         itemContent: (i: number, item: unknown) => ReactNode;
         components?: { Footer?: () => ReactNode };
-        atBottomStateChange?: (atBottom: boolean) => void;
-        followOutput?: (atBottom: boolean) => unknown;
+        followOutput?: unknown;
+        scrollerRef?: (el: HTMLElement | null) => void;
       },
       ref,
     ) {
       useImperativeHandle(ref, () => ({ scrollToIndex: (to: unknown) => scrolled.toIndex.push(to) }));
-      scrolled.follow.push(followOutput?.(true), followOutput?.(false));
+      scrolled.follow.push(followOutput);
+      // A scroller 1000px tall in a 400px window, at its end.
+      const scroller = useRef<HTMLDivElement>(null);
+      useEffect(() => {
+        const el = scroller.current!;
+        Object.defineProperty(el, "scrollHeight", { configurable: true, get: () => 1000 });
+        Object.defineProperty(el, "clientHeight", { configurable: true, get: () => 400 });
+        el.scrollTop = 600;
+        scrollerRef?.(el);
+        return () => scrollerRef?.(null);
+      }, []);
       return (
-        <div>
-          <button type="button" onClick={() => atBottomStateChange?.(false)}>
+        <div ref={scroller}>
+          <button
+            type="button"
+            onClick={(e) => {
+              const el = (e.currentTarget.parentElement as HTMLElement);
+              fireEvent.wheel(el, { deltaY: -300 });
+              el.scrollTop = 300;
+              fireEvent.scroll(el);
+            }}
+          >
             scroll away
           </button>
           {data.map((item, i) => (
@@ -379,11 +397,13 @@ describe("<Chat>", () => {
     const t = new FakeTransport();
     render(<Chat transport={t} hideThreads />);
     t.emit({ type: "content_delta", text: "a reply" });
-    expect(scrolled.follow.slice(-2)).toEqual(["auto", false]);
+    // Virtuoso's own following stays off: it follows from a stale idea of the bottom.
+    expect(new Set(scrolled.follow)).toEqual(new Set([false]));
     expect(screen.queryByLabelText("Jump to the end")).toBeNull();
     fireEvent.click(screen.getByText("scroll away"));
     fireEvent.click(screen.getByLabelText("Jump to the end"));
     expect(scrolled.toIndex.at(-1)).toEqual({ index: 0, align: "end", behavior: "auto" });
+    expect(screen.queryByLabelText("Jump to the end")).toBeNull();
   });
 
   it("shows what it is given while the conversation is empty", () => {

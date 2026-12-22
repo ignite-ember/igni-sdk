@@ -1,3 +1,4 @@
+"use client";
 /**
  * A json-render card in the chat. One an extension appended is labelled
  * with the extension's name, looked up when it renders so a reload that

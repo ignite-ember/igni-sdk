@@ -1,3 +1,4 @@
+"use client";
 /** The transcript rows that are one line of text. Copied from igni-app
  *  (`chatItems/SimpleItems.tsx`). */
 

@@ -1,14 +1,17 @@
+"use client";
 /**
  * The styled default: a thread list (when the transport lists threads), the
  * conversation, and the composer, over one `ChatTransport`. Every part is
  * exported on its own for a host that lays them out differently.
  */
 
-import { useEffect, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import type { ChatSlots, ToolRenderer } from "./ChatItemView.js";
 import { Composer } from "./Composer.js";
 import { ConversationList } from "./ConversationList.js";
+import { ArrowRightIcon, CloseIcon, MenuIcon } from "./Icons.js";
 import { ChatFeaturesContext, chatFeatures, type ChatFeatures } from "./features.js";
 import type { ApprovalCardProps } from "./items/ApprovalCard.js";
 import type { Attachment, VisualizationItem } from "./model.js";
@@ -22,6 +25,15 @@ export interface ChatHomeContext {
   /** Sends a first message, as if the person had written it. */
   send: (text: string, attachments?: Attachment[]) => void;
 }
+
+/** How `<Chat>` lays itself out: `auto` follows its own width, `compact` is the narrow form, `full` the wide one. */
+export type ChatLayout = "auto" | "compact" | "full";
+
+/** Where a compact chat draws its thread-list toggle instead of its own bar: an element of the host's header (`<ChatLauncher>` provides its panel's). */
+export const ChatBarContext = createContext<HTMLElement | null>(null);
+
+/** Below this width (px) an `auto` chat takes its compact form. */
+export const COMPACT_BELOW = 640;
 
 /** What `<Chat>` is drawn over and with: the transport, the slots, the home page, the parts shown and the theme. */
 export interface ChatProps {
@@ -43,6 +55,12 @@ export interface ChatProps {
   home?: ReactNode | ((chat: ChatHomeContext) => ReactNode);
   /** Prompts offered on the empty page, under `home`; a click sends one. */
   suggestions?: readonly string[];
+  /** The heading over `suggestions` when there is no `home`; "How can I help?" by default. */
+  greeting?: ReactNode;
+  /** A line under the greeting, such as what the assistant knows about. */
+  intro?: ReactNode;
+  /** Drawn over the greeting, such as the host's logo; `<ChatLauncher>` passes its avatar. */
+  mark?: ReactNode;
   /** Shown while the conversation is empty. Superseded by `home`. */
   empty?: ReactNode;
   /** The parts to turn off, such as `{ attachments: false, thinking: false }`; every part is on by default. */
@@ -57,6 +75,20 @@ export interface ChatProps {
   theme?: "light" | "dark";
   /** Added to the root's `igni-chat` class. */
   className?: string;
+  /** `compact` puts the thread list in a drawer and narrows the margins, for a widget or a side panel; `auto` (the default) does so below 640px. */
+  layout?: ChatLayout;
+}
+
+/** The element's width, kept current; 0 until measured (and where there is no `ResizeObserver`). */
+function useWidth(element: HTMLElement | null): number {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => setWidth(entries[0]?.contentRect.width ?? 0));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  return width;
 }
 
 /** igni's chat window: thread list, conversation and composer over one transport. */
@@ -70,6 +102,9 @@ export function Chat({
   placeholder,
   home,
   suggestions,
+  greeting,
+  intro,
+  mark,
   empty,
   features: wanted,
   composerStart,
@@ -77,7 +112,17 @@ export function Chat({
   tokens,
   theme,
   className,
+  layout = "auto",
 }: ChatProps) {
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const width = useWidth(root);
+  const compact = layout === "compact" || (layout === "auto" && width > 0 && width < COMPACT_BELOW);
+  const [drawer, setDrawer] = useState(false);
+  const drawerToggle = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const behind = useRef<HTMLDivElement>(null);
+  const drawerId = useId();
+  const hostBar = useContext(ChatBarContext);
   const chat = useChat(transport, { fold });
   const { refreshThreads, approve, retry, decidePlan, send } = chat;
   const features = useMemo(
@@ -104,17 +149,34 @@ export function Chat({
   );
 
   const start = (text: string, attachments: Attachment[] = []) => void send(text, attachments);
+  const focusComposer = () => root?.querySelector<HTMLTextAreaElement>(".composer-input")?.focus();
+  // The home page goes when the conversation starts: the person carries on in the composer.
+  const startHere = (text: string, attachments: Attachment[] = []) => {
+    start(text, attachments);
+    focusComposer();
+  };
+  const showGreeting = greeting !== undefined || (home === undefined && Boolean(suggestions?.length));
   const homePage =
     home === undefined && !suggestions?.length ? (
       empty
     ) : (
       <div className="chat-home">
-        {typeof home === "function" ? home({ send: start }) : home}
+        {showGreeting && (
+          <div className="chat-home-head">
+            {mark && <div className="chat-home-mark">{mark}</div>}
+            <h2 className="chat-home-greeting">{greeting ?? "How can I help?"}</h2>
+            {intro && <p className="chat-home-intro">{intro}</p>}
+          </div>
+        )}
+        {typeof home === "function" ? home({ send: startHere }) : home}
         {suggestions && suggestions.length > 0 && (
           <div className="chat-home-suggestions">
             {suggestions.map((prompt) => (
-              <button key={prompt} type="button" className="chat-home-suggestion" onClick={() => start(prompt)}>
-                {prompt}
+              <button key={prompt} type="button" className="chat-home-suggestion" onClick={() => startHere(prompt)}>
+                <span className="chat-home-suggestion-text">{prompt}</span>
+                <span className="chat-home-suggestion-arrow" aria-hidden="true">
+                  <ArrowRightIcon />
+                </span>
               </button>
             ))}
           </div>
@@ -122,25 +184,103 @@ export function Chat({
       </div>
     );
 
+  const drawerOpen = compact && drawer;
+  const closeDrawer = () => {
+    setDrawer(false);
+    drawerToggle.current?.focus();
+  };
+  // Escape closes the drawer first, wherever in the chat the focus is (the toggle included).
+  const onRootKey = (e: KeyboardEvent) => {
+    if (drawerOpen && e.key === "Escape" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeDrawer();
+    }
+  };
+  useEffect(() => {
+    if (!compact) setDrawer(false);
+  }, [compact]);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const first = drawerRef.current?.querySelector<HTMLElement>(".thread-list-item") ?? drawerRef.current?.querySelector<HTMLElement>("button");
+    first?.focus();
+  }, [drawerOpen]);
+  // What the drawer covers takes no focus and no clicks while it is open.
+  useEffect(() => {
+    behind.current?.toggleAttribute("inert", drawerOpen);
+  }, [drawerOpen]);
+  const threadList = (
+    <ThreadList
+      threads={chat.threads}
+      current={chat.threadId}
+      onOpen={(id) => {
+        setDrawer(false);
+        void chat.openThread(id);
+        focusComposer();
+      }}
+    />
+  );
+
+  const toggle = listsThreads && compact && (
+    <button
+      ref={drawerToggle}
+      type="button"
+      className="igni-chat-bar-button"
+      aria-label="Conversations"
+      aria-expanded={drawerOpen}
+      aria-controls={drawerOpen ? drawerId : undefined}
+      onClick={() => setDrawer((open) => !open)}
+    >
+      <MenuIcon />
+    </button>
+  );
+
   return (
     <ChatFeaturesContext.Provider value={features}>
-      <div className={className ? `igni-chat ${className}` : "igni-chat"} data-theme={theme} style={tokenStyle(tokens)}>
-        {listsThreads && (
-          <nav className="igni-chat-threads">
-            <ThreadList threads={chat.threads} current={chat.threadId} onOpen={(id) => void chat.openThread(id)} />
-          </nav>
-        )}
+      <div
+        ref={setRoot}
+        className={className ? `igni-chat ${className}` : "igni-chat"}
+        data-theme={theme}
+        data-layout={compact ? "compact" : "full"}
+        style={tokenStyle(tokens)}
+        onKeyDown={onRootKey}
+      >
+        {listsThreads && !compact && <nav className="igni-chat-threads">{threadList}</nav>}
         <section className="igni-chat-main">
-          <ConversationList items={chat.state.items} running={chat.state.running} slots={slots} empty={homePage} />
-          <Composer
-            running={chat.state.running}
-            onSend={start}
-            onStop={() => void chat.stop()}
-            onUpload={chat.upload}
-            placeholder={placeholder}
-            start={composerStart}
-            end={composerEnd}
-          />
+          {toggle && !hostBar && <div className="igni-chat-bar">{toggle}</div>}
+          {toggle && hostBar && createPortal(toggle, hostBar)}
+          <div ref={behind} className="igni-chat-behind">
+            <ConversationList
+              items={chat.state.items}
+              running={chat.state.running}
+              slots={slots}
+              empty={homePage}
+              thread={chat.threadId}
+            />
+            <Composer
+              running={chat.state.running}
+              onSend={start}
+              onStop={() => void chat.stop()}
+              onUpload={chat.upload}
+              placeholder={placeholder}
+              start={composerStart}
+              end={composerEnd}
+            />
+          </div>
+          {drawerOpen && (
+            <div className="igni-chat-drawer-layer">
+              <div className="igni-chat-drawer-backdrop" aria-hidden="true" onClick={closeDrawer} />
+              <nav ref={drawerRef} id={drawerId} className="igni-chat-drawer" aria-label="Conversations">
+                <div className="igni-chat-drawer-head">
+                  <span>Conversations</span>
+                  <button type="button" className="igni-chat-bar-button" aria-label="Close conversations" onClick={closeDrawer}>
+                    <CloseIcon />
+                  </button>
+                </div>
+                {threadList}
+              </nav>
+            </div>
+          )}
         </section>
       </div>
     </ChatFeaturesContext.Provider>

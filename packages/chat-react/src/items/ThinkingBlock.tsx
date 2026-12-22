@@ -1,3 +1,4 @@
+"use client";
 /** The model's reasoning, folded behind a toggle. Copied from igni-app
  *  (`chatItems/TranscriptCards.tsx`). */
 

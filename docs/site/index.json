@@ -8364,11 +8364,21 @@
     },
     {
       "package": "chat-react",
+      "slug": "as-a-site-widget",
+      "title": "As a site widget",
+      "description": "<ChatLauncher> puts the chat in a corner of the host's site: a round button that opens a small panel above it, a full-screen sheet on a phone.",
+      "category": "guide",
+      "order": 5,
+      "file": "chat-react/as-a-site-widget.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
       "slug": "turning-parts-off",
       "title": "Turning parts off",
       "description": "Every part is on by default. features turns parts off:",
       "category": "guide",
-      "order": 5,
+      "order": 6,
       "file": "chat-react/turning-parts-off.md",
       "sections": []
     },
@@ -8378,7 +8388,7 @@
       "title": "Theming",
       "description": "chat.css is the app's chat styles, scoped under .igni-chat. It resets nothing outside it.",
       "category": "guide",
-      "order": 6,
+      "order": 7,
       "file": "chat-react/theming.md",
       "sections": []
     },
@@ -8388,7 +8398,7 @@
       "title": "Visualize (React 19)",
       "description": "Visualize cards (charts, tables, cards that igni's visualizer draws) are in their own entry. That is because @json-render/react needs React 19:",
       "category": "guide",
-      "order": 7,
+      "order": 8,
       "file": "chat-react/visualize-react-19.md",
       "sections": []
     },
@@ -8398,7 +8408,7 @@
       "title": "Not included",
       "description": "Parts of igni's app this package leaves out, and why.",
       "category": "guide",
-      "order": 8,
+      "order": 9,
       "file": "chat-react/not-included.md",
       "sections": []
     },
@@ -8408,7 +8418,7 @@
       "title": "License",
       "description": "Apache-2.0",
       "category": "guide",
-      "order": 9,
+      "order": 10,
       "file": "chat-react/license.md",
       "sections": []
     },
@@ -8416,15 +8426,30 @@
       "package": "chat-react",
       "slug": "reference-the-chat",
       "title": "The chat",
-      "description": "Reference: ChatHomeContext, ChatProps, Chat, ChatFeatures, ALL_FEATURES, chatFeatures… — signatures and JSDoc, read from the source.",
+      "description": "Reference: ChatHomeContext, ChatLayout, ChatBarContext, COMPACT_BELOW, ChatProps, Chat… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 10,
+      "order": 11,
       "file": "chat-react/reference-the-chat.md",
       "sections": [
         {
           "level": 2,
           "id": "chathomecontext",
           "title": "ChatHomeContext"
+        },
+        {
+          "level": 2,
+          "id": "chatlayout",
+          "title": "ChatLayout"
+        },
+        {
+          "level": 2,
+          "id": "chatbarcontext",
+          "title": "ChatBarContext"
+        },
+        {
+          "level": 2,
+          "id": "compact-below",
+          "title": "COMPACT_BELOW"
         },
         {
           "level": 2,
@@ -8480,11 +8505,37 @@
     },
     {
       "package": "chat-react",
+      "slug": "reference-the-site-widget",
+      "title": "The site widget",
+      "description": "Reference: ChatLauncherPosition, ChatLauncherProps, ChatLauncher — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 12,
+      "file": "chat-react/reference-the-site-widget.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "chatlauncherposition",
+          "title": "ChatLauncherPosition"
+        },
+        {
+          "level": 2,
+          "id": "chatlauncherprops",
+          "title": "ChatLauncherProps"
+        },
+        {
+          "level": 2,
+          "id": "chatlauncher",
+          "title": "ChatLauncher"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
       "slug": "reference-the-parts",
       "title": "The parts",
       "description": "Reference: ConversationListProps, ConversationList, ComposerProps, Composer, ThreadListProps, ThreadList… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 11,
+      "order": 13,
       "file": "chat-react/reference-the-parts.md",
       "sections": [
         {
@@ -8540,7 +8591,7 @@
       "title": "Rows",
       "description": "Reference: InterruptedHandlers, AssistantMessage, UserMessage, ThinkingBlock, ToolCardView, ToolCard… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 12,
+      "order": 14,
       "file": "chat-react/reference-rows.md",
       "sections": [
         {
@@ -8671,7 +8722,7 @@
       "title": "Headless",
       "description": "Reference: Fold, ChatController, UseChatOptions, useChat, Unsubscribe, ChatTransport… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 13,
+      "order": 15,
       "file": "chat-react/reference-headless.md",
       "sections": [
         {

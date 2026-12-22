@@ -1,3 +1,4 @@
+"use client";
 // @ignite-ember/chat-react: igni's chat window for a host's own React app.
 //
 // A copy of the chat part of igni's app, drawn from igni's wire events that
@@ -7,7 +8,8 @@
 // `@ignite-ember/chat-react/visualize` (React 19).
 
 // The styled default, and its parts
-export { Chat, type ChatHomeContext, type ChatProps } from "./Chat.js";
+export { COMPACT_BELOW, Chat, ChatBarContext, type ChatHomeContext, type ChatLayout, type ChatProps } from "./Chat.js";
+export { ChatLauncher, type ChatLauncherPosition, type ChatLauncherProps } from "./ChatLauncher.js";
 export {
   ALL_FEATURES,
   ChatFeaturesContext,

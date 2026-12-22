@@ -9,6 +9,9 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | Name | Kind | Defined in | What it is |
 |---|---|---|---|
 | [`ChatHomeContext`](#chathomecontext) | interface | `Chat.tsx` | What a host's home page can do: start the conversation. |
+| [`ChatLayout`](#chatlayout) | type | `Chat.tsx` | How `<Chat>` lays itself out: `auto` follows its own width, `compact` is the narrow form, `full` the wide one. |
+| [`ChatBarContext`](#chatbarcontext) | const | `Chat.tsx` | Where a compact chat draws its thread-list toggle instead of its own bar: an element of the host's header (`<ChatLauncher>` provides its panel's). |
+| [`COMPACT_BELOW`](#compact-below) | const | `Chat.tsx` | Below this width (px) an `auto` chat takes its compact form. |
 | [`ChatProps`](#chatprops) | interface | `Chat.tsx` | What `<Chat>` is drawn over and with: the transport, the slots, the home page, the parts shown and the theme. |
 | [`Chat`](#chat) | function | `Chat.tsx` | igni's chat window: thread list, conversation and composer over one transport. |
 | [`ChatFeatures`](#chatfeatures) | interface | `features.ts` | The parts of the chat a host can turn off. Each is on by default. |
@@ -32,6 +35,30 @@ What a host's home page can do: start the conversation.
 |---|---|---|---|
 | `send` | field | `(text: string, attachments?: Attachment[]) => void` | Sends a first message, as if the person had written it. |
 
+## ChatLayout
+
+```typescript
+type ChatLayout = "auto" | "compact" | "full"
+```
+
+How `<Chat>` lays itself out: `auto` follows its own width, `compact` is the narrow form, `full` the wide one.
+
+## ChatBarContext
+
+```typescript
+const ChatBarContext = createContext<HTMLElement | null>(null)
+```
+
+Where a compact chat draws its thread-list toggle instead of its own bar: an element of the host's header (`<ChatLauncher>` provides its panel's).
+
+## COMPACT_BELOW
+
+```typescript
+const COMPACT_BELOW = 640
+```
+
+Below this width (px) an `auto` chat takes its compact form.
+
 ## ChatProps
 
 ```typescript
@@ -51,6 +78,9 @@ What `<Chat>` is drawn over and with: the transport, the slots, the home page, t
 | `placeholder?` | field | `string` | The composer's placeholder; "Ask anything" by default. |
 | `home?` | field | `ReactNode \| ((chat: ChatHomeContext) => ReactNode)` | The page shown while the conversation is empty; a function gets `send` to start it. |
 | `suggestions?` | field | `readonly string[]` | Prompts offered on the empty page, under `home`; a click sends one. |
+| `greeting?` | field | `ReactNode` | The heading over `suggestions` when there is no `home`; "How can I help?" by default. |
+| `intro?` | field | `ReactNode` | A line under the greeting, such as what the assistant knows about. |
+| `mark?` | field | `ReactNode` | Drawn over the greeting, such as the host's logo; `<ChatLauncher>` passes its avatar. |
 | `empty?` | field | `ReactNode` | Shown while the conversation is empty. Superseded by `home`. |
 | `features?` | field | `Partial<ChatFeatures>` | The parts to turn off, such as `{ attachments: false, thinking: false }`; every part is on by default. |
 | `composerStart?` | field | `ReactNode` | The host's own controls in the composer, left of the text. |
@@ -58,11 +88,12 @@ What `<Chat>` is drawn over and with: the transport, the slots, the home page, t
 | `tokens?` | field | `Partial<ChatTokens>` | The theme tokens, written on the chat's root (`--igni-chat-*`; README, "Theming"). |
 | `theme?` | field | `"light" \| "dark"` | `light` or `dark`; left out, the host's `[data-theme]` decides. |
 | `className?` | field | `string` | Added to the root's `igni-chat` class. |
+| `layout?` | field | `ChatLayout` | `compact` puts the thread list in a drawer and narrows the margins, for a widget or a side panel; `auto` (the default) does so below 640px. |
 
 ## Chat
 
 ```typescript
-function Chat({ transport, renderTool, renderApproval, renderVisualization, fold, hideThreads = false, placeholder, home, suggestions, empty, features: wanted, composerStart, composerEnd, tokens, theme, className, }: ChatProps)
+function Chat({ transport, renderTool, renderApproval, renderVisualization, fold, hideThreads = false, placeholder, home, suggestions, greeting, intro, mark, empty, features: wanted, composerStart, composerEnd, tokens, theme, className, layout = "auto", }: ChatProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -76,6 +107,9 @@ function Chat({ transport, renderTool, renderApproval, renderVisualization, fold
 | `placeholder` | `string` | optional | Not documented yet. |
 | `home` | `ReactNode \| ((chat: ChatHomeContext) => ReactNode)` | optional | Not documented yet. |
 | `suggestions` | `readonly string[]` | optional | Not documented yet. |
+| `greeting` | `ReactNode` | optional | Not documented yet. |
+| `intro` | `ReactNode` | optional | Not documented yet. |
+| `mark` | `ReactNode` | optional | Not documented yet. |
 | `empty` | `ReactNode` | optional | Not documented yet. |
 | `features` | `Partial<ChatFeatures>` | optional | Not documented yet. |
 | `composerStart` | `ReactNode` | optional | Not documented yet. |
@@ -83,6 +117,7 @@ function Chat({ transport, renderTool, renderApproval, renderVisualization, fold
 | `tokens` | `Partial<ChatTokens>` | optional | Not documented yet. |
 | `theme` | `"light" \| "dark"` | optional | Not documented yet. |
 | `className` | `string` | optional | Not documented yet. |
+| `layout` | `ChatLayout` | `"auto"` | Not documented yet. |
 
 igni's chat window: thread list, conversation and composer over one transport.
 
@@ -165,13 +200,16 @@ The chat's theme tokens. Each left out keeps igni's look for the theme in use.
 | `accent` | field | `string` | Buttons, links, the focus ring and the accents (`--igni-chat-accent`). |
 | `accentHover` | field | `string` | The accent under the pointer (`--igni-chat-accent-hover`). |
 | `bg` | field | `string` | The page behind the conversation (`--igni-chat-bg`). |
-| `surface` | field | `string` | Cards, the composer and the user's own messages (`--igni-chat-surface`). |
-| `raised` | field | `string` | What rises above a surface: hovers, menus, code (`--igni-chat-raised`). |
+| `surface` | field | `string` | Cards and the composer (`--igni-chat-surface`). |
+| `raised` | field | `string` | What rises above a surface: hovers, menus and the person's own messages (`--igni-chat-raised`). |
+| `inset` | field | `string` | What sinks below the page: code blocks and wells (`--igni-chat-inset`). |
 | `text` | field | `string` | Body text (`--igni-chat-text`). |
 | `muted` | field | `string` | Secondary text: labels, timestamps, placeholders (`--igni-chat-muted`). |
 | `faint` | field | `string` | The quietest text: hints and disabled states (`--igni-chat-faint`). |
 | `border` | field | `string` | Lines and outlines (`--igni-chat-border`). |
 | `success` | field | `string` | Done and allowed (`--igni-chat-success`). |
+| `primary` | field | `string` | The main buttons, such as Allow once (igni's own is the text colour), and the composer's round Send and Stop (the accent unless set) (`--igni-chat-primary`). |
+| `onPrimary` | field | `string` | Text and icons on a main button; igni's own is the page colour (`--igni-chat-on-primary`). |
 | `danger` | field | `string` | Errors and refusals (`--igni-chat-danger`). |
 | `warning` | field | `string` | Waiting on someone, and warnings (`--igni-chat-warning`). |
 | `font` | field | `string` | The interface font, a CSS font-family list (`--igni-chat-font`). |

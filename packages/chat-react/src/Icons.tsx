@@ -1,3 +1,4 @@
+"use client";
 /** Inline SVG icons — UI chrome never uses emoji glyphs. The ones the chat draws,
  *  copied from igni-app (`components/Icons.tsx`). */
 
@@ -224,5 +225,64 @@ export function ListTreeIcon({ size = 15 }: IconProps) {
         <circle cx="3" cy="3" r="0.6" fill="currentColor" stroke="none" />
       </g>
     </svg>
+  );
+}
+
+/** A speech bubble: the site launcher's icon. */
+export function ChatBubbleIcon({ size = 22 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M2.5 4.2c0-1 .8-1.7 1.7-1.7h7.6c1 0 1.7.8 1.7 1.7v5c0 1-.8 1.7-1.7 1.7H7.2L4.4 13.3v-2.4h-.2c-1 0-1.7-.8-1.7-1.7v-5z" />
+    </Svg>
+  );
+}
+
+/** A bar: minimise a panel. */
+export function MinimiseIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M3.5 8h9" />
+    </Svg>
+  );
+}
+
+/** Three lines: open the thread list. */
+export function MenuIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
+    </Svg>
+  );
+}
+
+/** The cat of Open Bot Avatar's gallery (MIT, github.com/DominikScholz/open-bot-avatar), as igni's mark draws it. */
+const CAT_BODY =
+  "M50 23C68 23 82 30 82 45C82 58 68 65 50 65C32 65 18 58 18 45C18 30 32 23 50 23ZM24 42C21 32 20 22 22 15C23 11 26 10 29 12C34 16 39 21 44 28L36 42ZM64 42L56 28C61 21 66 16 71 12C74 10 77 11 78 15C80 22 79 32 76 42ZM38 56L62 56C70 56 74 66 74 76C74 83 70 86 63 86L37 86C30 86 26 83 26 76C26 66 30 56 38 56ZM70 72C77 74 81 70 80 64C79 60 81 57 84 58C87 59 88.5 63 88 68C87 77 80 83 70 81Z";
+
+/** igni's mark: the eyeless cat on an accent disc. */
+export function IgniMark({ size = 32 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ display: "block", flexShrink: 0 }}>
+      <circle cx="50" cy="50" r="50" fill="var(--accent, #ee6138)" />
+      <path d={CAT_BODY} fill="#fff" fillRule="nonzero" transform="translate(50 51) scale(0.6) translate(-53 -48)" />
+    </svg>
+  );
+}
+
+/** A chevron pointing down: shut an open panel. */
+export function ChevronDownIcon({ size = 22 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M4 6.5l4 4 4-4" />
+    </Svg>
+  );
+}
+
+/** A small arrow: a suggestion to send. */
+export function ArrowRightIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
+    </Svg>
   );
 }

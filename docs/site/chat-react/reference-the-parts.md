@@ -32,11 +32,12 @@ The rows to draw, whether a run is going, and the slots they are drawn with.
 | `running` | field | `boolean` | A run is going: the typing indicator shows under the last row. |
 | `slots?` | field | `ChatSlots` | The host's slots and the actions the rows answer with. |
 | `empty?` | field | `React.ReactNode` | Shown while there is nothing yet. |
+| `thread?` | field | `string \| null` | The open thread's id: rows of another thread are new to the list. |
 
 ## ConversationList
 
 ```typescript
-function ConversationList({ items: all, running, slots, empty }: ConversationListProps)
+function ConversationList({ items: all, running, slots, empty, thread = null }: ConversationListProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -45,6 +46,7 @@ function ConversationList({ items: all, running, slots, empty }: ConversationLis
 | `running` | `boolean` | required | Not documented yet. |
 | `slots` | `ChatSlots` | optional | Not documented yet. |
 | `empty` | `React.ReactNode` | optional | Not documented yet. |
+| `thread` | `string \| null` | `null` | Not documented yet. |
 
 The conversation as a list that follows its end while the run streams.
 

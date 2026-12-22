@@ -1,3 +1,4 @@
+"use client";
 /**
  * The threads the person may open, newest first, as the host's backend listed
  * them. Presentational: the chat opens the one picked (`useChat().openThread`).

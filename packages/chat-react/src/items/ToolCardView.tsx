@@ -1,3 +1,4 @@
+"use client";
 /**
  * A tool call: chevron, status dot, name, truncated args, and the result
  * or diff behind the chevron. Top-level tools and a sub-agent's tools

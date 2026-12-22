@@ -195,6 +195,13 @@ NPM_AREAS: Mapping[str, list[Area]] = {
             "the theme tokens it is drawn with.",
         ),
         Area(
+            "the-site-widget",
+            "The site widget",
+            ("ChatLauncher.tsx",),
+            "`<ChatLauncher>`: a corner button that opens `<Chat>` in a "
+            "small panel on the host's site.",
+        ),
+        Area(
             "the-parts",
             "The parts",
             ("ConversationList.tsx", "Composer.tsx", "ThreadList.tsx", "ChatItemView.tsx"),

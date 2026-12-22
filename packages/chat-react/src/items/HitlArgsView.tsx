@@ -1,3 +1,4 @@
+"use client";
 import { FolderIcon } from "../Icons.js";
 import { FileTypeIcon } from "../FileTypeIcon.js";
 

@@ -1,3 +1,4 @@
+"use client";
 /** The three ways a fenced block renders besides a diagram. */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";

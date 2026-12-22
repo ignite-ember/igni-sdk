@@ -1,3 +1,4 @@
+"use client";
 /** The one button every page uses, in Claude's style: no gradient, no
  *  border. `primary` is a filled rounded rectangle in the inverse of the
  *  page (light on the dark theme, dark on the light one); `secondary` a

@@ -1,3 +1,4 @@
+"use client";
 /**
  * Markdown as the agent's replies render it: repaired, then every fence
  * routed by its kind. Shared by the agent's replies and the messages an

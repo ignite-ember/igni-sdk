@@ -15,10 +15,12 @@ export interface ChatTokens {
   accentHover: string;
   /** The page behind the conversation (`--igni-chat-bg`). */
   bg: string;
-  /** Cards, the composer and the user's own messages (`--igni-chat-surface`). */
+  /** Cards and the composer (`--igni-chat-surface`). */
   surface: string;
-  /** What rises above a surface: hovers, menus, code (`--igni-chat-raised`). */
+  /** What rises above a surface: hovers, menus and the person's own messages (`--igni-chat-raised`). */
   raised: string;
+  /** What sinks below the page: code blocks and wells (`--igni-chat-inset`). */
+  inset: string;
   /** Body text (`--igni-chat-text`). */
   text: string;
   /** Secondary text: labels, timestamps, placeholders (`--igni-chat-muted`). */
@@ -29,6 +31,10 @@ export interface ChatTokens {
   border: string;
   /** Done and allowed (`--igni-chat-success`). */
   success: string;
+  /** The main buttons, such as Allow once (igni's own is the text colour), and the composer's round Send and Stop (the accent unless set) (`--igni-chat-primary`). */
+  primary: string;
+  /** Text and icons on a main button; igni's own is the page colour (`--igni-chat-on-primary`). */
+  onPrimary: string;
   /** Errors and refusals (`--igni-chat-danger`). */
   danger: string;
   /** Waiting on someone, and warnings (`--igni-chat-warning`). */
@@ -50,10 +56,13 @@ export const TOKEN_PROPERTIES: Readonly<Record<keyof ChatTokens, string>> = Obje
   bg: "--igni-chat-bg",
   surface: "--igni-chat-surface",
   raised: "--igni-chat-raised",
+  inset: "--igni-chat-inset",
   text: "--igni-chat-text",
   muted: "--igni-chat-muted",
   faint: "--igni-chat-faint",
   border: "--igni-chat-border",
+  primary: "--igni-chat-primary",
+  onPrimary: "--igni-chat-on-primary",
   success: "--igni-chat-success",
   danger: "--igni-chat-danger",
   warning: "--igni-chat-warning",

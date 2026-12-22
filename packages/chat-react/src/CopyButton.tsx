@@ -1,3 +1,4 @@
+"use client";
 /** A button that copies text and shows a tick for a moment after. */
 
 import { useEffect, useRef, useState } from "react";
