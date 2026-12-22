@@ -19,5 +19,6 @@ Every part is on by default. `features` turns parts off:
 | `stop` | Stop while a run is going, the button and Esc. |
 | `plans` | Submitted plans, with their approve and dismiss. |
 | `highlight` | Syntax highlighting in code blocks. |
+| `modeSwitch` | The permission mode switcher (shown only when the transport reads modes). |
 
 The composer takes the host's own controls on either side of the text: `composerStart` (after the attach button) and `composerEnd` (before Send). A host laying out the parts itself wraps them in `<ChatFeaturesContext.Provider value={chatFeatures({...})}>`.

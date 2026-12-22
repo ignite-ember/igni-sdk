@@ -31,10 +31,12 @@ export interface ComposerProps {
   start?: ReactNode;
   /** The host's own controls right of the text, before Send. */
   end?: ReactNode;
+  /** A row under the text, such as the mode switcher. */
+  footer?: ReactNode;
 }
 
 /** Where the person writes: the text, attached files, and Send or Stop. */
-export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask anything", start, end }: ComposerProps) {
+export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask anything", start, end, footer }: ComposerProps) {
   const features = useChatFeatures();
   const upload = features.attachments ? onUpload : undefined;
   const [text, setText] = useState("");
@@ -135,6 +137,7 @@ export function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask
           </Button>
         )}
       </div>
+      {footer && <div className="composer-footer">{footer}</div>}
     </div>
   );
 }

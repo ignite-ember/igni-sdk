@@ -26,6 +26,8 @@ export interface SchedulesProps extends ScreenLook {
   refreshEveryMs?: number;
   /** The screen's heading; "Scheduled tasks" by default. */
   title?: string;
+  /** The approvals modes the form offers a task (`default` Ask, `dontAsk` Strict); never Auto. */
+  allowedModes?: readonly string[];
 }
 
 /** Which tasks the list shows. */
@@ -60,7 +62,7 @@ function modeLabel(mode: ScheduledTaskInfo["permission_mode"]): string {
 }
 
 /** igni's scheduled tasks: list, make, change, delete, run now, cancel, and each task's runs. */
-export function Schedules({ transport, workflows, refreshEveryMs = 5000, title = "Scheduled tasks", ...look }: SchedulesProps) {
+export function Schedules({ transport, workflows, refreshEveryMs = 5000, title = "Scheduled tasks", allowedModes, ...look }: SchedulesProps) {
   const [tasks, setTasks] = useState<ScheduledTaskInfo[] | null>(null);
   const [runs, setRuns] = useState<ScheduledRunInfo[] | null>(null);
   const [filter, setFilter] = useState<TaskFilter>("active");
@@ -188,6 +190,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           task={view.kind === "edit" ? open : undefined}
           workflows={workflows}
           secretNames={secretNames}
+          allowedModes={allowedModes}
           onSave={save}
           onCancel={view.kind === "edit" ? () => setView({ kind: "task", id: view.id }) : back}
         />

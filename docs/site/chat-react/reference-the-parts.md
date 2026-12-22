@@ -17,6 +17,24 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`ToolRenderer`](#toolrenderer) | type | `ChatItemView.tsx` | A host's own drawing of one tool's call and result. Return null to fall back to the default card. |
 | [`ChatSlots`](#chatslots) | interface | `ChatItemView.tsx` | The slots and actions a row is drawn with. Pass one stable object. |
 | [`ChatItemView`](#chatitemview) | const | `ChatItemView.tsx` | One row of the conversation, drawn by its kind with the host's slots. |
+| [`ModeSwitchProps`](#modeswitchprops) | interface | `ModeSwitch.tsx` | The switcher's props: igni's mode state, the modes the host offers, and what picking does. |
+| [`ModeSwitch`](#modeswitch) | function | `ModeSwitch.tsx` | The mode chip and its menu. |
+| [`PermissionMode`](#permissionmode) | type | `modes.ts` | A mode by its wire value: `default` (Ask), `bypassPermissions` (Auto), `dontAsk` (Strict), `plan`, `acceptEdits`, and `unchecked`, which is never offered. |
+| [`PickableMode`](#pickablemode) | type | `modes.ts` | The modes a person may be offered. |
+| [`ModeState`](#modestate) | interface | `modes.ts` | Where the session's mode stands, as igni says (`get_permission_mode`). |
+| [`ModeOption`](#modeoption) | interface | `modes.ts` | One mode as the switcher shows it. |
+| [`MODE_OPTIONS`](#mode-options) | const | `modes.ts` | Every mode a person may be offered, in the order the switcher lists them. |
+| [`DEFAULT_MODES`](#default-modes) | const | `modes.ts` | What a host offers unless it lists more: Ask and Strict. Auto is offered only when a host lists it. |
+| [`modeLabel`](#modelabel) | function | `modes.ts` | A mode's name as the switcher shows it; an unknown one as itself. |
+| [`offered`](#offered) | function | `modes.ts` | The modes the host offers: its list (never `unchecked`), or Ask and Strict. |
+| [`pickable`](#pickable) | function | `modes.ts` | What the person may pick: the modes the host offers that igni's policy allows now. |
+| [`lockedOut`](#lockedout) | function | `modes.ts` | The modes the host offers but igni's policy refuses now: shown, not pickable. |
+| [`ModeLabels`](#modelabels) | interface | `modes.ts` | The words the switcher says when a mode cannot be had; a host replaces them (`<Chat labels>`). |
+| [`lockedText`](#lockedtext) | function | `modes.ts` | The words for a locked mode. |
+| [`refusedText`](#refusedtext) | function | `modes.ts` | The words for a refused change to `mode`; igni's own reason is shown only by a host that asks for it. |
+| [`ModeOptions`](#modeoptions) | interface | `useMode.ts` | What the mode switcher is given by the chat. |
+| [`ModeController`](#modecontroller) | interface | `useMode.ts` | The mode switcher's state and its one action. |
+| [`useMode`](#usemode) | function | `useMode.ts` | The open thread's permission mode over `transport`: read, kept current, defaulted once and switched. |
 
 ## ConversationListProps
 
@@ -69,11 +87,12 @@ What the composer sends, stops and attaches with, and the host's own controls in
 | `placeholder?` | field | `string` | The text shown while the composer is empty; "Ask anything" by default. |
 | `start?` | field | `ReactNode` | The host's own controls left of the text, after the attach button. |
 | `end?` | field | `ReactNode` | The host's own controls right of the text, before Send. |
+| `footer?` | field | `ReactNode` | A row under the text, such as the mode switcher. |
 
 ## Composer
 
 ```typescript
-function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask anything", start, end }: ComposerProps)
+function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask anything", start, end, footer }: ComposerProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -85,6 +104,7 @@ function Composer({ running, onSend, onStop, onUpload, placeholder = "Ask anythi
 | `placeholder` | `string` | `"Ask anything"` | Not documented yet. |
 | `start` | `ReactNode` | optional | Not documented yet. |
 | `end` | `ReactNode` | optional | Not documented yet. |
+| `footer` | `ReactNode` | optional | Not documented yet. |
 
 Where the person writes: the text, attached files, and Send or Stop.
 
@@ -153,3 +173,259 @@ const ChatItemView
 ```
 
 One row of the conversation, drawn by its kind with the host's slots.
+
+## ModeSwitchProps
+
+```typescript
+interface ModeSwitchProps
+```
+
+The switcher's props: igni's mode state, the modes the host offers, and what picking does.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `state` | field | `ModeState \| null` | Where the mode stands, as igni says; `null` while it is read. |
+| `mode?` | field | `string` | The mode shown when the host holds it (`<Chat mode>`); else `state.mode`. |
+| `allowedModes?` | field | `readonly string[]` | The modes the host offers; left out, Ask and Strict. |
+| `labels?` | field | `ModeLabels` | The host's words for a locked mode. |
+| `onPick` | field | `(mode: PickableMode) => void` | Pick a mode; the menu closes at once, and a refusal comes back in `refusal`. |
+| `refusal?` | field | `string` | Why the last change was refused, said under the chip; "" for none. |
+| `busy?` | field | `boolean` | Busy while a change is on its way. |
+
+## ModeSwitch
+
+```typescript
+function ModeSwitch({ state, mode, allowedModes, labels, onPick, refusal = "", busy = false }: ModeSwitchProps)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `state` | `ModeState \| null` | required | Not documented yet. |
+| `mode` | `string` | optional | Not documented yet. |
+| `allowedModes` | `readonly string[]` | optional | Not documented yet. |
+| `labels` | `ModeLabels` | optional | Not documented yet. |
+| `onPick` | `(mode: PickableMode) => void` | required | Not documented yet. |
+| `refusal` | `string` | `""` | Not documented yet. |
+| `busy` | `boolean` | `false` | Not documented yet. |
+
+The mode chip and its menu.
+
+**Also** [`ModeSwitchProps`](/docs/sdk/chat-react/reference-the-parts#modeswitchprops).
+
+## PermissionMode
+
+```typescript
+type PermissionMode = "default" | "plan" | "bypassPermissions" | "dontAsk" | "acceptEdits" | "unchecked"
+```
+
+A mode by its wire value: `default` (Ask), `bypassPermissions` (Auto), `dontAsk` (Strict), `plan`, `acceptEdits`, and `unchecked`, which is never offered.
+
+## PickableMode
+
+```typescript
+type PickableMode = "default" | "bypassPermissions" | "dontAsk" | "plan" | "acceptEdits"
+```
+
+The modes a person may be offered.
+
+## ModeState
+
+```typescript
+interface ModeState
+```
+
+Where the session's mode stands, as igni says (`get_permission_mode`).
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `mode` | field | `string` | The mode now, by its wire value. |
+| `allowed` | field | `string[]` | The modes igni's policy lets the session switch to now. |
+| `locked_by?` | field | `"organisation" \| "group" \| null` | Who limits them in igni; not shown to the person. |
+| `label?` | field | `string` | The mode's name as igni's window shows it. |
+| `started_in?` | field | `string` | The mode the session started in. |
+
+## ModeOption
+
+```typescript
+interface ModeOption
+```
+
+One mode as the switcher shows it.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `value` | field | `PickableMode` | The mode's wire value. |
+| `label` | field | `string` | Its name in the switcher. |
+| `description` | field | `string` | What it does, in a line. |
+
+## MODE_OPTIONS
+
+```typescript
+const MODE_OPTIONS: readonly ModeOption[]
+```
+
+Every mode a person may be offered, in the order the switcher lists them.
+
+**Also** [`ModeOption`](/docs/sdk/chat-react/reference-the-parts#modeoption).
+
+## DEFAULT_MODES
+
+```typescript
+const DEFAULT_MODES: readonly PickableMode[] = Object.freeze(["default", "dontAsk"])
+```
+
+What a host offers unless it lists more: Ask and Strict. Auto is offered only when a host lists it.
+
+**Also** [`PickableMode`](/docs/sdk/chat-react/reference-the-parts#pickablemode).
+
+## modeLabel
+
+```typescript
+function modeLabel(mode: string): string
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `mode` | `string` | required | Not documented yet. |
+
+A mode's name as the switcher shows it; an unknown one as itself.
+
+## offered
+
+```typescript
+function offered(allowedModes?: readonly string[]): readonly string[]
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `allowedModes` | `readonly string[]` | optional | Not documented yet. |
+
+The modes the host offers: its list (never `unchecked`), or Ask and Strict.
+
+## pickable
+
+```typescript
+function pickable(state: ModeState | null, allowedModes?: readonly string[]): ModeOption[]
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `state` | `ModeState \| null` | required | Not documented yet. |
+| `allowedModes` | `readonly string[]` | optional | Not documented yet. |
+
+What the person may pick: the modes the host offers that igni's policy allows now.
+
+**Also** [`ModeState`](/docs/sdk/chat-react/reference-the-parts#modestate), [`ModeOption`](/docs/sdk/chat-react/reference-the-parts#modeoption).
+
+## lockedOut
+
+```typescript
+function lockedOut(state: ModeState | null, allowedModes?: readonly string[]): ModeOption[]
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `state` | `ModeState \| null` | required | Not documented yet. |
+| `allowedModes` | `readonly string[]` | optional | Not documented yet. |
+
+The modes the host offers but igni's policy refuses now: shown, not pickable.
+
+**Also** [`ModeState`](/docs/sdk/chat-react/reference-the-parts#modestate), [`ModeOption`](/docs/sdk/chat-react/reference-the-parts#modeoption).
+
+## ModeLabels
+
+```typescript
+interface ModeLabels
+```
+
+The words the switcher says when a mode cannot be had; a host replaces them (`<Chat labels>`).
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `modeLocked?` | field | `string` | Beside a mode the switcher lists but cannot pick. "Not available here" by default. |
+| `modeRefused?` | field | `string \| ((mode: string, reason: string) => string)` | Said when a change is refused: a sentence, or one made from igni's reason (which may name igni's organisation). |
+
+## lockedText
+
+```typescript
+function lockedText(labels?: ModeLabels): string
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `labels` | `ModeLabels` | optional | Not documented yet. |
+
+The words for a locked mode.
+
+**Also** [`ModeLabels`](/docs/sdk/chat-react/reference-the-parts#modelabels).
+
+## refusedText
+
+```typescript
+function refusedText(mode: string, reason: string, labels?: ModeLabels): string
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `mode` | `string` | required | Not documented yet. |
+| `reason` | `string` | required | Not documented yet. |
+| `labels` | `ModeLabels` | optional | Not documented yet. |
+
+The words for a refused change to `mode`; igni's own reason is shown only by a host that asks for it.
+
+**Also** [`ModeLabels`](/docs/sdk/chat-react/reference-the-parts#modelabels).
+
+## ModeOptions
+
+```typescript
+interface ModeOptions
+```
+
+What the mode switcher is given by the chat.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `enabled?` | field | `boolean` | Whether the chat shows the switcher at all; off, the mode is neither read nor set. |
+| `defaultMode?` | field | `PickableMode` | Set once when a thread opens, if igni's policy and `allowedModes` allow it. |
+| `allowedModes?` | field | `readonly string[]` | The modes the host offers; left out, Ask and Strict. |
+| `labels?` | field | `ModeLabels` | The host's words for a refused change. |
+| `mode?` | field | `PickableMode` | The mode the host holds; the chat asks igni to follow it. |
+| `onModeChange?` | field | `(mode: PickableMode) => void` | Told of every mode the person picks (and, uncontrolled, of each change that took). |
+
+## ModeController
+
+```typescript
+interface ModeController
+```
+
+The mode switcher's state and its one action.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `state` | field | `ModeState \| null` | Where the mode stands, as igni last said; null until read. |
+| `refusal` | field | `string` | Why the last change was refused; "" for none. |
+| `busy` | field | `boolean` | A change is on its way. |
+| `pick` | method | `(mode: PickableMode) => void` | The person picked a mode: switched, or handed to a host that holds the mode. |
+
+### ModeController.pick()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `mode` | `PickableMode` | required | Not documented yet. |
+
+## useMode
+
+```typescript
+function useMode(transport: ChatTransport, thread: string | null, changes: number, options: ModeOptions): ModeController
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `transport` | `ChatTransport` | required | Not documented yet. |
+| `thread` | `string \| null` | required | Not documented yet. |
+| `changes` | `number` | required | Not documented yet. |
+| `options` | `ModeOptions` | required | Not documented yet. |
+
+The open thread's permission mode over `transport`: read, kept current, defaulted once and switched.
+
+**Also** [`ChatTransport`](/docs/sdk/chat-react/reference-headless#chattransport), [`ModeOptions`](/docs/sdk/chat-react/reference-the-parts#modeoptions), [`ModeController`](/docs/sdk/chat-react/reference-the-parts#modecontroller).

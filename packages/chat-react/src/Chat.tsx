@@ -19,6 +19,9 @@ import { ThreadList } from "./ThreadList.js";
 import { tokenStyle, type ChatTokens } from "./tokens.js";
 import type { ChatTransport } from "./transport.js";
 import { useChat, type Fold } from "./useChat.js";
+import type { ModeLabels, PickableMode } from "./modes.js";
+import { ModeSwitch } from "./ModeSwitch.js";
+import { useMode } from "./useMode.js";
 
 /** What a host's home page can do: start the conversation. */
 export interface ChatHomeContext {
@@ -73,6 +76,17 @@ export interface ChatProps {
   tokens?: Partial<ChatTokens>;
   /** `light` or `dark`; left out, the host's `[data-theme]` decides. */
   theme?: "light" | "dark";
+  /** The permission mode a thread is set to when it opens, if igni's policy and `allowedModes` allow it. */
+  defaultMode?: PickableMode;
+  /** The modes the switcher offers: Ask `default` and Strict `dontAsk` when left out; list Auto
+   *  `bypassPermissions`, Plan `plan` or Accept edits `acceptEdits` to offer them. Only those igni's policy allows can be picked. */
+  allowedModes?: readonly PickableMode[];
+  /** The host's words for a mode that cannot be had (`modeLocked`) and a refused change (`modeRefused`). */
+  labels?: ModeLabels;
+  /** The mode, when the host holds it: the switcher shows it, a pick calls `onModeChange`, and igni is asked to follow. */
+  mode?: PickableMode;
+  /** Told of the mode the person picks; with `mode`, the host applies it. */
+  onModeChange?: (mode: PickableMode) => void;
   /** Added to the root's `igni-chat` class. */
   className?: string;
   /** `compact` puts the thread list in a drawer and narrows the margins, for a widget or a side panel; `auto` (the default) does so below 640px. */
@@ -113,6 +127,11 @@ export function Chat({
   theme,
   className,
   layout = "auto",
+  defaultMode,
+  allowedModes,
+  labels,
+  mode,
+  onModeChange,
 }: ChatProps) {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const width = useWidth(root);
@@ -131,6 +150,14 @@ export function Chat({
     [hideThreads, JSON.stringify(wanted ?? {})],
   );
   const listsThreads = features.threads && Boolean(transport.listThreads);
+  const modes = useMode(transport, chat.threadId, chat.modeChanges, {
+    enabled: features.modeSwitch,
+    defaultMode,
+    allowedModes,
+    labels,
+    mode,
+    onModeChange,
+  });
 
   useEffect(() => {
     if (listsThreads) void refreshThreads();
@@ -265,6 +292,19 @@ export function Chat({
               placeholder={placeholder}
               start={composerStart}
               end={composerEnd}
+              footer={
+                features.modeSwitch && transport.getMode ? (
+                  <ModeSwitch
+                    state={modes.state}
+                    mode={mode}
+                    allowedModes={allowedModes}
+                    labels={labels}
+                    onPick={modes.pick}
+                    refusal={modes.refusal}
+                    busy={modes.busy}
+                  />
+                ) : undefined
+              }
             />
           </div>
           {drawerOpen && (

@@ -46,6 +46,7 @@ The schedules screen's props: its transport, the workflows a task may start, and
 | `workflows?` | field | `readonly string[]` | Workflow names a task may start; left out, a name is typed. |
 | `refreshEveryMs?` | field | `number` | How often the list is read again, in ms; 0 never. 5,000 by default. |
 | `title?` | field | `string` | The screen's heading; "Scheduled tasks" by default. |
+| `allowedModes?` | field | `readonly string[]` | The approvals modes the form offers a task (`default` Ask, `dontAsk` Strict); never Auto. |
 
 ## TaskFilter
 
@@ -86,7 +87,7 @@ The tasks a filter and a search show: active first, then the latest due.
 ## Schedules
 
 ```typescript
-function Schedules({ transport, workflows, refreshEveryMs = 5000, title = "Scheduled tasks", ...look }: SchedulesProps)
+function Schedules({ transport, workflows, refreshEveryMs = 5000, title = "Scheduled tasks", allowedModes, ...look }: SchedulesProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -95,6 +96,7 @@ function Schedules({ transport, workflows, refreshEveryMs = 5000, title = "Sched
 | `workflows` | `readonly string[]` | optional | Not documented yet. |
 | `refreshEveryMs` | `number` | `5000` | Not documented yet. |
 | `title` | `string` | `"Scheduled tasks"` | Not documented yet. |
+| `allowedModes` | `readonly string[]` | optional | Not documented yet. |
 | `look` | — | optional | Not documented yet. |
 
 igni's scheduled tasks: list, make, change, delete, run now, cancel, and each task's runs.
@@ -116,6 +118,7 @@ A schedule form's props: the task to change (none to make one), the workflows to
 | `onSave` | field | `(spec: ScheduledTaskSpec) => Promise<void> \| void` | Save the task; a rejection is shown under the form. |
 | `onCancel` | field | `() => void` | Leave the form without saving. |
 | `secretNames?` | field | `readonly string[]` | The secret names the VM holds; left out, there is no secrets choice and saving leaves the task's as they are. |
+| `allowedModes?` | field | `readonly string[]` | The approvals modes the host offers a task: Ask (`default`) and Strict (`dontAsk`) by default. Auto is never offered to a program. |
 
 ## ScheduleDraft
 
@@ -170,7 +173,7 @@ The spec a draft asks for, or why it cannot be saved.
 ## ScheduleForm
 
 ```typescript
-function ScheduleForm({ task, workflows, onSave, onCancel, secretNames }: ScheduleFormProps)
+function ScheduleForm({ task, workflows, onSave, onCancel, secretNames, allowedModes }: ScheduleFormProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -180,6 +183,7 @@ function ScheduleForm({ task, workflows, onSave, onCancel, secretNames }: Schedu
 | `onSave` | `(spec: ScheduledTaskSpec) => Promise<void> \| void` | required | Not documented yet. |
 | `onCancel` | `() => void` | required | Not documented yet. |
 | `secretNames` | `readonly string[]` | optional | Not documented yet. |
+| `allowedModes` | `readonly string[]` | optional | Not documented yet. |
 
 The form that makes or changes a scheduled task.
 

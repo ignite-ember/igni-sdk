@@ -251,7 +251,15 @@ NPM_AREAS: Mapping[str, list[Area]] = {
         Area(
             "the-parts",
             "The parts",
-            ("ConversationList.tsx", "Composer.tsx", "ThreadList.tsx", "ChatItemView.tsx"),
+            (
+                "ConversationList.tsx",
+                "Composer.tsx",
+                "ThreadList.tsx",
+                "ChatItemView.tsx",
+                "ModeSwitch.tsx",
+                "modes.ts",
+                "useMode.ts",
+            ),
             "What `<Chat>` is made of, for a host that lays it out itself.",
         ),
         Area(

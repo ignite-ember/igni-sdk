@@ -4,7 +4,6 @@
 
 Parts of igni's app this package leaves out, and why.
 
-- **Edit before approve.** igni's approval wire format carries a decision, not changed arguments, so a call can only be allowed or rejected.
 - **Modal dialogs.** Approvals are an in-stream card here, and none of the app's dialogs are copied.
 - **Report export.** A tool slot is where a host draws its own preview.
-- **The app's shell.** Slash commands, mentions, permission modes, workflow chips in the composer, sub-agent activity groups and the window model are not part of this package.
+- **The app's shell.** Slash commands, mentions, workflow chips in the composer, sub-agent activity groups and the window model are not part of this package.
