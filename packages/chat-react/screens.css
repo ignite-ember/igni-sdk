@@ -42,6 +42,29 @@
   white-space: nowrap;
 }
 
+/* A view opened from the list: one button back, its name, and where it is from. */
+.igni-screen-nested {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  animation: igni-fade-in var(--igni-motion) ease;
+}
+
+.igni-screen-nested .igni-screen-title {
+  font-size: var(--text-lg);
+  line-height: 1.3;
+}
+
+.igni-screen-under {
+  margin: 0;
+  color: var(--fg-faint);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .igni-screen-actions {
   display: flex;
   gap: var(--space-3);
@@ -1517,14 +1540,33 @@
   bottom: calc(var(--space-6) * -1);
 }
 
-.igni-screen-back {
-  align-self: flex-start;
-  flex: none;
+/* The header already names what is open. */
+.igni-screen[data-layout="compact"] .igni-wf-run-name {
+  display: none;
 }
 
-.igni-screen-back-icon {
-  display: inline-flex;
-  transform: rotate(180deg);
+.igni-screen-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -2px 0 -2px calc(var(--space-4) * -1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.igni-screen-back:hover {
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+
+.igni-screen-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* Tabs, as igni's portal draws them: faint text, the chosen tab on a raised

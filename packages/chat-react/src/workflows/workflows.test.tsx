@@ -290,10 +290,11 @@ describe("<Workflows>", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^review running/ }));
     expect(await screen.findByRole("article", { name: "Run of review" })).toBeTruthy();
     expect(screen.queryByText("Available")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("heading", { level: 2, name: "review" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back to Workflows" }));
     expect(screen.getByText("Available")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^review\s*Reviews things/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Workflows" }));
     expect(screen.getByText("Runs")).toBeTruthy();
   });
 
@@ -305,7 +306,7 @@ describe("<Workflows>", () => {
     await act(async () => lists([]));
     fireEvent.click(await screen.findByRole("button", { name: /^review running/ }));
     expect(container.querySelector(".igni-screen-detail")?.getAttribute("data-enter")).toBe("forward");
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Workflows" }));
     expect(container.querySelector(".igni-screen-lists")?.getAttribute("data-enter")).toBe("back");
   });
 

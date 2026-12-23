@@ -10,7 +10,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { PlainMarkdown } from "../markdown/PlainMarkdown.js";
 import { Button } from "../page/Button.js";
-import { BackButton, EmptyNote, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { EmptyNote, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { ScreenTabs } from "../screens/ScreenTabs.js";
 import { ScheduleForm } from "./ScheduleForm.js";
@@ -153,6 +153,16 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
   const visible = visibleTasks(list, filter, query);
   const open = list.find((t) => t.id === (view.kind === "task" || view.kind === "edit" ? view.id : ""));
   const back = () => setView({ kind: "none" });
+  const leave = view.kind === "edit" ? () => setView({ kind: "task", id: view.id }) : back;
+  const nested =
+    view.kind === "none"
+      ? null
+      : {
+          title: view.kind === "new" ? "New task" : view.kind === "edit" ? "Edit task" : (open?.description ?? title),
+          subtitle: view.kind === "edit" ? open?.description : undefined,
+          backLabel: view.kind === "edit" ? "Back to the task" : `Back to ${title}`,
+          onBack: leave,
+        };
 
   const listing = (
     <div className="igni-screen-lists" data-enter={nav}>
@@ -189,7 +199,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
     </div>
   );
 
-  const detail = (compact: boolean) => {
+  const detail = () => {
     if (view.kind === "new" || (view.kind === "edit" && open)) {
       return (
         <ScheduleForm
@@ -199,7 +209,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           secretNames={secretNames}
           allowedModes={allowedModes}
           onSave={save}
-          onCancel={view.kind === "edit" ? () => setView({ kind: "task", id: view.id }) : back}
+          onCancel={leave}
         />
       );
     }
@@ -207,9 +217,6 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
     const pendingOnly = open.status === "pending";
     return (
       <article className="igni-sched-task" aria-label={`Task ${open.description}`}>
-        {compact && (
-          <BackButton onClick={back} />
-        )}
         <header className="igni-wf-run-head">
           <h3 className="igni-wf-run-name">{open.description}</h3>
           <StatusPill status={open.status} />
@@ -314,8 +321,9 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           tabs={FILTERS.map((f) => ({ value: f.key, label: f.label, count: visibleTasks(list, f.key, "").length }))}
         />
       }
-      actions={
-        transport.create ? (
+      nested={(compact) => (compact ? nested : null)}
+      actions={(compact) =>
+        transport.create && !(compact && nested) ? (
           <Button variant="primary" size="sm" onClick={() => setView({ kind: "new" })}>
             New
           </Button>
@@ -326,11 +334,11 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
         <>
           {error && <ErrorNote>{error}</ErrorNote>}
           {compact ? (
-            view.kind === "none" ? listing : <div className="igni-screen-detail" data-enter="forward">{detail(true)}</div>
+            view.kind === "none" ? listing : <div className="igni-screen-detail" data-enter="forward">{detail()}</div>
           ) : (
             <div className="igni-screen-split">
               {listing}
-              <div className="igni-screen-detail">{detail(false)}</div>
+              <div className="igni-screen-detail">{detail()}</div>
             </div>
           )}
         </>

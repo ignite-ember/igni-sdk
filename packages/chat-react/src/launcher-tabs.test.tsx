@@ -5,7 +5,7 @@
  * alone, as before.
  */
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-virtuoso", async () => {
@@ -205,5 +205,43 @@ describe("<ChatLauncher tabs>", () => {
     expect(shown("Refresh runs")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Back to Chat" }));
     expect(shown("Upload")).toBe(false);
+  });
+
+  it("draws a view's icon in the menu, and none at all when no view has one", () => {
+    const { container, unmount } = render(
+      <ChatLauncher chat={{ transport: transport() }} tabs={[{ ...VIEWS[0], icon: <svg data-testid="own" /> }, VIEWS[1]]} defaultOpen />,
+    );
+    fireEvent.click(more());
+    expect(within(item("Workflows")).getByTestId("own")).toBeTruthy();
+    expect(container.querySelectorAll(".igni-chat-launcher-menu-icon")).toHaveLength(3);
+    unmount();
+    const plain = render(<ChatLauncher chat={{ transport: transport() }} tabs={VIEWS} defaultOpen />);
+    fireEvent.click(more());
+    expect(plain.container.querySelector(".igni-chat-launcher-menu-icon")).toBeNull();
+  });
+
+  it("lets a view name what it has open in the header, with the one button back", () => {
+    function View() {
+      const [open, setOpen] = useState(false);
+      return (
+        <ScreenFrame
+          title="Files"
+          layout="compact"
+          nested={open ? { title: "notes.md", subtitle: "docs", backLabel: "Back to Files", onBack: () => setOpen(false) } : null}
+        >
+          {() => <button onClick={() => setOpen(true)}>open it</button>}
+        </ScreenFrame>
+      );
+    }
+    render(<ChatLauncher chat={{ transport: transport() }} tabs={[{ id: "files", label: "Files", content: <View /> }]} defaultTab="files" defaultOpen />);
+    const head = document.querySelector(".igni-chat-launcher-head") as HTMLElement;
+    fireEvent.click(screen.getByText("open it"));
+    expect(screen.getByRole("dialog", { name: "notes.md" })).toBeTruthy();
+    expect(within(head).getByText("docs")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Back/ })).toHaveLength(1);
+    fireEvent.click(within(head).getByRole("button", { name: "Back to Files" }));
+    expect(screen.getByRole("dialog", { name: "Files" })).toBeTruthy();
+    fireEvent.click(within(head).getByRole("button", { name: "Back to Chat" }));
+    expect(within(head).queryByText("docs")).toBeNull();
   });
 });

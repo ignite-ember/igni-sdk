@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 
-import { Chat, ChatLauncher } from "@ignite-ember/chat-react";
+import { Chat, ChatLauncher, FolderIcon, ScheduleIcon, TerminalIcon, WorkflowIcon } from "@ignite-ember/chat-react";
 import { Files } from "@ignite-ember/chat-react/files";
 import { Schedules } from "@ignite-ember/chat-react/schedules";
 import { Terminal } from "@ignite-ember/chat-react/terminal";
@@ -29,10 +29,10 @@ function App() {
           defaultOpen
           chat={{ transport: t.chat, allowedModes: [...allowedModes], suggestions: ["say hello"], theme }}
           tabs={[
-            { id: "workflows", label: "Workflows", content: <Workflows transport={t.workflows} /> },
-            { id: "schedules", label: "Schedules", content: <Schedules transport={t.schedules} workflows={["control-review"]} /> },
-            { id: "files", label: "Files", content: <Files transport={t.files} /> },
-            { id: "terminal", label: "Terminal", content: <Terminal transport={t.terminal} /> },
+            { id: "workflows", label: "Workflows", icon: <WorkflowIcon />, content: <Workflows transport={t.workflows} /> },
+            { id: "schedules", label: "Schedules", icon: <ScheduleIcon />, content: <Schedules transport={t.schedules} workflows={["control-review"]} /> },
+            { id: "files", label: "Files", icon: <FolderIcon />, content: <Files transport={t.files} /> },
+            { id: "terminal", label: "Terminal", icon: <TerminalIcon />, content: <Terminal transport={t.terminal} /> },
           ]}
         />
       </div>

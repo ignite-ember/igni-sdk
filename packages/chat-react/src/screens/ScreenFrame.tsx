@@ -6,9 +6,10 @@
  * layout picked from the frame's own width, as `<Chat>` picks its own.
  */
 
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { ChevronLeftIcon } from "../Icons.js";
 import { tokenStyle, type ChatTokens } from "../tokens.js";
 
 /** How a screen lays itself out: `auto` follows its own width, `compact` is the narrow form, `full` the wide one. */
@@ -53,23 +54,67 @@ export function isCompact(layout: ScreenLayout, width: number): boolean {
 /** Where a host's own header takes a screen's actions (`<ChatLauncher>` provides its panel header's); `null` keeps them in the screen's header. */
 export const ScreenActionsContext = createContext<HTMLElement | null>(null);
 
+/** A view opened from a screen's list, in the compact form: what the header calls it, and the way back. */
+export interface ScreenNested {
+  /** What is open, such as a file's name; the header shows it in place of the screen's title. */
+  title: string;
+  /** A second line under it, such as the file's folder. */
+  subtitle?: string;
+  /** The back button's accessible name. */
+  backLabel: string;
+  /** Goes back to the list. */
+  onBack: () => void;
+}
+
+/** Where a host's own header takes a screen's nested view (`<ChatLauncher>`'s does), so a panel never shows two ways back. */
+export const ScreenNestedContext = createContext<((nested: ScreenNested | null) => void) | null>(null);
+
+/** A part of the frame, or how to draw it for the compact or the full form. */
+export type PerLayout<T> = T | ((compact: boolean) => T);
+
+function forLayout<T>(part: PerLayout<T>, compact: boolean): T {
+  return typeof part === "function" ? (part as (compact: boolean) => T)(compact) : part;
+}
+
 /** The frame's props: its look, title, header tabs and actions, and what it holds. */
 export interface ScreenFrameProps extends ScreenLook {
   /** The screen's heading, also its accessible name. */
   title: string;
   /** Controls drawn at the right of the header (or in the host's header, through `ScreenActionsContext`). */
-  actions?: ReactNode;
-  /** Tabs drawn beside the title, as the portal places them. */
-  tabs?: ReactNode;
+  actions?: PerLayout<ReactNode>;
+  /** Tabs drawn beside the title, as the portal places them; a nested view hides them. */
+  tabs?: PerLayout<ReactNode>;
+  /** The view opened from the list, which the header then names with one button back; `null` or left out for none. */
+  nested?: PerLayout<ScreenNested | null | undefined>;
   /** The screen's body, given whether the frame is compact. */
   children: (compact: boolean) => ReactNode;
 }
 
+/** Tells the host's header what is nested here, and takes it back when nothing is; returns whether the host shows it. */
+function useHostedNested(nested: ScreenNested | null): boolean {
+  const host = useContext(ScreenNestedContext);
+  const back = useRef(nested?.onBack);
+  back.current = nested?.onBack;
+  const title = nested?.title;
+  const subtitle = nested?.subtitle;
+  const backLabel = nested?.backLabel;
+  useMeasure(() => {
+    if (!host || title === undefined || backLabel === undefined) return;
+    host({ title, subtitle, backLabel, onBack: () => back.current?.() });
+    return () => host(null);
+  }, [host, title, subtitle, backLabel]);
+  return Boolean(host);
+}
+
 /** A screen's root: the chat's tokens and theme, a header, and a body that knows its layout. */
-export function ScreenFrame({ title, actions, tabs, children, theme, tokens, layout = "auto", className }: ScreenFrameProps) {
+export function ScreenFrame({ title, actions, tabs, nested, children, theme, tokens, layout = "auto", className }: ScreenFrameProps) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const compact = isCompact(layout, useElementWidth(root));
   const elsewhere = useContext(ScreenActionsContext);
+  const inner = forLayout(nested, compact) ?? null;
+  const hosted = useHostedNested(inner);
+  const controls = forLayout(actions, compact);
+  const beside = inner ? null : forLayout(tabs, compact);
   return (
     <section
       ref={setRoot}
@@ -79,14 +124,26 @@ export function ScreenFrame({ title, actions, tabs, children, theme, tokens, lay
       style={tokenStyle(tokens)}
       aria-label={title}
     >
-      <header className="igni-screen-head" data-tabs={tabs ? "" : undefined}>
+      <header className="igni-screen-head" data-tabs={beside ? "" : undefined} data-nested={inner ? "" : undefined}>
+        {inner && !hosted && (
+          <button type="button" className="igni-screen-back" aria-label={inner.backLabel} onClick={inner.onBack}>
+            <ChevronLeftIcon />
+          </button>
+        )}
         <div className="igni-screen-titles">
-          <h2 className="igni-screen-title">{title}</h2>
-          {tabs}
+          {inner ? (
+            <div className="igni-screen-nested">
+              <h2 className="igni-screen-title">{inner.title}</h2>
+              {inner.subtitle && <p className="igni-screen-under">{inner.subtitle}</p>}
+            </div>
+          ) : (
+            <h2 className="igni-screen-title">{title}</h2>
+          )}
+          {beside}
         </div>
-        {actions && !elsewhere && <div className="igni-screen-actions">{actions}</div>}
+        {controls && !elsewhere && <div className="igni-screen-actions">{controls}</div>}
       </header>
-      {actions && elsewhere && createPortal(<span className="igni-chat igni-screen-actions igni-screen-actions--hosted">{actions}</span>, elsewhere)}
+      {controls && elsewhere && createPortal(<span className="igni-chat igni-screen-actions igni-screen-actions--hosted">{controls}</span>, elsewhere)}
       <div className="igni-screen-body">{children(compact)}</div>
     </section>
   );

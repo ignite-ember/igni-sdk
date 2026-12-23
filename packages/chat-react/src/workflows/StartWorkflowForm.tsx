@@ -19,8 +19,6 @@ export interface StartWorkflowFormProps {
   onStart: (args: Record<string, unknown>, secrets?: string[] | null) => Promise<void> | void;
   /** The secret names the VM holds; left out, there is no secrets choice and the workflow's own default applies. */
   secretNames?: readonly string[];
-  /** Leave the form; left out, there is no Back. */
-  onBack?: () => void;
 }
 
 /** The input as an object, or why it is not one. */
@@ -40,7 +38,7 @@ export function readArgs(text: string): { args: Record<string, unknown> } | { er
 }
 
 /** The form that starts a workflow. */
-export function StartWorkflowForm({ workflow, onStart, onBack, secretNames }: StartWorkflowFormProps) {
+export function StartWorkflowForm({ workflow, onStart, secretNames }: StartWorkflowFormProps) {
   const [text, setText] = useState("{}");
   const [secrets, setSecrets] = useState<string[] | null>(workflow.secrets ?? null);
   const [error, setError] = useState("");
@@ -103,11 +101,6 @@ export function StartWorkflowForm({ workflow, onStart, onBack, secretNames }: St
         </p>
       )}
       <div className="igni-screen-row">
-        {onBack && (
-          <Button type="button" variant="secondary" size="sm" onClick={onBack}>
-            Back
-          </Button>
-        )}
         <Button type="submit" variant="primary" size="sm" disabled={busy}>
           {busy ? "Starting…" : "Start"}
         </Button>

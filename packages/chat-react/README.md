@@ -118,10 +118,10 @@ import "@ignite-ember/chat-react/chat.css";
 <ChatLauncher
   chat={{ transport: chat }}
   tabs={[
-    { id: "workflows", label: "Workflows", content: <Workflows transport={workflows} /> },
-    { id: "schedules", label: "Schedules", content: <Schedules transport={schedules} /> },
-    { id: "files", label: "Files", content: <Files transport={files} /> },
-    { id: "terminal", label: "Terminal", content: <Terminal transport={terminal} /> },
+    { id: "workflows", label: "Workflows", icon: <WorkflowIcon />, content: <Workflows transport={workflows} /> },
+    { id: "schedules", label: "Schedules", icon: <ScheduleIcon />, content: <Schedules transport={schedules} /> },
+    { id: "files", label: "Files", icon: <FolderIcon />, content: <Files transport={files} /> },
+    { id: "terminal", label: "Terminal", icon: <TerminalIcon />, content: <Terminal transport={terminal} /> },
   ]}
 />;
 ```

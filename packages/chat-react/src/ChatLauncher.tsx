@@ -29,7 +29,7 @@ import {
   type PanelEdge,
   type PanelSize,
 } from "./panelSize.js";
-import { ScreenActionsContext, useElementWidth } from "./screens/ScreenFrame.js";
+import { ScreenActionsContext, ScreenNestedContext, useElementWidth, type ScreenNested } from "./screens/ScreenFrame.js";
 import {
   ChatBubbleIcon,
   CheckIcon,
@@ -59,6 +59,8 @@ export interface ChatLauncherTab {
   id: string;
   /** The view's name, as the ⋯ menu and the header show it. */
   label: string;
+  /** Drawn before the name in the ⋯ menu, such as `<FolderIcon />`. */
+  icon?: ReactNode;
   /** What the view shows: the host's own element, such as `<Workflows … />`; its layout follows the panel's width. */
   content: ReactNode;
 }
@@ -218,7 +220,21 @@ export function ChatLauncher({
     }
     return ref;
   };
+  // What each view has opened from its list; the header then names that, with the one way back.
+  const [nested, setNested] = useState<Readonly<Record<string, ScreenNested | null>>>({});
+  const nestedSetters = useRef(new Map<string, (view: ScreenNested | null) => void>());
+  const nestedSetter = (id: string) => {
+    let set = nestedSetters.current.get(id);
+    if (!set) {
+      set = (view) => setNested((known) => ({ ...known, [id]: view }));
+      nestedSetters.current.set(id, set);
+    }
+    return set;
+  };
   const labelOf = (id: string) => (id === CHAT_TAB ? chatTabLabel : (tabs?.find((t) => t.id === id)?.label ?? id));
+
+  const hasIcons = Boolean(tabs?.some((t) => t.icon));
+  const iconOf = (id: string) => (id === CHAT_TAB ? <ChatBubbleIcon size={15} /> : tabs?.find((t) => t.id === id)?.icon);
 
   // Which way the last switch went: into a view, or back to the chat; it picks the panel body's entrance.
   const [nav, setNav] = useState<"forward" | "back" | undefined>(undefined);
@@ -428,6 +444,9 @@ export function ChatLauncher({
     };
   }, [open, sheet]);
 
+  const inner = current === CHAT_TAB ? null : (nested[current] ?? null);
+  const under = inner ? (inner.subtitle ?? labelOf(current)) : current === CHAT_TAB ? subtitle : title;
+
   const name = open ? closeLabel : unread ? `${launcherLabel}, new messages` : launcherLabel;
 
   return (
@@ -461,21 +480,17 @@ export function ChatLauncher({
               <button
                 type="button"
                 className="igni-chat-launcher-action igni-chat-launcher-back"
-                aria-label={`Back to ${chatTabLabel}`}
-                onClick={() => showTab(CHAT_TAB)}
+                aria-label={inner ? inner.backLabel : `Back to ${chatTabLabel}`}
+                onClick={() => (inner ? inner.onBack() : showTab(CHAT_TAB))}
               >
                 <ChevronLeftIcon />
               </button>
             )}
-            <div key={current} className="igni-chat-launcher-titles">
+            <div key={`${current}/${inner?.title ?? ""}`} className="igni-chat-launcher-titles">
               <div id={titleId} className="igni-chat-launcher-title">
-                {current === CHAT_TAB ? title : labelOf(current)}
+                {inner ? inner.title : current === CHAT_TAB ? title : labelOf(current)}
               </div>
-              {current === CHAT_TAB ? (
-                subtitle && <div className="igni-chat-launcher-subtitle">{subtitle}</div>
-              ) : (
-                <div className="igni-chat-launcher-subtitle">{title}</div>
-              )}
+              {under && <div className="igni-chat-launcher-subtitle">{under}</div>}
             </div>
             {tabs?.map((t) => (
               <span key={t.id} ref={slotRef(t.id)} className="igni-chat-launcher-view-actions" hidden={current !== t.id} />
@@ -511,10 +526,15 @@ export function ChatLauncher({
                         className="igni-chat-launcher-menu-item"
                         onClick={() => pickView(id)}
                       >
+                        {hasIcons && (
+                          <span className="igni-chat-launcher-menu-icon" aria-hidden="true">
+                            {iconOf(id)}
+                          </span>
+                        )}
+                        <span className="igni-chat-launcher-menu-name">{labelOf(id)}</span>
                         <span className="igni-chat-launcher-menu-check" aria-hidden="true">
                           {id === current && <CheckIcon />}
                         </span>
-                        {labelOf(id)}
                       </button>
                     ))}
                   </div>
@@ -554,7 +574,9 @@ export function ChatLauncher({
                   className="igni-chat-launcher-body igni-chat-launcher-screen"
                   hidden={current !== t.id}
                 >
-                  <ScreenActionsContext.Provider value={slots[t.id] ?? null}>{t.content}</ScreenActionsContext.Provider>
+                  <ScreenActionsContext.Provider value={slots[t.id] ?? null}>
+                    <ScreenNestedContext.Provider value={nestedSetter(t.id)}>{t.content}</ScreenNestedContext.Provider>
+                  </ScreenActionsContext.Provider>
                 </div>
               ),
           )}

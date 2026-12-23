@@ -11,7 +11,7 @@ import { ApprovalCard } from "../items/ApprovalCard.js";
 import type { ApprovalDecision } from "../events.js";
 import type { ApprovalItem } from "../model.js";
 import { Button } from "../page/Button.js";
-import { BackButton, EmptyNote, RefreshButton, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { EmptyNote, RefreshButton, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { foldApproval, markAnswered } from "./approvals.js";
 import { applyEvent, fromDetail, type RunState } from "./runModel.js";
@@ -230,11 +230,23 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
   );
 
   const back = () => go(NONE);
+  const opened =
+    view.kind === "start" ? startWorkflow?.name : view.kind === "run" ? (run?.name ?? runs?.find((r) => r.workflow_run_id === view.id)?.name) : undefined;
+  const nested =
+    view.kind === "none"
+      ? null
+      : {
+          title: opened ?? title,
+          subtitle: view.kind === "start" ? "Start a workflow" : undefined,
+          backLabel: `Back to ${title}`,
+          onBack: back,
+        };
 
   return (
     <ScreenFrame
       title={title}
       {...look}
+      nested={(compact) => (compact ? nested : null)}
       actions={<RefreshButton onClick={() => void refreshRuns()} />}
     >
       {(compact) => {
@@ -244,24 +256,18 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
               workflow={startWorkflow}
               onStart={(args, secrets) => start(startWorkflow.name, args, secrets)}
               secretNames={secretNames}
-              onBack={compact ? back : undefined}
             />
           ) : view.kind === "run" ? (
-            <>
-              {compact && (
-                <BackButton onClick={back} />
-              )}
-              {run ? (
-                <WorkflowRunView
-                  run={run}
-                  now={now}
-                  onCancel={() => void act(() => transport.cancel(run.id))}
-                  onRetry={retry}
-                />
-              ) : (
-                <Skeleton label="Reading the run" rows={4} />
-              )}
-            </>
+            run ? (
+              <WorkflowRunView
+                run={run}
+                now={now}
+                onCancel={() => void act(() => transport.cancel(run.id))}
+                onRetry={retry}
+              />
+            ) : (
+              <Skeleton label="Reading the run" rows={4} />
+            )
           ) : (
             <EmptyNote>Pick a workflow to start, or a run to follow.</EmptyNote>
           );

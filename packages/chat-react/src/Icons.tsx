@@ -411,3 +411,45 @@ export function ArrowRightIcon({ size = 14 }: IconProps) {
     </Svg>
   );
 }
+
+/** A prompt in a window: a terminal. */
+export function TerminalIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8" />
+      <path d="M4.6 6l2.1 2-2.1 2M8.4 10.2h2.8" />
+    </Svg>
+  );
+}
+
+/** Three joined steps: a workflow. */
+export function WorkflowIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <circle cx="4" cy="3.8" r="1.7" />
+      <circle cx="4" cy="12.2" r="1.7" />
+      <circle cx="12" cy="8" r="1.7" />
+      <path d="M4 5.5v5M5.7 3.8h1.6c1 0 1.7.5 2.1 1.3l.9 1.5M5.7 12.2h1.6c1 0 1.7-.5 2.1-1.3l.9-1.5" />
+    </Svg>
+  );
+}
+
+/** A clock face: a schedule. */
+export function ScheduleIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 4.7V8l2.3 1.5" />
+    </Svg>
+  );
+}
+
+/** A plain sheet: a file. */
+export function FileIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M4.5 1.8h4.7l3.3 3.3v7.6c0 .8-.6 1.4-1.4 1.4H4.5c-.8 0-1.4-.6-1.4-1.4V3.2c0-.8.6-1.4 1.4-1.4z" />
+      <path d="M9 2v3.3h3.3" />
+    </Svg>
+  );
+}

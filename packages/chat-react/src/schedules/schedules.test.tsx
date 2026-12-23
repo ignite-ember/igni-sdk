@@ -214,7 +214,7 @@ describe("<Schedules>", () => {
   });
 
   it("puts the filters as tabs in the header, and leaves a task the new tab hides", async () => {
-    render(<Schedules transport={fake()} layout="compact" refreshEveryMs={0} />);
+    render(<Schedules transport={fake()} layout="full" refreshEveryMs={0} />);
     const head = screen.getByRole("banner");
     const tabs = within(head).getByRole("tablist", { name: "Show" });
     fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
@@ -278,15 +278,33 @@ describe("<Schedules>", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
     expect(screen.queryByLabelText("Search tasks")).toBeNull();
     expect((await screen.findByRole("alert")).textContent).toBe("gone");
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Scheduled tasks" }));
     expect(screen.getByLabelText("Search tasks")).toBeTruthy();
+  });
+
+  it("names what is open in its header when compact, with one way back at each step", async () => {
+    render(<Schedules transport={fake()} layout="compact" refreshEveryMs={0} />);
+    const head = screen.getByRole("banner");
+    fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
+    expect(within(head).getByRole("heading").textContent).toBe("Summarise the inbox");
+    expect(within(head).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Back to Scheduled tasks"]);
+    expect(within(head).queryByRole("tablist")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(within(head).getByRole("heading").textContent).toBe("Edit task");
+    expect(within(head).getByText("Summarise the inbox")).toBeTruthy();
+    fireEvent.click(within(head).getByRole("button", { name: "Back to the task" }));
+    expect(screen.getByRole("article", { name: "Task Summarise the inbox" })).toBeTruthy();
+    fireEvent.click(within(head).getByRole("button", { name: "Back to Scheduled tasks" }));
+    fireEvent.click(within(head).getByRole("button", { name: "New" }));
+    expect(within(head).getByRole("heading").textContent).toBe("New task");
+    expect(within(head).queryByRole("button", { name: "New" })).toBeNull();
   });
 
   it("slides a detail in from the right and the list back from the left, when compact", async () => {
     const { container } = render(<Schedules transport={fake()} layout="compact" refreshEveryMs={0} />);
     fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
     expect(container.querySelector(".igni-screen-detail")?.getAttribute("data-enter")).toBe("forward");
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Scheduled tasks" }));
     expect(container.querySelector(".igni-screen-lists")?.getAttribute("data-enter")).toBe("back");
   });
 

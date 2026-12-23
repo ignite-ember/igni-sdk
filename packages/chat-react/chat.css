@@ -3191,6 +3191,18 @@
 .igni-chat-launcher-menu-item[aria-checked="true"] {
   font-weight: 600;
 }
+.igni-chat-launcher-menu-name {
+  flex: 1;
+}
+.igni-chat-launcher-menu-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  color: var(--fg-muted);
+}
+.igni-chat-launcher-menu-item[aria-checked="true"] .igni-chat-launcher-menu-icon {
+  color: var(--accent);
+}
 .igni-chat-launcher-menu-check {
   display: inline-grid;
   place-items: center;
