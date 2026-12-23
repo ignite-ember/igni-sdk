@@ -95,6 +95,15 @@
   min-height: 0;
 }
 
+/* Nothing open yet: the note about it sits in the middle of the free half. */
+.igni-screen-split:has(> .igni-screen-detail > .igni-screen-state) {
+  flex: 1;
+}
+
+.igni-screen-detail:has(> .igni-screen-state) {
+  align-self: stretch;
+}
+
 .igni-screen-lists,
 .igni-screen-detail,
 .igni-screen-section {
@@ -163,12 +172,17 @@
 }
 
 .igni-screen-item-title {
+  align-self: stretch;
   font-weight: 500;
   overflow-wrap: anywhere;
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.igni-screen-item-title > .igni-screen-pill {
+  flex: none;
 }
 
 .igni-screen-item-sub {
@@ -296,6 +310,7 @@
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: var(--space-2) var(--space-8);
+  align-items: baseline;
   margin: 0;
 }
 

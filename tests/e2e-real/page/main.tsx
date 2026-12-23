@@ -38,8 +38,8 @@ function App() {
       </div>
     );
   }
-  if (view === "workflows") return <Workflows transport={t.workflows} />;
-  if (view === "schedules") return <Schedules transport={t.schedules} workflows={["control-review"]} />;
+  if (view === "workflows") return <Workflows transport={t.workflows} theme={theme} />;
+  if (view === "schedules") return <Schedules transport={t.schedules} workflows={["control-review"]} theme={theme} />;
   if (view === "files") return <Files transport={t.files} theme={theme} />;
   if (view === "terminal") return <Terminal transport={t.terminal} theme={theme} />;
   if (view === "beside") {
@@ -47,7 +47,7 @@ function App() {
     return (
       <div style={{ height: "100vh", display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.2fr)" }}>
         <Chat transport={t.chat} allowedModes={[...allowedModes]} theme={theme} />
-        <div style={{ display: "grid", gridTemplateRows: "minmax(0, 1fr) minmax(0, 1fr)", minHeight: 0 }}>
+        <div style={{ display: "grid", gridTemplateRows: "minmax(0, 1fr) minmax(0, 1fr)", minHeight: 0, borderLeft: `1px solid ${theme === "dark" ? "#3d3d3a" : "#e5e3dc"}` }}>
           <Files transport={t.files} theme={theme} />
           <Terminal transport={t.terminal} theme={theme} />
         </div>

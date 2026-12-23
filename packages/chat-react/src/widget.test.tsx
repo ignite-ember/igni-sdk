@@ -267,7 +267,7 @@ describe("the compact layout", () => {
     const bar = container.querySelector(".igni-chat-bar") as HTMLElement;
     expect(bar.querySelector('[aria-label="Conversations"]')).not.toBeNull();
     expect(bar.nextElementSibling?.firstElementChild?.classList.contains("conversation")).toBe(true);
-    expect(css).toMatch(/\.igni-chat \.igni-chat-bar \{[^}]*background: var\(--bg\);[^}]*border-bottom: 1px solid var\(--border-soft\)/);
+    expect(css).toMatch(/\.igni-chat \.igni-chat-bar \{[^}]*background: var\(--bg-surface\);[^}]*border-bottom: 1px solid var\(--border-soft\)/);
   });
 
   it("shows no toggle without a thread list", async () => {

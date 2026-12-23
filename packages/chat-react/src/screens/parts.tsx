@@ -12,7 +12,7 @@ export type Tone = "running" | "good" | "warn" | "bad" | "muted";
 const TONES: Readonly<Record<string, Tone>> = {
   running: "running",
   cancelling: "warn",
-  pending: "warn",
+  pending: "muted",
   waiting: "warn",
   completed: "good",
   succeeded: "good",
@@ -53,6 +53,14 @@ export function formatWhen(when: number | string | null | undefined): string {
   const date = new Date(when);
   if (Number.isNaN(date.getTime())) return String(when);
   return date.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+/** How often a task repeats, as people say it: `every 1 days` reads `every day`; a cron line stays as it is. */
+export function formatRepeat(recurrence: string): string {
+  const [, count, unit] = /^every (\d+) (minute|hour|day|week)s?$/.exec(recurrence) ?? [];
+  if (!unit) return recurrence;
+  if (unit === "day" && count === "7") return "every week";
+  return count === "1" ? `every ${unit}` : `every ${count} ${unit}s`;
 }
 
 /** The message of whatever was thrown. */

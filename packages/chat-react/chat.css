@@ -2765,8 +2765,10 @@
   flex: none;
   display: flex;
   align-items: center;
+  box-sizing: border-box;
+  min-height: 57px; /* as tall as a screen's header, for a chat beside one */
   padding: var(--space-2) var(--space-5);
-  background: var(--bg);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-soft);
 }
 .igni-chat .igni-chat-bar-button {

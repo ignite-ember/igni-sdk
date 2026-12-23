@@ -11,7 +11,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { PlainMarkdown } from "../markdown/PlainMarkdown.js";
 import { Button } from "../page/Button.js";
 import { ScheduleIcon } from "../Icons.js";
-import { EmptyNote, ScreenState, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { EmptyNote, ScreenState, Skeleton, ErrorNote, formatRepeat, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { ScreenTabs } from "../screens/ScreenTabs.js";
 import { ScheduleForm } from "./ScheduleForm.js";
@@ -176,7 +176,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
         type="search"
         className="igni-screen-input"
         aria-label="Search tasks"
-        placeholder="Search description or id…"
+        placeholder="Search tasks…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -192,10 +192,10 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
               onClick={() => setView({ kind: "task", id: t.id })}
             >
               <span className="igni-screen-item-title">
-                {t.workflow ? `${t.description} (workflow)` : t.description} <StatusPill status={t.status} />
+                <span>{t.workflow ? `${t.description} (workflow)` : t.description}</span> <StatusPill status={t.status} />
               </span>
               <span className="igni-screen-item-sub">
-                {t.recurrence ? `${t.recurrence} · ` : ""}next {formatWhen(t.scheduled_at)}
+                {t.recurrence ? `${formatRepeat(t.recurrence)} · ` : ""}next {formatWhen(t.scheduled_at)}
               </span>
             </button>
           </li>
@@ -230,7 +230,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           <dt>Runs</dt>
           <dd>{open.workflow ? `workflow ${open.workflow}` : "a prompt"}</dd>
           <dt>When</dt>
-          <dd>{open.recurrence || "once"}</dd>
+          <dd>{open.recurrence ? formatRepeat(open.recurrence) : "once"}</dd>
           <dt>Next</dt>
           <dd>{formatWhen(open.scheduled_at)}</dd>
           <dt>Time zone</dt>

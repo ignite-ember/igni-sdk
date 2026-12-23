@@ -219,7 +219,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
                 onClick={() => go({ kind: "run", id: r.workflow_run_id })}
               >
                 <span className="igni-screen-item-title">
-                  {r.name} <StatusPill status={r.state} />
+                  <span>{r.name}</span> <StatusPill status={r.state} />
                 </span>
                 <span className="igni-screen-item-sub">{formatWhen(r.started_at)}</span>
               </button>

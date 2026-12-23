@@ -129,6 +129,7 @@ describe("<Schedules>", () => {
     const task = await screen.findByRole("article", { name: "Task Summarise the inbox" });
     expect(within(task).getByText("Strict")).toBeTruthy();
     expect(within(task).getByText("Europe/Amsterdam")).toBeTruthy();
+    expect(within(task).getByText("every day")).toBeTruthy();
     expect(await within(task).findByText("ok")).toBeTruthy();
     expect(within(task).getByText("gave up")).toBeTruthy();
     fireEvent.click(within(task).getByRole("button", { name: "Run now" }));

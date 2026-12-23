@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { formatDuration, formatWhen, messageOf, StatusPill, toneOf } from "./parts.js";
+import { formatDuration, formatRepeat, formatWhen, messageOf, StatusPill, toneOf } from "./parts.js";
 import { isCompact, ScreenFrame, SCREEN_COMPACT_BELOW } from "./ScreenFrame.js";
 
 afterEach(() => {
@@ -71,8 +71,18 @@ describe("the parts", () => {
     expect(toneOf("gave_up")).toBe("bad");
     expect(toneOf("interrupted")).toBe("warn");
     expect(toneOf("whatever")).toBe("muted");
+    // Waiting for its time is nothing to warn about.
+    expect(toneOf("pending")).toBe("muted");
     render(<StatusPill status="gave_up" />);
     expect(screen.getByText("gave up").getAttribute("data-tone")).toBe("bad");
+  });
+
+  it("says how often a task repeats the way people do", () => {
+    expect(formatRepeat("every 1 days")).toBe("every day");
+    expect(formatRepeat("every 7 days")).toBe("every week");
+    expect(formatRepeat("every 1 weeks")).toBe("every week");
+    expect(formatRepeat("every 30 minutes")).toBe("every 30 minutes");
+    expect(formatRepeat("cron 0 9 * * 1-5")).toBe("cron 0 9 * * 1-5");
   });
 
   it("read durations and moments as people do", () => {
