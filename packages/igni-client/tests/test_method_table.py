@@ -41,8 +41,8 @@ def _method(owner: Any, path: str) -> Any:
 HAND_EXTENDED: dict[str, Any] = {"sessions": IgniSessions}
 
 
-def _function(spec_python: str, scope: str) -> Any:
-    node: Any = IgniApi if scope == "igni" else SessionApi
+def _function(spec_python: str) -> Any:
+    node: Any = IgniApi if spec_python.startswith("igni.") else SessionApi
     parts = spec_python.split(".")[1:]
     for part in parts[:-1]:
         node = typing.get_type_hints(node).get(part) or HAND_EXTENDED[part]
@@ -73,7 +73,7 @@ def test_a_method_s_docstring_opens_with_the_contract_s_words(wire: str) -> None
     if wire == "attach_session":
         pytest.skip("igni.sessions.attach is hand-extended: it also returns the session")
     spec = METHODS[wire]
-    doc = inspect.getdoc(_function(spec.python, spec.scope)) or ""
+    doc = inspect.getdoc(_function(spec.python)) or ""
     assert doc.startswith(CONTRACT["methods"][wire]["doc"].strip()), wire
 
 
@@ -82,7 +82,7 @@ def test_a_method_with_a_followed_call_says_how_to_follow_it(wire: str) -> None:
     if wire == "attach_session":
         pytest.skip("igni.sessions.attach is hand-extended: checked through the client")
     spec = METHODS[wire]
-    function = _function(spec.python, spec.scope)
+    function = _function(spec.python)
     doc = inspect.getdoc(function) or ""
     returns = typing.get_type_hints(function)["return"]
     assert (typing.get_origin(returns) is Call) == spec.followed
@@ -191,7 +191,7 @@ async def test_a_method_igni_answers_with_an_error_raises_instead_of_returning(w
 )
 async def test_an_answer_that_does_not_fit_the_result_is_refused(wire: str) -> None:
     spec = METHODS[wire]
-    function = _function(spec.python, spec.scope)
+    function = _function(spec.python)
     returns = typing.get_type_hints(function)["return"]
     result_type = typing.get_args(returns)[0] if typing.get_origin(returns) is Call else returns
     adapter = TypeAdapter(result_type)
