@@ -87,6 +87,9 @@ def _shell(command: str, call_id: str) -> ModelResponse:
 def _answer(messages: list[Message]) -> tuple[list[str], ModelResponse | None, float]:
     """Text chunks to stream, or a tool call, and the pause between chunks."""
     prompt, turn = _turn(messages)
+    if prompt.endswith("Title:"):
+        # igni naming the conversation, with no tools offered: answer with the opening it quotes.
+        return [prompt.removeprefix("Request:\n").splitlines()[0][:40]], None, 0.0
     tool_results = [m for m in turn if m.role == "tool"]
     if tool_results:
         said = str(tool_results[-1].content or "")

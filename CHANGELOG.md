@@ -23,6 +23,7 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 
 ### `igni-client` (Python and TypeScript)
 
+- **Run a stored task now:** `session.scheduler.run(id)` (igni-core 1.0.31), with the task's own mode, workflow and secrets, and a run record in its series.
 - **Terminals:** `session.terminal.open/list/attach/input/resize/close`, a person's login shells in the chat's folder.
 - **What the workspace opens:** `session.workspace.access()` says whether the terminal and the project's files are open to this connection, and `workspace_access_changed` that it moved (igni-core 1.0.31).
 - **Security: in a cloud VM igni refuses `session.run_shell()` and the terminal where the VM's profile has the terminal off**, and `session.files.read/read_bytes/search_code` where it has files off. An app's VM has the terminal off until an admin assigns that app a profile with it on. An app that runs `session.run_shell()` today needs such a profile after the upgrade.
@@ -35,6 +36,7 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 - **An approval card shows answered as soon as the answer is sent**, and waits again if the backend refuses it. Before, igni's `edit_refused` could arrive before the approve call returned and the card then said "Answered" for a run still waiting.
 - **A prompt typed while a thread is opening or being made goes to that thread**, once the backend has switched; before, it could land in the thread being left. It stays on screen while the thread opens, and says it was not sent if the thread does not open; the page then goes back to the thread it was in. Threads open one at a time, in the order asked for, and a retry waits for them too.
 - **`run_stopped`** ends a run as stopped.
+- **An open scheduled task shows its new runs:** its runs were read once when it opened, so one that finished, or that Run now started, did not appear until the task was opened again.
 
 ### Examples
 

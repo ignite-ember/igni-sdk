@@ -124,13 +124,8 @@ async function screen(page: Page, call: Record<string, unknown>): Promise<unknow
     }
     case "schedules.remove":
       return s.scheduler.delete(a.id);
-    case "schedules.run_now": {
-      // igni-client has no "run this task now": a workflow task starts its workflow,
-      // a prompt task runs its prompt (igni's execute_scheduled_task takes only a prompt).
-      const t = a.task;
-      if (t.workflow) return s.workflows.run(t.workflow, t.workflow_args ?? {}, null, t.secrets ?? null).result();
-      return s.scheduler.execute(t.description).result();
-    }
+    case "schedules.run_now":
+      return s.scheduler.run(a.task.id);
     case "schedules.cancel":
       return s.scheduler.cancel(a.id);
     default:

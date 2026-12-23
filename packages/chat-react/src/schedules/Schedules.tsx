@@ -6,7 +6,7 @@
  * the scheduler's RPCs allow a program.
  */
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { PlainMarkdown } from "../markdown/PlainMarkdown.js";
 import { Button } from "../page/Button.js";
@@ -70,7 +70,10 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
   const [view, setViewState] = useState<View>({ kind: "none" });
   // Which way the last move went, into a detail or back to the list; it picks the compact entrance.
   const [nav, setNav] = useState<"forward" | "back">("forward");
+  // The task on show, so runs that arrive after the view moved on are dropped.
+  const shownId = useRef("");
   const setView = (next: View) => {
+    shownId.current = next.kind === "task" ? next.id : "";
     setNav(next.kind === "none" ? "back" : "forward");
     setViewState(next);
   };
@@ -92,13 +95,28 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
     };
   }, [transport]);
 
-  const refresh = useCallback(async () => {
+  const readRuns = useCallback(async () => {
+    const id = shownId.current;
+    if (!id) return;
+    try {
+      const list = await transport.listRuns(id);
+      if (shownId.current === id) setRuns(list);
+    } catch (e) {
+      if (shownId.current === id) setError(messageOf(e));
+    }
+  }, [transport]);
+
+  const readTasks = useCallback(async () => {
     try {
       setTasks(await transport.listTasks());
     } catch (e) {
       setError(messageOf(e));
     }
   }, [transport]);
+
+  const refresh = useCallback(async () => {
+    await Promise.all([readTasks(), readRuns()]);
+  }, [readTasks, readRuns]);
 
   useEffect(() => {
     void refresh();
@@ -110,20 +128,9 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
   const openId = view.kind === "task" ? view.id : "";
   useEffect(() => {
     setConfirmDelete(false);
-    if (!openId) {
-      setRuns(null);
-      return;
-    }
-    let live = true;
     setRuns(null);
-    transport.listRuns(openId).then(
-      (list) => live && setRuns(list),
-      (e) => live && setError(messageOf(e)),
-    );
-    return () => {
-      live = false;
-    };
-  }, [transport, openId]);
+    void readRuns();
+  }, [readRuns, openId]);
 
   const act = async (work: () => Promise<unknown>) => {
     setError("");

@@ -333,6 +333,7 @@ _REPORT_VISUALIZATION_VERDICT: TypeAdapter[VisualizationVerdictResult] = TypeAda
 )
 _RETRY_WORKFLOW_RUN: TypeAdapter[WorkflowRunResponse] = TypeAdapter(WorkflowRunResponse)
 _REVOKE_APPROVER_TOKENS: TypeAdapter[ApproverTokensRevoked] = TypeAdapter(ApproverTokensRevoked)
+_RUN_SCHEDULED_TASK: TypeAdapter[ScheduledTask] = TypeAdapter(ScheduledTask)
 _RUN_SHELL: TypeAdapter[RunShellResult] = TypeAdapter(RunShellResult)
 _RUN_WORKFLOW: TypeAdapter[WorkflowRunResponse] = TypeAdapter(WorkflowRunResponse)
 _SAVE_PERMISSION_RULE: TypeAdapter[None] = TypeAdapter(None)
@@ -1763,6 +1764,19 @@ METHODS: dict[str, MethodSpec] = {
         may_stream=(),
         duration="instant",
         timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
+    "run_scheduled_task": MethodSpec(
+        wire="run_scheduled_task",
+        python="session.scheduler.run",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
         correlate=None,
         followed=False,
     ),
@@ -3644,9 +3658,10 @@ class SessionScheduler:
         it waits for a turn already running, `get_processing` reports
         it, and `cancel_run` stops it. Returns the agent's answer as
         text with the run's `run_id` — the one given, or one made — which
-        every push the run's tools make carries too. Fails when the
-        organisation's group policy refuses the run, the run is cancelled,
-        or the run fails.
+        every push the run's tools make carries too. Only the text runs: to
+        run a stored task with its workflow, secrets and mode, call
+        `run_scheduled_task`. Fails when the organisation's group policy
+        refuses the run, the run is cancelled, or the run fails.
 
         ``async with`` the call to follow it: it yields the pushes of the run it starts — what its tools do while it works — as they come, and ends with the answer, which is the agent's own words. The run's id is the one given; igni-client makes one when the caller does not, so the pushes can be told from another run's.
         """
@@ -3671,6 +3686,22 @@ class SessionScheduler:
             ScheduledTasksArgs,
             {"include_done": include_done},
             _GET_SCHEDULED_TASKS,
+        )
+
+    async def run(self, task_id: str) -> ScheduledTask:
+        """Run a stored scheduled task now, once, as the scheduler would run it.
+
+        `task_id` is any occurrence's `id`, a finished one's too. The run
+        gets a session of its own and the task's workflow and its input,
+        secrets, mode and retries, and is listed with the task's other runs
+        (`get_scheduled_task_runs`). The task's own times do not change.
+        Returns the occurrence added for it at once, without waiting for the
+        run: `scheduler_started` and `scheduler_completed` carry its
+        `id`. Fails for an id the project has no task for, and while an
+        occurrence of the task is running or due.
+        """
+        return await self._caller.rpc(
+            "run_scheduled_task", ScheduledTaskArgs, {"task_id": task_id}, _RUN_SCHEDULED_TASK
         )
 
     async def runs(self, task_id: str) -> builtins.list[ScheduledRun]:

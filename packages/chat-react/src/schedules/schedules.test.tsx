@@ -295,3 +295,45 @@ describe("<Schedules>", () => {
     expect(await screen.findByText("Nothing scheduled.")).toBeTruthy();
   });
 });
+
+describe("an open task's runs", () => {
+  const RUN = { run_id: "u1", fired_at: "2026-12-22T09:00:00Z", outcome: "succeeded" as const, detail: "the first" };
+  const NEXT = { run_id: "u2", fired_at: "2026-12-23T09:00:00Z", outcome: "succeeded" as const, detail: "the second" };
+  const openTask = async (name: RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
+
+  it("show a run that finished while the task is open", async () => {
+    let runs: (typeof RUN)[] = [];
+    render(<Schedules transport={fake({ listRuns: async () => runs })} refreshEveryMs={10} />);
+    await openTask(/Summarise the inbox/);
+    await screen.findByText("No runs yet.");
+    runs = [RUN];
+    await screen.findByText("the first");
+  });
+
+  it("show the run Run now started, without waiting for the timer", async () => {
+    let runs = [RUN];
+    const runNow = vi.fn(async () => void (runs = [NEXT, RUN]));
+    render(<Schedules transport={fake({ listRuns: async () => runs, runNow })} refreshEveryMs={0} />);
+    await openTask(/Summarise the inbox/);
+    await screen.findByText("the first");
+    fireEvent.click(screen.getByRole("button", { name: "Run now" }));
+    await screen.findByText("the second");
+  });
+
+  it("are not asked for once the task is deleted", async () => {
+    const asked: string[] = [];
+    let deleted = false;
+    const listRuns = async () => {
+      if (deleted) asked.push("after");
+      return [RUN];
+    };
+    const listTasks = vi.fn(async () => TASKS);
+    render(<Schedules transport={fake({ listTasks, listRuns, remove: async () => void (deleted = true) })} refreshEveryMs={0} />);
+    await openTask(/Summarise the inbox/);
+    await screen.findByText("the first");
+    fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(listTasks).toHaveBeenCalledTimes(2));
+    expect(asked).toEqual([]);
+  });
+});

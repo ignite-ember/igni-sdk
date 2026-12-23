@@ -1,4 +1,4 @@
-// GENERATED from the igni host schema 1.18.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+// GENERATED from the igni host schema 1.19.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 //
 // `bridge.host` as an extension's page sees it. Read
 // igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -11,7 +11,7 @@ import { HostObject, Property, Signal, type HostLink, type JsonValue } from "./h
  * It moves when igni's host model moves. The bridge carries it on the
  * wire, so a host and a page can say which model they are speaking.
  */
-export const SCHEMA_VERSION = "1.18.0";
+export const SCHEMA_VERSION = "1.19.0";
 
 /** One change anywhere in the model, as `host.changed` reports it. */
 export interface Change {
@@ -2848,12 +2848,21 @@ export class HostScheduler extends HostObject {
   }
 
   /**
-   * Run a scheduled task now.
+   * Run a scheduled task's prompt in this session and wait for the answer; refused for a task with a workflow or named secrets, which `run` starts.
    *
    * @param task_id — The scheduled task to run.
    */
   run_now(task_id: string): Promise<string> {
     return this.call<string>("run_now", { task_id });
+  }
+
+  /**
+   * Run a scheduled task now, once, in a session of its own with its workflow, secrets and mode; the occurrence added for it.
+   *
+   * @param task_id — The scheduled task to run.
+   */
+  run(task_id: string): Promise<ScheduledTask> {
+    return this.call<ScheduledTask>("run", { task_id });
   }
 
   /**

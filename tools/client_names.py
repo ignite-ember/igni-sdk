@@ -124,6 +124,7 @@ METHODS: dict[str, str] = {
     "create_scheduled_task": "session.scheduler.create",
     "update_scheduled_task": "session.scheduler.update",
     "delete_scheduled_task": "session.scheduler.delete",
+    "run_scheduled_task": "session.scheduler.run",
     "list_workflows": "session.workflows.list",
     "run_workflow": "session.workflows.run",
     "cancel_workflow": "session.workflows.cancel",

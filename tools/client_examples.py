@@ -472,6 +472,11 @@ for task in await session.scheduler.list(include_done=False):
     deleted = await session.scheduler.delete(task.id)
     print(deleted.removed)
 """,
+    "run_scheduled_task": """
+for task in await session.scheduler.list(include_done=False):
+    started = await session.scheduler.run(task.id)
+    print(started.id, started.status)
+""",
     "retry_workflow_run": """
 for run in await session.workflows.runs():
     if run.state == "failed":
@@ -982,6 +987,12 @@ for (const task of await session.scheduler.list(false)) {
 for (const task of await session.scheduler.list(false)) {
   const deleted = await session.scheduler.delete(task.id);
   console.log(deleted.removed);
+}
+""",
+    "run_scheduled_task": """
+for (const task of await session.scheduler.list(false)) {
+  const started = await session.scheduler.run(task.id);
+  console.log(started.id, started.status);
 }
 """,
     "retry_workflow_run": """

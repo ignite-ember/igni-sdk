@@ -2077,7 +2077,7 @@ by the token it offers:
 | [`session.plan`](#sessionplan) | `approve`, `dismiss`, `latest` |
 | [`session.plugins`](#sessionplugins) | `contents`, `install`, `list`, `preview`, `remove`, `set_enabled`, `update` |
 | [`session.runs`](#sessionruns) | `discard_interrupted`, `discard_pending`, `interrupted`, `pending_messages` |
-| [`session.scheduler`](#sessionscheduler) | `cancel`, `create`, `delete`, `execute`, `list`, `runs`, `start`, `update` |
+| [`session.scheduler`](#sessionscheduler) | `cancel`, `create`, `delete`, `execute`, `list`, `run`, `runs`, `start`, `update` |
 | [`session.skills`](#sessionskills) | `definitions`, `list`, `names` |
 | [`session.terminal`](#sessionterminal) | `attach`, `close`, `input`, `list`, `open`, `resize` |
 | [`session.workflows`](#sessionworkflows) | `cancel`, `events`, `get`, `list`, `retry`, `run`, `runs` |
@@ -3890,9 +3890,10 @@ they work still goes out. It is the session's run while it goes:
 it waits for a turn already running, `get_processing` reports
 it, and `cancel_run` stops it. Returns the agent's answer as
 text with the run's `run_id` — the one given, or one made — which
-every push the run's tools make carries too. Fails when the
-organisation's group policy refuses the run, the run is cancelled,
-or the run fails.
+every push the run's tools make carries too. Only the text runs: to
+run a stored task with its workflow, secrets and mode, call
+`run_scheduled_task`. Fails when the organisation's group policy
+refuses the run, the run is cancelled, or the run fails.
 
 Followed: `async with` the call to follow it: it yields the pushes of the run it starts — what its tools do while it works — as they come, and ends with the answer, which is the agent's own words. The run's id is the one given; igni-client makes one when the caller does not, so the pushes can be told from another run's.
 
@@ -3910,6 +3911,24 @@ cancelled tasks too. Returns the tasks, latest scheduled first:
 each one's `id`, `description`, when it is scheduled and was
 created, its `status`, its `result` or `error`, and its
 `recurrence` (empty for a one-shot task).
+
+</details>
+
+<details>
+<summary><code>await session.scheduler.run(task_id: str)</code> → <code>ScheduledTask</code></summary>
+
+Wire method `run_scheduled_task` · access `client`
+
+Run a stored scheduled task now, once, as the scheduler would run it.
+
+`task_id` is any occurrence's `id`, a finished one's too. The run
+gets a session of its own and the task's workflow and its input,
+secrets, mode and retries, and is listed with the task's other runs
+(`get_scheduled_task_runs`). The task's own times do not change.
+Returns the occurrence added for it at once, without waiting for the
+run: `scheduler_started` and `scheduler_completed` carry its
+`id`. Fails for an id the project has no task for, and while an
+occurrence of the task is running or due.
 
 </details>
 

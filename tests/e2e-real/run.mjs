@@ -189,6 +189,25 @@ async function main() {
       if (JSON.stringify(run.secrets) !== JSON.stringify(["E2E_ALPHA"])) throw new Error(`the run got ${JSON.stringify(run.secrets)}`);
     });
 
+    await scenario("Run now runs the stored task at once, with the secrets it names", async () => {
+      const listed = async () =>
+        (await hostCall(launcher, "/screen", { op: "schedules.list" })).filter((t) => t.description === `Summarise the week ${RUN}`);
+      const runsOf = (id) => hostCall(launcher, "/screen", { op: "schedules.runs", id });
+      const [task] = await listed();
+      const before = (await runsOf(task.id)).length;
+      const rows = launcher.locator(".igni-sched-run");
+      await until(async () => (await rows.count()) === before, "the scheduled run on the open task");
+      await launcher.getByRole("button", { name: "Run now", exact: true }).click();
+      const runs = await until(async () => {
+        const all = await runsOf(task.id);
+        return all.length > before && all[0].outcome && all[0].outcome !== "running" ? all : null;
+      }, "a second run of the task", 60_000);
+      if (JSON.stringify(runs[0].secrets) !== JSON.stringify(["E2E_ALPHA"])) throw new Error(`the run got ${JSON.stringify(runs[0].secrets)}`);
+      if (new Set((await listed()).map((t) => t.series_id)).size !== 1) throw new Error("the run left the task's series");
+      await until(async () => (await rows.count()) > before, "the new run on the open task");
+      await shot(launcher, "12b-run-now");
+    });
+
     await scenario("workflows: a run's phases and agents live, an approval inside it, then done", async () => {
       await view("Workflows");
       await launcher.getByText("control-review").first().click();

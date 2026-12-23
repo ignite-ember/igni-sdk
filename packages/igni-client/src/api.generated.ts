@@ -287,6 +287,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "report_visualization_verdict": { wire: "report_visualization_verdict", python: "session.visualization_verdict", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "retry_workflow_run": { wire: "retry_workflow_run", python: "session.workflows.retry", scope: "session", access: "client", reply: "rpc_response", streams: ["push_notification:workflow_event"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.workflow_run_id", source: "result.workflow_run_id" }, followed: true },
   "revoke_approver_tokens": { wire: "revoke_approver_tokens", python: "igni.approvers.revoke_tokens", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "run_scheduled_task": { wire: "run_scheduled_task", python: "session.scheduler.run", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "run_shell": { wire: "run_shell", python: "session.run_shell", scope: "session", access: "window", reply: "rpc_response", streams: ["push_notification:background_process_done", "push_notification:process_exited", "push_notification:process_line", "push_notification:process_started"], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: { by: "payload.pid", source: "result.pid" }, followed: true },
   "run_workflow": { wire: "run_workflow", python: "session.workflows.run", scope: "session", access: "client", reply: "rpc_response", streams: ["push_notification:workflow_event"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.workflow_run_id", source: "result.workflow_run_id" }, followed: true },
   "save_permission_rule": { wire: "save_permission_rule", python: "session.permissions.save_rule", scope: "session", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
@@ -1620,9 +1621,10 @@ export class SessionScheduler {
    * it waits for a turn already running, `get_processing` reports
    * it, and `cancel_run` stops it. Returns the agent's answer as
    * text with the run's `run_id` — the one given, or one made — which
-   * every push the run's tools make carries too. Fails when the
-   * organisation's group policy refuses the run, the run is cancelled,
-   * or the run fails.
+   * every push the run's tools make carries too. Only the text runs: to
+   * run a stored task with its workflow, secrets and mode, call
+   * `run_scheduled_task`. Fails when the organisation's group policy
+   * refuses the run, the run is cancelled, or the run fails.
    *
    * ``async with`` the call to follow it: it yields the pushes of the run it starts — what its tools do while it works — as they come, and ends with the answer, which is the agent's own words. The run's id is the one given; igni-client makes one when the caller does not, so the pushes can be told from another run's.
    */
@@ -1641,6 +1643,22 @@ export class SessionScheduler {
    */
   list(include_done?: boolean): Promise<ScheduledTask[]> {
     return this.caller.rpc<ScheduledTask[]>("get_scheduled_tasks", { include_done: include_done });
+  }
+
+  /**
+   * Run a stored scheduled task now, once, as the scheduler would run it.
+   *
+   * `task_id` is any occurrence's `id`, a finished one's too. The run
+   * gets a session of its own and the task's workflow and its input,
+   * secrets, mode and retries, and is listed with the task's other runs
+   * (`get_scheduled_task_runs`). The task's own times do not change.
+   * Returns the occurrence added for it at once, without waiting for the
+   * run: `scheduler_started` and `scheduler_completed` carry its
+   * `id`. Fails for an id the project has no task for, and while an
+   * occurrence of the task is running or due.
+   */
+  run(task_id: string): Promise<ScheduledTask> {
+    return this.caller.rpc<ScheduledTask>("run_scheduled_task", { task_id: task_id });
   }
 
   /**
