@@ -128,6 +128,8 @@ export class NotSupported extends IgniClientError {}
 export class RpcError extends IgniClientError {
   readonly method: string;
   readonly detail: string;
+  /** The word igni sent beside the sentence (`refused`, `not_found`, …); `null` when it sent none. */
+  code: string | null = null;
   constructor(method: string, detail: string) {
     super(`${method}: ${detail}`);
     this.method = method;
@@ -135,6 +137,11 @@ export class RpcError extends IgniClientError {
   }
   /** The kind of error igni's `message` for `method` is, from its `code` or its words. */
   static of(method: string, message: string, code?: string | null): RpcError {
+    const error = RpcError.kindOf(method, message, code);
+    error.code = code ?? null;
+    return error;
+  }
+  private static kindOf(method: string, message: string, code?: string | null): RpcError {
     if (code && code in BY_CODE) {
       return new BY_CODE[code](method, message);
     }

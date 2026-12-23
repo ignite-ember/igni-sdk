@@ -245,7 +245,7 @@ A call igni answered with an error, or whose answer could not be read.
 error with a sentence and, on a call's reply, a `code` word;
 `RpcError.of` reads which kind it is from the code, and each kind is a
 subclass a caller can catch on its own. A reply with no code is read from
-its sentence instead.
+its sentence instead. `code` is that word, `None` when igni sent none.
 
 ## AccessRefused
 

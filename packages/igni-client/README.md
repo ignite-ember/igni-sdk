@@ -473,6 +473,15 @@ igni decides what a connection may do by the token it attached with — its
   prompt is refused, and the approval stays as it was. A run that is
   working any connection may stop, and a session that waits on nobody
   any connection may write to.
+- **The terminal and the project's files in a cloud VM** follow the VM's
+  profile on igni server (igni 1.0.31 and later): with its terminal off,
+  igni refuses `session.terminal.*` and `session.run_shell()` to every
+  connection; with its files off, `session.files.read()`, `read_bytes()`
+  and `search_code()`. An app gets the terminal only from a profile an
+  admin assigned to that app itself, so `run_shell()` from an app's
+  back end is refused until then. `session.workspace.access()` says what
+  is open now, and the `workspace_access_changed` push that it moved. An
+  older igni enforces neither and answers the call with `UnknownMethod`.
 
 A program's limits are what keeps the agent, which can read the lockfile
 too, from approving its own tool calls. To let a program approve, the
