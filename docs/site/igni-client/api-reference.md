@@ -217,9 +217,9 @@ and the [access](/docs/sdk/igni-client/concepts#who-may-call-what) it needs.
 | [Plans](/docs/sdk/igni-client/plans) | `session.plan` |
 | [Choosing a model](/docs/sdk/igni-client/models) | `session.models` |
 | [Permissions](/docs/sdk/igni-client/permissions) | `session.permissions`, `session.mode` |
-| [Workspace trust](/docs/sdk/igni-client/workspace) | `session.workspace` |
+| [Workspace trust and access](/docs/sdk/igni-client/workspace) | `session.workspace` |
 | [Files and folders](/docs/sdk/igni-client/files) | `session.files`, `igni.files` |
-| [Shell and background processes](/docs/sdk/igni-client/shell-and-processes) | `session.run_shell`, `session.secret_names`, `igni.processes` |
+| [Shell and background processes](/docs/sdk/igni-client/shell-and-processes) | `session.run_shell`, `session.terminal`, `session.secret_names`, `igni.processes` |
 | [Agents](/docs/sdk/igni-client/agents) | `session.agents`, `igni.agents` |
 | [Skills, slash commands and output styles](/docs/sdk/igni-client/skills-and-commands) | `session.skills`, `session.command`, `session.slash_commands`, `session.output_styles` |
 | [Hooks](/docs/sdk/igni-client/hooks) | `session.hooks`, `session.fire_session_start_hook` |

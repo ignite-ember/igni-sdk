@@ -2062,8 +2062,9 @@ by the token it offers:
 | [`session.runs`](#sessionruns) | `discard_interrupted`, `discard_pending`, `interrupted`, `pending_messages` |
 | [`session.scheduler`](#sessionscheduler) | `cancel`, `create`, `delete`, `execute`, `list`, `runs`, `start`, `update` |
 | [`session.skills`](#sessionskills) | `definitions`, `list`, `names` |
+| [`session.terminal`](#sessionterminal) | `attach`, `close`, `input`, `list`, `open`, `resize` |
 | [`session.workflows`](#sessionworkflows) | `cancel`, `events`, `get`, `list`, `retry`, `run`, `runs` |
-| [`session.workspace`](#sessionworkspace) | `set_trust`, `trust` |
+| [`session.workspace`](#sessionworkspace) | `access`, `set_trust`, `trust` |
 
 #### igni
 
@@ -3985,6 +3986,119 @@ Takes no arguments. Returns the names, each usable as `/<name>`.
 
 </details>
 
+#### session.terminal
+
+Interactive terminals in this session's project folder.
+
+<details>
+<summary><code>await session.terminal.attach(terminal_id: str)</code> → <code>TerminalAttached</code></summary>
+
+Wire method `terminal_attach` · access `window` · streams `terminal_exited`, `terminal_output`
+
+Reattach this window to a terminal of the call's chat.
+
+Returns what it printed most recently (`scrollback`, bounded),
+to draw before the `terminal_output` pushes that follow, which
+now reach this window too, until its connection ends. Attaching
+again replays it again. Not found when the chat has no running
+terminal by that id.
+
+Not followed: a shell outlives the call and the connection. Read its `terminal_output` and `terminal_exited` pushes from the connection's messages by `terminal_id`.
+
+Access: `window`. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+</details>
+
+<details>
+<summary><code>await session.terminal.close(terminal_id: str)</code> → <code>TerminalAck</code></summary>
+
+Wire method `terminal_close` · access `window` · streams `terminal_exited`
+
+Close a terminal of the call's chat, ending its shell and what it started.
+
+The shell is hung up, and killed if it is still there a moment later.
+Its `terminal_exited` push goes out before the answer. Not found when
+the chat has no open terminal by that id, or it has already ended.
+
+Not followed: its one `terminal_exited` push goes out before the answer.
+
+Access: `window`. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+</details>
+
+<details>
+<summary><code>await session.terminal.input(*, data: str, terminal_id: str)</code> → <code>TerminalAck</code></summary>
+
+Wire method `terminal_input` · access `window`
+
+Type into a terminal of the call's chat.
+
+`data` is sent to the shell as the keyboard sends it. What it
+prints back comes on `terminal_output`. Not found when the chat
+has no open terminal by that id.
+
+Access: `window`. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+</details>
+
+<details>
+<summary><code>await session.terminal.list()</code> → <code>TerminalList</code></summary>
+
+Wire method `terminal_list` · access `window`
+
+List the terminals running in the call's chat, in the order they were opened.
+
+A window coming back to a chat, or a window that just connected,
+lists them and reattaches to each with `terminal_attach`. A chat
+with none lists none.
+
+Access: `window`. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+</details>
+
+<details>
+<summary><code>await session.terminal.open(*, cols: int, rows: int)</code> → <code>TerminalOpened</code></summary>
+
+Wire method `terminal_open` · access `window` · streams `terminal_exited`, `terminal_output`
+
+Open an interactive terminal for the call's chat: the person's login shell, in the chat's folder.
+
+`cols` and `rows` are its size (1 to 1000 each). Returns the
+`terminal_id` every later call names, the `shell` it runs and the
+`cwd` it started in. What the shell prints comes as
+`terminal_output` pushes, and its end once as `terminal_exited`,
+to the windows watching it: this one, and each that reattaches with
+`terminal_attach`. It keeps running while the window shows another
+chat or its connection drops, and ends when it is closed, when its
+chat is deleted, when a cloud VM's profile turns the terminal off, or
+when igni stops. A chat may have eight open at once.
+
+Refused when the organisation turned the terminal off
+(`permissions.allow_terminal: false`), when a cloud VM's profile
+does not grant it, or when the chat already has eight; unavailable
+when this machine has no terminal support.
+
+Not followed: a shell outlives the call and the connection. Read its `terminal_output` and `terminal_exited` pushes from the connection's messages by the `terminal_id` answered; what it printed first may arrive before the answer.
+
+Access: `window`. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+</details>
+
+<details>
+<summary><code>await session.terminal.resize(*, cols: int, rows: int, terminal_id: str)</code> → <code>TerminalAck</code></summary>
+
+Wire method `terminal_resize` · access `window`
+
+Resize a terminal of the call's chat.
+
+`cols` and `rows` are its new size (1 to 1000 each); the shell and
+the program in the foreground are told. Not found when the chat has
+no open terminal by that id.
+
+Access: `window`. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+</details>
+
 #### session.workflows
 
 Workflows: scripted runs this session starts and follows.
@@ -4122,7 +4236,21 @@ not kept.
 
 #### session.workspace
 
-Whether this session's project folder is trusted.
+Whether this session's project folder is trusted, and whether its terminal and files may be opened.
+
+<details>
+<summary><code>await session.workspace.access()</code> → <code>WorkspaceAccessAnswer</code></summary>
+
+Wire method `get_workspace_access` · access `client`
+
+Tell whether this connection may open a terminal and read the project's files.
+
+Takes no arguments. Returns `terminal` and `files`, which igni
+enforces on every call whether or not a client asks here first, and
+`vm`. `workspace_access_changed` is pushed when they move: ask
+again then.
+
+</details>
 
 <details>
 <summary><code>session.workspace.set_trust(decision: Literal['trust', 'distrust', 'once'])</code> → <code>Call[WorkspaceTrustStatus, SetWorkspaceTrustEvent]</code></summary>
@@ -4170,12 +4298,6 @@ configuration are not loaded.
 | `host_model` | an extension page's call: igni's window makes it for the page it hosts, setting `caller`, which igni honours from no other connection |
 | `set_scheduled_task_mode` | igni's window's call: Auto runs without asking, which is the person's decision, so neither the agent nor a program reaches it |
 | `telemetry_export` | igni's window's call: it forwards the window's own spans to the organisation's collector |
-| `terminal_attach` | igni's window's call: it reattaches the window to its chat's terminal and replays that terminal's output |
-| `terminal_close` | igni's window's call: a terminal belongs to the person's chat |
-| `terminal_input` | igni's window's call: a terminal belongs to the person's chat |
-| `terminal_list` | igni's window's call: it lists the person's chat's own terminals |
-| `terminal_open` | igni's window's call: a terminal belongs to the person's chat in igni's window, and its output reaches the window showing that chat alone |
-| `terminal_resize` | igni's window's call: a terminal belongs to the person's chat |
 | `vm_sign_in` | the platform's call: Fleet signs a VM's igni in on its control connection |
 
 | Message | Why a client does not send it |

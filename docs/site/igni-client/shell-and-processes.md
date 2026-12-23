@@ -5,6 +5,7 @@
 Where these methods are:
 
 - `session` — on `Session` itself
+- `session.terminal` — `Session.terminal`, a `SessionTerminal`
 - `igni.processes` — `IgniClient.processes`, a `IgniProcesses`
 
 Every method here is generated from igni-core's RPC contract; its documentation is igni's own. The examples run inside an `async` function with `igni` an open `IgniClient` and `session` one of its sessions ([Quick start](/docs/sdk/igni-client/quick-start)).
@@ -12,6 +13,12 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | Method | What it does |
 |---|---|
 | [`session.run_shell()`](/docs/sdk/igni-client/shell-and-processes#session-run-shell) | Run a shell command in this session's project folder and return its output. |
+| [`session.terminal.attach()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-attach) | Reattach this window to a terminal of the call's chat. |
+| [`session.terminal.close()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-close) | Close a terminal of the call's chat, ending its shell and what it started. |
+| [`session.terminal.input()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-input) | Type into a terminal of the call's chat. |
+| [`session.terminal.list()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-list) | List the terminals running in the call's chat, in the order they were opened. |
+| [`session.terminal.open()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-open) | Open an interactive terminal for the call's chat: the person's login shell, in the chat's folder. |
+| [`session.terminal.resize()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-resize) | Resize a terminal of the call's chat. |
 | [`session.secret_names()`](/docs/sdk/igni-client/shell-and-processes#session-secret-names) | The names of the secrets this VM holds, sorted; never a value. |
 | [`igni.processes.list()`](/docs/sdk/igni-client/shell-and-processes#igni-processes-list) | List the background processes igni is tracking, in every session. |
 | [`igni.processes.stop()`](/docs/sdk/igni-client/shell-and-processes#igni-processes-stop) | Stop a background process. |
@@ -83,6 +90,288 @@ for await (const event of run) {
 const result = await run.result();
 console.log(result.exit_code);
 console.log(result.output);
+```
+
+## session.terminal.attach()
+
+Reattach this window to a terminal of the call's chat.
+
+```python
+async def attach(self, terminal_id: str) -> TerminalAttached
+```
+
+```typescript
+attach(terminal_id: string): Promise<TerminalAttached>
+```
+
+Returns what it printed most recently (`scrollback`, bounded),
+to draw before the `terminal_output` pushes that follow, which
+now reach this window too, until its connection ends. Attaching
+again replays it again. Not found when the chat has no running
+terminal by that id.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `terminal_id` | `str` | required | The terminal to reattach to, as `session.terminal.list()` named it. |
+
+**Returns** [`TerminalAttached`](/docs/sdk/igni-client/models-reference#terminalattached).
+
+**Events** while it runs igni also streams `terminal_exited`, `terminal_output` ([`TerminalExitedPush`](/docs/sdk/igni-client/events-reference#terminalexitedpush), [`TerminalOutputPush`](/docs/sdk/igni-client/events-reference#terminaloutputpush)). This call does not follow them: a shell outlives the call and the connection. Read its `terminal_output` and `terminal_exited` pushes from the connection's messages by `terminal_id`.
+
+**Told apart by** the message's `terminal_id` is the `terminal_id` the call was given — igni's contract says so.
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`window`](/docs/sdk/igni-client/access) — Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`AccessRefused`](/docs/sdk/igni-client/errors-reference#accessrefused) when this connection does not stand as `window` · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `terminal_attach`, scope `igni`, area `terminal`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+attached = await session.terminal.attach("t-1")
+print(attached.scrollback)  # what it printed before; the pushes go on from here
+```
+
+```typescript
+const attached = await session.terminal.attach("t-1");
+console.log(attached.scrollback);  // what it printed before; the pushes go on from here
+```
+
+## session.terminal.close()
+
+Close a terminal of the call's chat, ending its shell and what it started.
+
+```python
+async def close(self, terminal_id: str) -> TerminalAck
+```
+
+```typescript
+close(terminal_id: string): Promise<TerminalAck>
+```
+
+The shell is hung up, and killed if it is still there a moment later.
+Its `terminal_exited` push goes out before the answer. Not found when
+the chat has no open terminal by that id, or it has already ended.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `terminal_id` | `str` | required | The terminal to close. |
+
+**Returns** [`TerminalAck`](/docs/sdk/igni-client/models-reference#terminalack).
+
+**Events** while it runs igni also streams `terminal_exited` ([`TerminalExitedPush`](/docs/sdk/igni-client/events-reference#terminalexitedpush)). This call does not follow them: its one `terminal_exited` push goes out before the answer.
+
+**Told apart by** the message's `terminal_id` is the `terminal_id` the call was given — igni's contract says so.
+
+**How long** `io` — Reads or writes the project, the session's database or the disk; a few seconds at most.
+The client waits up to 30 seconds.
+
+**Access** [`window`](/docs/sdk/igni-client/access) — Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`AccessRefused`](/docs/sdk/igni-client/errors-reference#accessrefused) when this connection does not stand as `window` · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `terminal_close`, scope `igni`, area `terminal`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+await session.terminal.close("t-1")
+```
+
+```typescript
+await session.terminal.close("t-1");
+```
+
+## session.terminal.input()
+
+Type into a terminal of the call's chat.
+
+```python
+async def input(self, *, data: str, terminal_id: str) -> TerminalAck
+```
+
+```typescript
+input(data: string, terminal_id: string): Promise<TerminalAck>
+```
+
+`data` is sent to the shell as the keyboard sends it. What it
+prints back comes on `terminal_output`. Not found when the chat
+has no open terminal by that id.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `data` | `str` | required | What to type, exactly as the keyboard sends it: text, `\r` for Enter, `\u0003` for Ctrl-C, escape sequences for the arrow keys. |
+| `terminal_id` | `str` | required | The terminal to type into, as `session.terminal.open()` named it. |
+
+**Returns** [`TerminalAck`](/docs/sdk/igni-client/models-reference#terminalack).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`window`](/docs/sdk/igni-client/access) — Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`AccessRefused`](/docs/sdk/igni-client/errors-reference#accessrefused) when this connection does not stand as `window` · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `terminal_input`, scope `igni`, area `terminal`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+await session.terminal.input(data="ls\n", terminal_id="t-1")
+```
+
+```typescript
+await session.terminal.input("ls\n", "t-1");
+```
+
+## session.terminal.list()
+
+List the terminals running in the call's chat, in the order they were opened.
+
+```python
+async def list(self) -> TerminalList
+```
+
+```typescript
+list(): Promise<TerminalList>
+```
+
+A window coming back to a chat, or a window that just connected,
+lists them and reattaches to each with `session.terminal.attach()`. A chat
+with none lists none.
+
+Takes no arguments.
+
+**Returns** [`TerminalList`](/docs/sdk/igni-client/models-reference#terminallist).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`window`](/docs/sdk/igni-client/access) — Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`AccessRefused`](/docs/sdk/igni-client/errors-reference#accessrefused) when this connection does not stand as `window` · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `terminal_list`, scope `igni`, area `terminal`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+for terminal in (await session.terminal.list()).terminals:
+    print(terminal.terminal_id, terminal.shell)
+```
+
+```typescript
+for (const terminal of (await session.terminal.list()).terminals ?? []) {
+  console.log(terminal.terminal_id, terminal.shell);
+}
+```
+
+## session.terminal.open()
+
+Open an interactive terminal for the call's chat: the person's login shell, in the chat's folder.
+
+```python
+async def open(self, *, cols: int, rows: int) -> TerminalOpened
+```
+
+```typescript
+open(cols: number, rows: number): Promise<TerminalOpened>
+```
+
+`cols` and `rows` are its size (1 to 1000 each). Returns the
+`terminal_id` every later call names, the `shell` it runs and the
+`cwd` it started in. What the shell prints comes as
+`terminal_output` pushes, and its end once as `terminal_exited`,
+to the windows watching it: this one, and each that reattaches with
+`session.terminal.attach()`. It keeps running while the window shows another
+chat or its connection drops, and ends when it is closed, when its
+chat is deleted, when a cloud VM's profile turns the terminal off, or
+when igni stops. A chat may have eight open at once.
+
+Refused when the organisation turned the terminal off
+(`permissions.allow_terminal: false`), when a cloud VM's profile
+does not grant it, or when the chat already has eight; unavailable
+when this machine has no terminal support.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `cols` | `int` | required | How many columns wide the terminal is. |
+| `rows` | `int` | required | How many rows tall the terminal is. |
+
+**Returns** [`TerminalOpened`](/docs/sdk/igni-client/models-reference#terminalopened).
+
+**Events** while it runs igni also streams `terminal_exited`, `terminal_output` ([`TerminalExitedPush`](/docs/sdk/igni-client/events-reference#terminalexitedpush), [`TerminalOutputPush`](/docs/sdk/igni-client/events-reference#terminaloutputpush)). This call does not follow them: a shell outlives the call and the connection. Read its `terminal_output` and `terminal_exited` pushes from the connection's messages by the `terminal_id` answered; what it printed first may arrive before the answer.
+
+**Told apart by** the message's `terminal_id` is the `terminal_id` the call was answered with — igni's contract says so.
+
+**How long** `io` — Reads or writes the project, the session's database or the disk; a few seconds at most.
+The client waits up to 30 seconds.
+
+**Access** [`window`](/docs/sdk/igni-client/access) — Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`AccessRefused`](/docs/sdk/igni-client/errors-reference#accessrefused) when this connection does not stand as `window` · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `terminal_open`, scope `igni`, area `terminal`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+terminal = await session.terminal.open(cols=80, rows=24)
+await session.terminal.input(data="git status\n", terminal_id=terminal.terminal_id)
+print(terminal.shell, terminal.cwd)
+```
+
+```typescript
+const terminal = await session.terminal.open(80, 24);
+await session.terminal.input("git status\n", terminal.terminal_id);
+console.log(terminal.shell, terminal.cwd);
+```
+
+## session.terminal.resize()
+
+Resize a terminal of the call's chat.
+
+```python
+async def resize(self, *, cols: int, rows: int, terminal_id: str) -> TerminalAck
+```
+
+```typescript
+resize(cols: number, rows: number, terminal_id: string): Promise<TerminalAck>
+```
+
+`cols` and `rows` are its new size (1 to 1000 each); the shell and
+the program in the foreground are told. Not found when the chat has
+no open terminal by that id.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `cols` | `int` | required | Its new width, in columns. |
+| `rows` | `int` | required | Its new height, in rows. |
+| `terminal_id` | `str` | required | The terminal to resize. |
+
+**Returns** [`TerminalAck`](/docs/sdk/igni-client/models-reference#terminalack).
+
+**How long** `instant` — Answered from what igni holds in memory, at once.
+The client waits up to 10 seconds.
+
+**Access** [`window`](/docs/sdk/igni-client/access) — Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets `AccessRefused`.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`AccessRefused`](/docs/sdk/igni-client/errors-reference#accessrefused) when this connection does not stand as `window` · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `terminal_resize`, scope `igni`, area `terminal`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+await session.terminal.resize(cols=120, rows=40, terminal_id="t-1")
+```
+
+```typescript
+await session.terminal.resize(120, 40, "t-1");
 ```
 
 ## session.secret_names()

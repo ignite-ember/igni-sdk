@@ -891,6 +891,8 @@ Channel `terminal_exited`; `payload` is [`TerminalExitedPayload`](/docs/sdk/igni
 | `exit_code` | `int \| None` | required | The shell's exit code; negative when a signal ended it, `null` when unknown. |
 | `terminal_id` | `str` | required | The terminal whose shell ended. |
 
+**Streamed by** [`session.terminal.attach()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-attach), [`session.terminal.close()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-close), [`session.terminal.open()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-open).
+
 ### TerminalOutputPush
 
 What a terminal's shell printed; sent only to the window that opened it.
@@ -901,6 +903,8 @@ Channel `terminal_output`; `payload` is [`TerminalOutputPayload`](/docs/sdk/igni
 |---|---|---|---|
 | `data` | `str` | required | The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push. |
 | `terminal_id` | `str` | required | The terminal that printed it. |
+
+**Streamed by** [`session.terminal.attach()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-attach), [`session.terminal.open()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-open).
 
 ### TodosUpdatedPush
 
@@ -989,6 +993,12 @@ Channel `workflow_event`; `payload` is [`WorkflowEventRecord`](/docs/sdk/igni-cl
 | `workflow_run_id` | `str` | required | Id of the workflow run the event belongs to. |
 
 **Streamed by** [`session.workflows.cancel()`](/docs/sdk/igni-client/workflows#session-workflows-cancel), [`session.workflows.retry()`](/docs/sdk/igni-client/workflows#session-workflows-retry), [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run).
+
+### WorkspaceAccessChangedPush
+
+Whether the terminal or the project's files may be opened moved; ask `get_workspace_access` again.
+
+Channel `workspace_access_changed`; `payload` is [`WorkspaceAccessChangedPayload`](/docs/sdk/igni-client/models-reference#workspaceaccesschangedpayload).
 
 ### WorkspaceTrustRequiredPush
 
