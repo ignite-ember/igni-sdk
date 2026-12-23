@@ -50,9 +50,15 @@
       "node": "./dist/files/index.js",
       "default": "./src/files/index.ts"
     },
+    "./terminal": {
+      "types": "./dist/terminal/index.d.ts",
+      "node": "./dist/terminal/index.js",
+      "default": "./src/terminal/index.ts"
+    },
     "./chat.css": "./chat.css",
     "./visualize.css": "./visualize.css",
-    "./screens.css": "./screens.css"
+    "./screens.css": "./screens.css",
+    "./terminal.css": "./terminal.css"
   },
   "files": [
     "src",
@@ -60,6 +66,7 @@
     "chat.css",
     "visualize.css",
     "screens.css",
+    "terminal.css",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
     "README.md",
@@ -74,6 +81,9 @@
     "@ignite-ember/ui-react": "^0.11.1",
     "@json-render/core": "^0.21.4",
     "@json-render/react": "^0.21.4",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
     "partial-json": "^0.1.7",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0",
@@ -86,6 +96,15 @@
       "optional": true
     },
     "@json-render/react": {
+      "optional": true
+    },
+    "@xterm/addon-fit": {
+      "optional": true
+    },
+    "@xterm/addon-web-links": {
+      "optional": true
+    },
+    "@xterm/xterm": {
       "optional": true
     },
     "partial-json": {

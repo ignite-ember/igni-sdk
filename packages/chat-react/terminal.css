@@ -1,0 +1,159 @@
+/*
+ * @ignite-ember/chat-react/terminal.css — the terminal, and xterm.js's own
+ * styles. Load it after chat.css and screens.css.
+ */
+
+@import "@xterm/xterm/css/xterm.css";
+
+.igni-terminal .igni-screen-body {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.igni-terminal-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-inset);
+}
+
+.igni-terminal-host {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--space-2) var(--space-2) var(--space-5);
+  overflow: hidden;
+}
+
+.igni-terminal-host:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.igni-terminal-screen,
+.igni-terminal-host .xterm {
+  height: 100%;
+}
+
+/* xterm paints its viewport black, which would show as a strip where the rows do not fill the pane. */
+.igni-terminal-host .xterm .xterm-viewport {
+  background-color: transparent;
+}
+
+.igni-terminal-loading {
+  padding: var(--space-8);
+}
+
+.igni-terminal-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+.igni-terminal-empty p {
+  margin: 0;
+}
+
+.igni-terminal-notice {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  min-height: 40px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-surface);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  animation: igni-terminal-rise var(--igni-motion) var(--igni-ease-out);
+}
+
+.igni-terminal-notice > :last-child:not(:first-child) {
+  flex: none;
+}
+
+/* How the keyboard leaves: read with the terminal, and shown when the keyboard came in by Tab. */
+.igni-terminal-leave {
+  position: absolute;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 6;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--igni-motion) var(--igni-ease-out);
+}
+
+.igni-terminal-leave[data-shown] {
+  opacity: 1;
+}
+
+.igni-terminal-keys {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-surface);
+  overflow-x: auto;
+}
+
+.igni-terminal-key {
+  flex: 1 0 auto;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.igni-terminal-key:active {
+  background: var(--bg-inset);
+}
+
+/* iOS zooms the page into a field smaller than this. */
+@media (pointer: coarse) {
+  .igni-terminal-host .xterm-helper-textarea {
+    font-size: 16px;
+  }
+}
+
+@keyframes igni-terminal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .igni-terminal-notice {
+    animation: none;
+  }
+
+  .igni-terminal-leave {
+    transition: none;
+  }
+}

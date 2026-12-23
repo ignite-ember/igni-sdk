@@ -275,6 +275,15 @@ export function UploadIcon({ size = 15 }: IconProps) {
   );
 }
 
+/** A plus: one more. */
+export function PlusIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 3v10M3 8h10" />
+    </Svg>
+  );
+}
+
 /** Three dots: more choices. */
 export function MoreIcon({ size = 15 }: IconProps) {
   return (
