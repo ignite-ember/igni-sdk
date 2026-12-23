@@ -1,23 +1,25 @@
 "use client";
 /**
  * The files screen: the project's files, read-only. A navigator that browses
- * and searches, the open files as tabs, and the shown one beside it; in the
- * narrow form, the navigator or one file with a way back. A file can be
- * downloaded, and one can be sent to the session. Whether files are open here
+ * and searches, the open files as tabs in the header, and the shown one beside
+ * it; in the narrow form, the navigator or one file with a way back. A file
+ * can be copied and downloaded, and files can be sent to the session, picked
+ * or dropped. Whether files are open here
  * is igni's to say. Adapted from igni-app's files dock.
  */
 
-import { useCallback, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from "react";
 
+import { CopyButton } from "../CopyButton.js";
 import { FileTypeIcon } from "../FileTypeIcon.js";
-import { DownloadIcon, ListTreeIcon, UploadIcon } from "../Icons.js";
+import { CloseIcon, DownloadIcon, FolderIcon, ListTreeIcon, UploadIcon } from "../Icons.js";
 import { Button } from "../page/Button.js";
 import { ClosableTabs, tabId } from "../screens/ClosableTabs.js";
-import { BackButton, ErrorNote, messageOf, RefreshButton, Skeleton } from "../screens/parts.js";
+import { ErrorNote, ScreenState, messageOf, RefreshButton, Skeleton } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { useWorkspaceAccess } from "../screens/useWorkspaceAccess.js";
 import { saveBytes } from "./bytes.js";
-import { baseName, classify } from "./fileModel.js";
+import { baseName, classify, parentDir } from "./fileModel.js";
 import { FileNavigator } from "./FileNavigator.js";
 import { sessionOf } from "./filesSession.js";
 import { FileViewer } from "./FileViewer.js";
@@ -25,9 +27,12 @@ import { FILES_LABELS, type FilesLabels } from "./labels.js";
 import type { FilesTransport } from "./transport.js";
 import { DEFAULT_PREFS, useFilesPrefs } from "./useFilesPrefs.js";
 import { useFreshSignals, useProjectList, useShownFile } from "./useProject.js";
-import { ViewOptions } from "./ViewOptions.js";
+import { ViewOptions, type FileAction } from "./ViewOptions.js";
 
 export { saveBytes };
+
+/** How long the word of something done stays. */
+const NOTE_MS = 4000;
 
 /** Which parts of the files screen a host shows. */
 export interface FilesFeatures {
@@ -69,7 +74,7 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
   const allowed = access.state === "open";
 
   const session = sessionOf(transport);
-  const { tabs, active, query } = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
+  const { tabs, active, dir, query } = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   const project = useProjectList(transport, allowed);
   const [shown, reread] = useShownFile(transport, allowed ? active : "");
   const [kept, setPrefs] = useFilesPrefs();
@@ -82,6 +87,8 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
   const picker = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const article = useRef<HTMLElement>(null);
+  const heading = title ?? words.title;
   const id = useId();
 
   const refresh = () => {
@@ -90,13 +97,19 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
   };
   useFreshSignals(transport, allowed, refresh);
 
-  // Where the keyboard goes once the narrow form changed sides: to Back, or to the row of the file left.
+  useEffect(() => {
+    if (!note) return;
+    const gone = window.setTimeout(() => setNote(""), NOTE_MS);
+    return () => window.clearTimeout(gone);
+  }, [note]);
+
+  // Where the keyboard goes once the narrow form changed sides: to the file, or to the row of the file left.
   // As the change is drawn: a later effect of an earlier render would use it up too soon.
   const focusNext = useRef<"viewer" | "finder" | { row: string } | null>(null);
   useLayoutEffect(() => {
     const next = focusNext.current;
     focusNext.current = null;
-    if (next === "viewer") root.current?.querySelector<HTMLElement>(".igni-screen-back")?.focus();
+    if (next === "viewer") article.current?.focus();
     else if (next) {
       const rows = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-path]") ?? []);
       const row = next === "finder" ? null : rows.find((el) => el.dataset.path === next.row);
@@ -113,7 +126,7 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
   const open = useCallback(
     (path: string, compact: boolean) => {
       if (compact) focusNext.current = "viewer";
-      session.open(path, { alone, reveal: !compact });
+      session.open(path, { alone });
     },
     [session, alone],
   );
@@ -147,8 +160,9 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
     }
   };
 
+  const sends = allowed && has("upload") && !readOnly && Boolean(transport.upload);
   const upload = async (list: FileList | null) => {
-    if (!list || !transport.upload) return;
+    if (!list || list.length === 0 || !transport.upload || uploading !== null) return;
     const failures: string[] = [];
     setError("");
     for (const file of Array.from(list)) {
@@ -167,7 +181,29 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
     if (failures.length > 0) setError(failures.join("; "));
   };
 
-  const actions = allowed && (
+  // Over the screen, not each thing in it: leaving one for another is not leaving.
+  const [dropping, setDropping] = useState(false);
+  const carries = (e: DragEvent) => sends && e.dataTransfer.types.includes("Files");
+  const drop = {
+    onDragOver: (e: DragEvent) => {
+      if (!carries(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDropping(true);
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+    },
+    onDrop: (e: DragEvent) => {
+      setDropping(false);
+      if (!carries(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void upload(e.dataTransfer.files);
+    },
+  };
+
+  const listActions = (has("refresh") || sends) && (
     <>
       {has("refresh") && (
         <RefreshButton
@@ -178,120 +214,182 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
           }}
         />
       )}
-      {has("upload") && !readOnly && transport.upload && (
+      {sends && (
         <>
-          <Button variant="primary" size="sm" icon={<UploadIcon size={14} />} disabled={uploading !== null} onClick={() => picker.current?.click()}>
-            {words.upload}
-          </Button>
+          <Button
+            variant="icon"
+            className="igni-screen-icon-button"
+            label={words.upload}
+            icon={<UploadIcon size={15} />}
+            disabled={uploading !== null}
+            onClick={() => picker.current?.click()}
+          />
           <input ref={picker} type="file" multiple hidden aria-label={words.uploadPicker} onChange={(e) => void upload(e.target.files)} />
         </>
       )}
     </>
   );
 
-  const failure = error || project.error;
-  const notes = (failure || uploading || note) && (
-    <div className="igni-files-notes">
-      {failure && <ErrorNote>{failure}</ErrorNote>}
-      {uploading && (
-        <div className="igni-upload" role="progressbar" aria-label={words.uploading(uploading)}>
-          <span className="igni-screen-note">{words.uploading(uploading)}</span>
+  const notices = (
+    <>
+      {project.error && (
+        <div className="igni-files-notice">
+          <ErrorNote>{project.error}</ErrorNote>
+          <Button size="sm" onClick={refresh}>
+            {words.tryAgain}
+          </Button>
+        </div>
+      )}
+      {error && (
+        <div className="igni-files-notice">
+          <ErrorNote>{error}</ErrorNote>
+          <Button
+            variant="icon"
+            className="igni-screen-icon-button"
+            label={words.dismiss}
+            icon={<CloseIcon size={12} />}
+            onClick={() => setError("")}
+          />
+        </div>
+      )}
+      {uploading !== null && (
+        <div className="igni-files-notice igni-upload" role="progressbar" aria-label={words.uploading(uploading)}>
+          <span>{words.uploading(uploading)}</span>
           <span className="igni-upload-track" aria-hidden="true">
             <span className="igni-upload-bar" />
           </span>
         </div>
       )}
-      {note && !uploading && (
-        <p className="igni-screen-note" role="status">
+      {note && uploading === null && (
+        <p className="igni-files-notice" role="status">
           {note}
         </p>
       )}
-    </div>
+    </>
   );
 
   const navigator = (compact: boolean) => (
     <FileNavigator
       files={project.files}
       failed={project.error !== ""}
+      dir={dir}
+      onWalk={(to) => session.walk(to)}
       query={query}
       onQuery={(next) => session.search(next)}
       onOpen={compact ? openNarrow : openWide}
       active={active}
       search={has("search")}
       box={box}
+      actions={listActions}
       labels={words}
     />
   );
 
-  const subhead = (compact: boolean) => (
-    <div className="igni-files-subhead">
-      {compact && (
-        <BackButton
-          label={words.back}
-          onClick={() => {
+  const contents = shown.state === "text" ? shown.file.contents : null;
+  const markdown = contents !== null && classify(active) === "markdown";
+  const toggleSource = () => setPrefs({ renderMarkdown: !prefs.renderMarkdown });
+  const sourceName = prefs.renderMarkdown ? words.source : words.preview;
+  const copy = async (text: string) => {
+    try {
+      await window.navigator.clipboard.writeText(text);
+      setNote(words.copied);
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  };
+
+  /** The open file's actions as the menu lists them; beside the wide form's buttons only the path is left. */
+  const fileActions = (compact: boolean): FileAction[] => {
+    if (!active) return [];
+    const path = { name: words.copyPath, act: () => void copy(active) };
+    if (!compact) return [path];
+    return [
+      ...(markdown ? [{ name: sourceName, act: toggleSource }] : []),
+      ...(contents === null ? [] : [{ name: words.copyContents, act: () => void copy(contents) }]),
+      path,
+      ...(has("download") ? [{ name: words.download, act: () => void download(active) }] : []),
+    ];
+  };
+
+  const options = (compact: boolean) =>
+    has("options") && (
+      <ViewOptions
+        prefs={prefs}
+        onChange={setPrefs}
+        onGoToFile={has("search") ? () => toFinder(compact) : undefined}
+        onRoot={() => {
+          session.walk("");
+          focusNext.current = "finder";
+          if (compact) session.show("");
+          else setPrefs({ treeOpen: true });
+        }}
+        tree={!compact}
+        file={fileActions(compact)}
+        labels={words}
+      />
+    );
+
+  const actions = (compact: boolean) => {
+    if (!allowed || (compact && !active)) return null;
+    // Without the menu, the narrow form keeps the buttons.
+    if (compact && has("options")) return options(true);
+    return (
+      <>
+        {markdown && (
+          <Button variant="secondary" size="sm" onClick={toggleSource}>
+            {sourceName}
+          </Button>
+        )}
+        {contents !== null && <CopyButton className="igni-screen-icon-button" text={contents} idleLabel={words.copyContents} />}
+        {active && has("download") && (
+          <Button
+            variant="icon"
+            className="igni-screen-icon-button"
+            label={words.download}
+            icon={<DownloadIcon />}
+            onClick={() => void download(active)}
+          />
+        )}
+        {has("options") && (
+          <Button
+            variant="icon"
+            className="igni-screen-icon-button"
+            label={prefs.treeOpen ? words.hideTree : words.showTree}
+            aria-pressed={prefs.treeOpen}
+            active={prefs.treeOpen}
+            icon={<ListTreeIcon />}
+            onClick={() => setPrefs({ treeOpen: !prefs.treeOpen })}
+          />
+        )}
+        {options(false)}
+      </>
+    );
+  };
+
+  const nested = (compact: boolean) =>
+    compact && allowed && active
+      ? {
+          title: baseName(active),
+          subtitle: parentDir(active) || undefined,
+          backLabel: words.back(heading),
+          onBack: () => {
             focusNext.current = { row: active };
             session.show("");
-          }}
-        />
-      )}
-      <h3 className="igni-files-name" title={active || undefined}>
-        {baseName(active)}
-      </h3>
-      {active && !compact && <span className="igni-files-readonly">{words.readOnly}</span>}
-      {classify(active) === "markdown" && (
-        <Button variant="secondary" size="sm" onClick={() => setPrefs({ renderMarkdown: !prefs.renderMarkdown })}>
-          {prefs.renderMarkdown ? words.source : words.preview}
-        </Button>
-      )}
-      {active && has("download") && (
-        <Button
-          variant="icon"
-          className="igni-screen-icon-button"
-          label={words.download}
-          icon={<DownloadIcon />}
-          onClick={() => void download(active)}
-        />
-      )}
-      {has("options") && (
-        <>
-          {!compact && (
-            <Button
-              variant="icon"
-              className="igni-screen-icon-button"
-              label={prefs.treeOpen ? words.hideTree : words.showTree}
-              aria-pressed={prefs.treeOpen}
-              active={prefs.treeOpen}
-              icon={<ListTreeIcon />}
-              onClick={() => setPrefs({ treeOpen: !prefs.treeOpen })}
-            />
-          )}
-          <ViewOptions
-            prefs={prefs}
-            onChange={setPrefs}
-            onGoToFile={has("search") ? () => toFinder(compact) : undefined}
-            onRoot={() => {
-              session.search("");
-              focusNext.current = "finder";
-              if (compact) session.show("");
-              else setPrefs({ treeOpen: true });
-            }}
-            tree={!compact}
-            labels={words}
-          />
-        </>
-      )}
-    </div>
-  );
+          },
+        }
+      : null;
 
   const viewer = (compact: boolean) => {
-    const tabbed = has("tabs") && active !== "" && (!compact || tabs.length > 1);
+    const tabbed = has("tabs") && active !== "" && !compact;
     return (
       <article
+        ref={article}
         id={`${id}-panel`}
         className="igni-files-view"
         role={tabbed ? "tabpanel" : undefined}
         aria-labelledby={tabbed ? tabId(id, active) : undefined}
-        aria-label={tabbed ? undefined : baseName(active) || words.title}
+        aria-label={tabbed ? undefined : baseName(active) || heading}
+        tabIndex={-1}
       >
         <FileViewer
           shown={shown}
@@ -306,39 +404,53 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
               </Button>
             )
           }
+          onRetry={reread}
           labels={words}
         />
       </article>
     );
   };
 
+  // Two files of one name are told apart by their folders.
+  const names = tabs.map(baseName);
   const row = (compact: boolean) =>
+    allowed &&
+    !compact &&
     has("tabs") &&
-    tabs.length > (compact ? 1 : 0) && (
+    tabs.length > 0 && (
       <ClosableTabs
-        tabs={tabs.map((path) => ({ key: path, label: baseName(path), title: path, icon: <FileTypeIcon name={baseName(path)} size={13} /> }))}
+        tabs={tabs.map((path, at) => ({
+          key: path,
+          label: names[at],
+          title: path,
+          note: names.indexOf(names[at]) === names.lastIndexOf(names[at]) ? undefined : baseName(parentDir(path)) || words.top,
+          icon: <FileTypeIcon name={names[at]} size={13} />,
+        }))}
         value={active || null}
         label={words.openFiles}
         closeLabel={words.closeTab}
         id={id}
         onChange={(path) => session.show(path)}
-        onClose={(path) => {
-          if (compact && tabs.length === 1) focusNext.current = { row: path };
-          session.close(path);
-        }}
+        onClose={(path) => session.close(path)}
       />
     );
 
   const body = (compact: boolean) => {
-    if (access.state === "closed") return <p className="igni-files-state">{words.notAvailable}</p>;
+    if (access.state === "closed") {
+      return (
+        <ScreenState icon={<FolderIcon size={28} />} title={words.notAvailable}>
+          {words.notAvailableHint}
+        </ScreenState>
+      );
+    }
     if (access.state === "failed") {
       return (
-        <div className="igni-files-state">
+        <ScreenState>
           <ErrorNote>{access.message}</ErrorNote>
           <Button size="sm" onClick={askAgain}>
             {words.tryAgain}
           </Button>
-        </div>
+        </ScreenState>
       );
     }
     if (access.state === "asking") {
@@ -348,46 +460,41 @@ export function Files({ transport, readOnly = false, onUploaded, title, features
         </div>
       );
     }
-    if (compact) {
-      return (
-        <>
-          {row(true)}
-          {notes}
-          <div key={active ? "file" : "list"} className="igni-files-side" data-enter={moved.current ? (active ? "forward" : "back") : undefined}>
-            {active ? (
-              <>
-                {subhead(true)}
-                {viewer(true)}
-              </>
-            ) : (
-              navigator(true)
-            )}
-          </div>
-        </>
-      );
-    }
     return (
       <>
-        {row(false)}
-        {subhead(false)}
-        {notes}
-        <div className="igni-files-layout" data-side={prefs.treeSide}>
-          {viewer(false)}
-          {prefs.treeOpen && navigator(false)}
-        </div>
+        {compact ? (
+          <div key={active ? "file" : "list"} className="igni-files-side" data-enter={moved.current ? (active ? "forward" : "back") : undefined}>
+            {active ? viewer(true) : navigator(true)}
+          </div>
+        ) : (
+          <div className="igni-files-layout" data-side={prefs.treeSide}>
+            {viewer(false)}
+            {prefs.treeOpen && navigator(false)}
+          </div>
+        )}
+        {notices}
+        {dropping && (
+          <div className="igni-files-drop" aria-hidden="true">
+            <UploadIcon size={22} />
+            {words.drop}
+          </div>
+        )}
       </>
     );
   };
 
   return (
     <ScreenFrame
-      title={title ?? words.title}
+      title={heading}
       {...look}
       className={["igni-files", look.className].filter(Boolean).join(" ")}
+      tabs={row}
+      nested={nested}
       actions={actions}
+      onKeyDown={onKeyDown}
     >
       {(compact) => (
-        <div ref={root} className="igni-files-body" onKeyDown={(e) => onKeyDown(e, compact)}>
+        <div ref={root} className="igni-files-body" {...drop}>
           {body(compact)}
         </div>
       )}

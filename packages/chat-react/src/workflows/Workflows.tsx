@@ -11,7 +11,8 @@ import { ApprovalCard } from "../items/ApprovalCard.js";
 import type { ApprovalDecision } from "../events.js";
 import type { ApprovalItem } from "../model.js";
 import { Button } from "../page/Button.js";
-import { EmptyNote, RefreshButton, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { WorkflowIcon } from "../Icons.js";
+import { EmptyNote, RefreshButton, ScreenState, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { foldApproval, markAnswered } from "./approvals.js";
 import { applyEvent, fromDetail, type RunState } from "./runModel.js";
@@ -269,7 +270,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
               <Skeleton label="Reading the run" rows={4} />
             )
           ) : (
-            <EmptyNote>Pick a workflow to start, or a run to follow.</EmptyNote>
+            <ScreenState icon={<WorkflowIcon size={28} />}>Pick a workflow to start, or a run to follow.</ScreenState>
           );
         return (
           <>

@@ -311,6 +311,9 @@ describe("<Schedules>", () => {
   it("says when there is nothing scheduled", async () => {
     render(<Schedules transport={fake({ listTasks: vi.fn(async () => []) })} refreshEveryMs={0} />);
     expect(await screen.findByText("Nothing scheduled.")).toBeTruthy();
+    // Nothing to filter or search through.
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 });
 

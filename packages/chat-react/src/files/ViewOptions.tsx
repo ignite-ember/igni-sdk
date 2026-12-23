@@ -1,5 +1,5 @@
 "use client";
-/** The menu of ways to show a file: go to one, the navigator and its side, line breaks and tab width. */
+/** The menu of ways to show a file: what to do with it, where to go, the navigator and its side, line breaks and tab width. */
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
@@ -19,24 +19,31 @@ export interface ViewOptionsProps {
   onRoot: () => void;
   /** Whether the navigator is beside the file, and so can be hidden and moved. */
   tree: boolean;
+  /** What can be done with the open file, first in the menu. */
+  file?: readonly FileAction[];
   labels: FilesLabels;
 }
 
-interface Item {
+/** Something to do with the open file. */
+export interface FileAction {
+  /** What it does. */
   name: string;
+  act: () => void;
+}
+
+interface Item extends FileAction {
   /** Its keys. */
   hint?: string;
   /** What is chosen now. */
   value?: string;
   /** A switch, and whether it is on. */
   checked?: boolean;
-  act: () => void;
   /** A setting: the menu stays open to show it change. */
   stays?: boolean;
 }
 
 /** The "View options" button and its menu. */
-export function ViewOptions({ prefs, onChange, onGoToFile, onRoot, tree, labels }: ViewOptionsProps) {
+export function ViewOptions({ prefs, onChange, onGoToFile, onRoot, tree, file = [], labels }: ViewOptionsProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const box = useRef<HTMLSpanElement>(null);
@@ -88,6 +95,7 @@ export function ViewOptions({ prefs, onChange, onGoToFile, onRoot, tree, labels 
     },
   ];
   const groups: Item[][] = [
+    [...file],
     [
       ...(onGoToFile ? [{ name: labels.goToFile, hint: `${cmd}P`, act: onGoToFile }] : []),
       { name: labels.projectRoot, act: onRoot },
@@ -97,7 +105,7 @@ export function ViewOptions({ prefs, onChange, onGoToFile, onRoot, tree, labels 
       { name: labels.wordWrap, checked: prefs.wordWrap, stays: true, act: () => onChange({ wordWrap: !prefs.wordWrap }) },
       { name: labels.tabSize, value: String(prefs.tabSize), stays: true, act: () => onChange({ tabSize: nextSize }) },
     ],
-  ];
+  ].filter((group) => group.length > 0);
 
   const press = (item: Item) => {
     // Closed first: what it opens may take the focus after.

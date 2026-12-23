@@ -413,6 +413,21 @@ describe("the terminal", () => {
   });
 });
 
+describe("the narrow form", () => {
+  it("shows a row of tabs only once there is more than one shell", async () => {
+    const { calls } = await mount({ layout: "compact" });
+    expect(tabs()).toEqual([]);
+    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.getByRole("group", { name: "Terminal" })).toBeTruthy();
+    await newTab();
+    expect(tabs()).toHaveLength(2);
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabs()[1].id);
+    await press("Close zsh 2");
+    expect(tabs()).toEqual([]);
+    expect(calls.close).toHaveBeenCalledExactlyOnceWith("t2");
+  });
+});
+
 describe("a broken way to igni", () => {
   it("reattaches every tab to its own shell, redrawn and sized, when it comes back", async () => {
     const { calls, connection, term, push } = await mount();
@@ -526,6 +541,8 @@ describe("whether the terminal is open here", () => {
   it("asks first, and says only that it is not available when it is closed", async () => {
     const { calls } = await mount({}, fakeIgni({ terminal: false, files: true }));
     expect(screen.getByText("Not available here")).toBeTruthy();
+    expect(screen.getByText("Ask whoever manages this app to turn on the terminal.")).toBeTruthy();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(calls.open).not.toHaveBeenCalled();
     expect(calls.list).not.toHaveBeenCalled();
     expect(xterm.FakeTerminal.all).toHaveLength(0);
@@ -670,6 +687,44 @@ describe("a touch screen", () => {
     expect(await send("Up")).toBe("\x1b[A");
     term().modes.applicationCursorKeysMode = true;
     expect(await send("Left")).toBe("\x1bOD");
+  });
+
+  it("holds Ctrl for the next key only, whatever a program says meanwhile", async () => {
+    touch();
+    const { calls, term } = await mount();
+    const held = () => screen.getByRole("button", { name: "Ctrl" }).getAttribute("aria-pressed");
+    const sent = () => calls.input.mock.calls.map(([, data]) => data).join("");
+    await press("Ctrl");
+    expect(held()).toBe("true");
+    // What xterm answers a program's question with is not the person's key.
+    act(() => term().type("\x1b[1;1R"));
+    expect(held()).toBe("true");
+    act(() => term().type("r"));
+    expect(held()).toBe("false");
+    act(() => term().type("r"));
+    await press("Ctrl");
+    await press("Right");
+    expect(sent()).toBe("\x1b[1;1R\x12r\x1b[1;5C");
+    expect(held()).toBe("false");
+    await press("Ctrl");
+    await press("Ctrl");
+    expect(held()).toBe("false");
+  });
+
+  it("lets go of Ctrl for a key that has no such form, and for a paste", async () => {
+    touch();
+    vi.stubGlobal("navigator", { platform: "iPhone", clipboard: { readText: async () => "ls" } });
+    const { calls, term } = await mount();
+    const held = () => screen.getByRole("button", { name: "Ctrl" }).getAttribute("aria-pressed");
+    await press("Ctrl");
+    act(() => term().type("é"));
+    expect(calls.input).toHaveBeenLastCalledWith("t1", "é");
+    expect(held()).toBe("false");
+    await press("Ctrl");
+    await press("Paste");
+    await settle();
+    expect(term().pasted).toEqual(["ls"]);
+    expect(held()).toBe("false");
   });
 
   it("pastes through xterm, and a no to the browser pastes nothing", async () => {

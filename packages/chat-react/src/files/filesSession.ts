@@ -1,6 +1,6 @@
 /**
  * What the files screen has open for one transport: the tabs, the shown file,
- * the search box, and how far each file is scrolled. Kept outside the screen,
+ * the navigator's folder and search, and how far each file is scrolled. Kept outside the screen,
  * so a panel that closes and opens again shows what was left there. Adapted
  * from igni-app's `useFilesSession`.
  */
@@ -13,7 +13,9 @@ export interface OpenFiles {
   tabs: readonly string[];
   /** The file shown; `""` for none. */
   active: string;
-  /** What the search box holds; `docs/` is the folder `docs`. */
+  /** The folder the navigator lists; `""` is the top. */
+  dir: string;
+  /** What the search box holds: a search over every folder. */
   query: string;
 }
 
@@ -21,7 +23,7 @@ export interface OpenFiles {
 export class FilesSession {
   /** How far each open file is scrolled. */
   readonly scroll = new Map<string, number>();
-  private state: OpenFiles = { tabs: [], active: "", query: "" };
+  private state: OpenFiles = { tabs: [], active: "", dir: "", query: "" };
   private readonly listeners = new Set<() => void>();
 
   /** Hear of every change, until the returned function is called. */
@@ -33,14 +35,14 @@ export class FilesSession {
   /** The state now; the same object until it changes. */
   readonly snapshot = (): OpenFiles => this.state;
 
-  /** Show `path`: in a tab of its own, or in place of the shown file with `alone`; `reveal` moves the navigator to its folder. */
-  open(path: string, { alone = false, reveal = false } = {}): void {
-    const { tabs, query } = this.state;
-    const folder = parentDir(path);
+  /** Show `path`: in a tab of its own, or in place of the shown file with `alone`. The navigator goes to its folder; a search stays as it was. */
+  open(path: string, { alone = false } = {}): void {
+    const { tabs } = this.state;
     this.set({
+      ...this.state,
       tabs: alone ? [path] : tabs.includes(path) ? tabs : [...tabs, path],
       active: path,
-      query: reveal ? folder && `${folder}/` : query,
+      dir: parentDir(path),
     });
   }
 
@@ -57,6 +59,11 @@ export class FilesSession {
   /** Show an open file, or none. */
   show(path: string): void {
     this.set({ ...this.state, active: path });
+  }
+
+  /** List a folder, which ends a search. */
+  walk(dir: string): void {
+    this.set({ ...this.state, dir, query: "" });
   }
 
   /** Change what the search box holds. */

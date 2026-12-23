@@ -43,6 +43,8 @@ export interface TerminalsSnapshot {
   online: boolean;
   /** Whether igni said what the chat has running. */
   ready: boolean;
+  /** Whether the next letter typed is sent with Ctrl held. */
+  ctrl: boolean;
 }
 
 /** What the manager needs of the screen that shows it. */
@@ -87,6 +89,7 @@ class TerminalTab {
     calls: TerminalTransport,
     { xterm, labels, look, screenReader }: TerminalManagerOptions,
     onPhase: (tab: TerminalTab, phase: TerminalPhase) => void,
+    typed: (data: string) => string,
     adopted?: TerminalInfo,
   ) {
     this.lastShell = adopted?.shell ?? "";
@@ -130,7 +133,7 @@ class TerminalTab {
       adopted,
     );
     this.term.onData((data) => {
-      if (this.replaying === 0) this.session.input(data);
+      if (this.replaying === 0) this.session.input(typed(data));
     });
   }
 
@@ -149,6 +152,12 @@ export function numberedLabels(names: readonly string[]): string[] {
   });
 }
 
+/** What a key sends with Ctrl held: `c` and `C` are 0x03, `[` is Escape; `null` for a key that has no such form. */
+function withCtrl(key: string): string | null {
+  if (key === " ") return "\0";
+  return /^[@-_a-z]$/.test(key) ? String.fromCharCode(key.charCodeAt(0) & 0x1f) : null;
+}
+
 export class TerminalManager {
   private tabs: TerminalTab[] = [];
   private activeKey: number | null = null;
@@ -158,10 +167,11 @@ export class TerminalManager {
   private online = false;
   private ready = false;
   private disposed = false;
+  private ctrl = false;
   /** The person asked for the shown tab: it takes the keyboard once drawn. */
   private wantsFocus: boolean;
   private listeners = new Set<() => void>();
-  private snap: TerminalsSnapshot = { tabs: [], activeKey: null, notice: null, online: false, ready: false };
+  private snap: TerminalsSnapshot = { tabs: [], activeKey: null, notice: null, online: false, ready: false, ctrl: false };
 
   constructor(
     private readonly calls: TerminalTransport,
@@ -234,7 +244,7 @@ export class TerminalManager {
   }
 
   private addTab(adopted?: TerminalInfo): TerminalTab {
-    const tab = new TerminalTab(this.nextKey++, this.calls, this.options, (t, phase) => this.phaseChanged(t, phase), adopted);
+    const tab = new TerminalTab(this.nextKey++, this.calls, this.options, (t, phase) => this.phaseChanged(t, phase), (data) => this.typed(data), adopted);
     this.tabs.push(tab);
     return tab;
   }
@@ -306,13 +316,29 @@ export class TerminalManager {
     const tab = this.active();
     if (!tab) return;
     const arrow = { up: "A", down: "B", right: "C", left: "D" }[key];
-    const lead = tab.term.modes.applicationCursorKeysMode ? "\x1bO" : "\x1b[";
+    const lead = this.ctrl ? "\x1b[1;5" : tab.term.modes.applicationCursorKeysMode ? "\x1bO" : "\x1b[";
+    this.holdCtrl(false);
     tab.session.input(arrow ? lead + arrow : key);
   }
 
   /** Paste as the keyboard does: a shell that asked to know a paste from typing is told. */
   paste(text: string): void {
+    this.holdCtrl(false);
     this.active()?.term.paste(text);
+  }
+
+  /** Hold Ctrl for the next key, or let it go. */
+  holdCtrl(held: boolean): void {
+    if (this.ctrl === held) return;
+    this.ctrl = held;
+    this.changed();
+  }
+
+  /** What to send for what was typed; what xterm answers a program with starts with Escape, and leaves Ctrl held. */
+  private typed(data: string): string {
+    if (!this.ctrl || data.startsWith("\x1b")) return data;
+    this.holdCtrl(false);
+    return withCtrl(data) ?? data;
   }
 
   /** Re-theme every tab, shown or not. */
@@ -418,6 +444,7 @@ export class TerminalManager {
       notice: this.notice,
       online: this.online,
       ready: this.ready,
+      ctrl: this.ctrl,
     };
     const shown = this.active()?.session.knownId;
     if (shown) lastShown.set(this.calls, shown);

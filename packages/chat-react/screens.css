@@ -143,8 +143,10 @@
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 
-.igni-screen-item:hover {
-  background: var(--bg-raised);
+@media (hover: hover) {
+  .igni-screen-item:hover {
+    background: var(--bg-raised);
+  }
 }
 
 .igni-screen-item:focus-visible,
@@ -520,6 +522,10 @@
   flex-direction: column;
 }
 
+.igni-files-body {
+  position: relative;
+}
+
 .igni-files-side[data-enter="forward"] {
   animation: igni-view-forward var(--igni-motion-slow) var(--igni-ease-out);
 }
@@ -547,53 +553,60 @@
   border-right: 1px solid var(--border-soft);
 }
 
-.igni-files-notes {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-6);
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.igni-files-notes p {
-  margin: 0;
-}
-
-.igni-files-subhead {
+/* The bar at the foot for what went wrong and what was done, as the terminal's. */
+.igni-files-notice {
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin: 0;
+  padding: var(--space-2) var(--space-6);
   min-height: 40px;
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-8);
-  border-bottom: 1px solid var(--border-soft);
+  box-sizing: border-box;
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-surface);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  animation: item-in var(--igni-motion) var(--igni-ease-out);
 }
 
-.igni-screen[data-layout="compact"] .igni-files-subhead {
-  padding-left: var(--space-4);
-}
-
-.igni-files-subhead .igni-screen-back {
-  align-self: center;
-}
-
-.igni-files-name {
+.igni-files-notice p {
   flex: 1;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-md);
-  font-weight: 600;
 }
 
-.igni-files-readonly {
+.igni-files-notice > .button {
   flex: none;
-  margin-right: var(--space-3);
-  color: var(--fg-faint);
-  font-size: var(--text-xs);
+}
+
+/* Over everything while files are dragged onto the screen. It takes no pointer: the screen under it does. */
+.igni-files-drop {
+  position: absolute;
+  inset: var(--space-4);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  border: 1.5px dashed var(--accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  color: var(--fg);
+  font-weight: 600;
+  pointer-events: none;
+  animation: igni-fade-in var(--igni-motion-fast) ease;
+}
+
+.igni-files-view {
+  outline: none;
+}
+
+.igni-screen .igni-files-view:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* The navigator */
@@ -661,6 +674,95 @@
   color: var(--fg);
 }
 
+/* Where the navigator is, or how much it found, with the project's own controls at the end. */
+.igni-files-where {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 32px;
+  padding: 0 var(--space-4) var(--space-2);
+}
+
+.igni-files-where:first-child {
+  padding-top: var(--space-4);
+}
+
+.igni-files-way,
+.igni-files-found {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.igni-files-found {
+  padding: 0 var(--space-5);
+  color: var(--fg-faint);
+  font-size: var(--text-sm);
+}
+
+.igni-files-way {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.igni-files-way::-webkit-scrollbar {
+  display: none;
+}
+
+.igni-files-way li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  color: var(--fg-faint);
+}
+
+.igni-files-step {
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--igni-motion-fast) ease, color var(--igni-motion-fast) ease;
+}
+
+.igni-files-way li:first-child .igni-files-step {
+  padding-left: var(--space-5);
+}
+
+.igni-files-step:hover {
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+
+.igni-files-step[aria-current] {
+  background: transparent;
+  color: var(--fg);
+  font-weight: 600;
+  cursor: default;
+}
+
+.igni-files-step:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.igni-files-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
 .igni-files-rows {
   flex: 1;
   min-height: 0;
@@ -669,8 +771,8 @@
   padding: 0 var(--space-4) var(--space-4);
 }
 
-.igni-files-rows:first-child {
-  padding-top: var(--space-4);
+.igni-files-rows:focus {
+  outline: none;
 }
 
 .igni-files-list {
@@ -697,7 +799,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--fg-muted);
+  color: var(--fg);
   font: inherit;
   font-size: var(--text-md);
   text-align: left;
@@ -710,22 +812,23 @@
   color: var(--fg-faint);
 }
 
-.igni-files-row:hover {
-  background: var(--bg-raised);
-  color: var(--fg);
+@media (hover: hover) {
+  .igni-files-row:hover {
+    background: var(--bg-raised);
+  }
 }
 
-.igni-files-row[data-kind="dir"] {
-  color: var(--fg);
+.igni-files-row[data-hidden] {
+  color: var(--fg-muted);
 }
 
-.igni-files-row[data-kind="up"] {
-  color: var(--fg-faint);
+.igni-files-row > svg:last-child {
+  margin-left: auto;
+  opacity: 0.7;
 }
 
 .igni-files-row[aria-current="true"] {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
-  color: var(--fg);
 }
 
 .igni-files-row-name {
@@ -756,6 +859,10 @@
 
 .igni-screen[data-layout="compact"] .igni-files-row {
   min-height: 40px;
+}
+
+.igni-screen[data-layout="compact"] .igni-files-step {
+  min-height: 36px;
 }
 
 .igni-screen[data-layout="compact"] .igni-files-search-input {
@@ -839,7 +946,7 @@
 
 /* The viewer */
 
-.igni-files-state {
+.igni-screen-state {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -853,11 +960,24 @@
   font-size: var(--text-md);
 }
 
-.igni-files-state p {
+.igni-screen-state p {
   margin: 0;
+  max-width: 44ch;
+  text-wrap: balance;
 }
 
-.igni-files-state .igni-files-state-title {
+.igni-screen-state > svg {
+  color: var(--fg-faint);
+  stroke-width: 1.1;
+}
+
+.igni-files .igni-screen-icon-button svg,
+.igni-screen-actions--hosted .igni-screen-icon-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.igni-screen-state .igni-screen-state-title {
   color: var(--fg);
   font-weight: 600;
 }
@@ -1634,9 +1754,26 @@
   gap: var(--space-3);
 }
 
-.igni-screen[data-layout="compact"] .igni-screen-tabs {
+.igni-screen[data-layout="compact"] :is(.igni-screen-tabs, .igni-tabs) {
   flex-basis: 100%;
   margin-left: calc(var(--space-3) * -1);
+}
+
+/* One row, which scrolls sideways when it is longer than the panel. */
+.igni-screen[data-layout="compact"] .igni-screen-tabs {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.igni-screen[data-layout="compact"] .igni-screen-tab {
+  flex: none;
 }
 
 /* Tabs that can be closed (terminals, open files): the same tabs in one row
@@ -1644,12 +1781,10 @@
 
 .igni-tabs {
   position: relative;
-  flex: none;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-soft);
-  background: var(--bg-surface);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: contain;
@@ -1986,9 +2121,10 @@
 }
 
 /* An upload going: a bar that runs while igni stores the file. */
-.igni-upload {
-  display: flex;
+.igni-files-notice.igni-upload {
   flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
   gap: var(--space-2);
 }
 

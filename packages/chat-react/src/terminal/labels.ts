@@ -18,6 +18,8 @@ export interface TerminalLabels {
   empty: string;
   /** igni opens no terminal here. */
   notAvailable: string;
+  /** Under it: who can change that. */
+  notAvailableHint: string;
   /** While a shell opens. */
   opening: string;
   /** While the way to igni is broken. */
@@ -38,6 +40,8 @@ export interface TerminalLabels {
   replacedLine: string;
   /** The row of keys a touch keyboard lacks. */
   keys: string;
+  /** Its key held for the next letter typed. */
+  ctrl: string;
   /** Its paste button. */
   paste: string;
   /** Its arrow key up. */
@@ -60,6 +64,7 @@ export const TERMINAL_LABELS: Readonly<TerminalLabels> = Object.freeze({
   exited: "exited",
   empty: "No terminal is open.",
   notAvailable: "Not available here",
+  notAvailableHint: "Ask whoever manages this app to turn on the terminal.",
   opening: "Opening the terminal…",
   reconnecting: "Reconnecting…",
   restartHint: "Press Enter to start a new shell.",
@@ -71,6 +76,7 @@ export const TERMINAL_LABELS: Readonly<TerminalLabels> = Object.freeze({
     exitCode === null ? "[process exited]" : `[process exited with code ${exitCode}]`,
   replacedLine: "[reconnected — new shell]",
   keys: "Terminal keys",
+  ctrl: "Ctrl",
   paste: "Paste",
   up: "Up",
   down: "Down",

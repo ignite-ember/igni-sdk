@@ -10,7 +10,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { PlainMarkdown } from "../markdown/PlainMarkdown.js";
 import { Button } from "../page/Button.js";
-import { EmptyNote, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { ScheduleIcon } from "../Icons.js";
+import { EmptyNote, ScreenState, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { ScreenTabs } from "../screens/ScreenTabs.js";
 import { ScheduleForm } from "./ScheduleForm.js";
@@ -164,7 +165,12 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           onBack: leave,
         };
 
-  const listing = (
+  const bare = tasks?.length === 0;
+  const listing = bare ? (
+    <ScreenState icon={<ScheduleIcon size={28} />} title="Nothing scheduled.">
+      What igni is asked to do later, or again and again, is listed here.
+    </ScreenState>
+  ) : (
     <div className="igni-screen-lists" data-enter={nav}>
       <input
         type="search"
@@ -175,7 +181,6 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
         onChange={(e) => setQuery(e.target.value)}
       />
       {tasks === null && !error && <Skeleton label="Reading tasks" />}
-      {tasks?.length === 0 && <EmptyNote>Nothing scheduled.</EmptyNote>}
       {list.length > 0 && visible.length === 0 && <EmptyNote>No tasks match.</EmptyNote>}
       <ul className="igni-screen-list" id={listId}>
         {visible.map((t) => (
@@ -213,7 +218,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
         />
       );
     }
-    if (view.kind !== "task" || !open) return <EmptyNote>Pick a task to see its runs.</EmptyNote>;
+    if (view.kind !== "task" || !open) return <ScreenState icon={<ScheduleIcon size={28} />}>Pick a task to see its runs.</ScreenState>;
     const pendingOnly = open.status === "pending";
     return (
       <article className="igni-sched-task" aria-label={`Task ${open.description}`}>
@@ -308,7 +313,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
     <ScreenFrame
       title={title}
       {...look}
-      tabs={
+      tabs={bare ? undefined : (
         <ScreenTabs
           label="Show"
           controls={listId}
@@ -320,7 +325,7 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           }}
           tabs={FILTERS.map((f) => ({ value: f.key, label: f.label, count: visibleTasks(list, f.key, "").length }))}
         />
-      }
+      )}
       nested={(compact) => (compact ? nested : null)}
       actions={(compact) =>
         transport.create && !(compact && nested) ? (
@@ -335,6 +340,8 @@ export function Schedules({ transport, workflows, refreshEveryMs = 5000, title =
           {error && <ErrorNote>{error}</ErrorNote>}
           {compact ? (
             view.kind === "none" ? listing : <div className="igni-screen-detail" data-enter="forward">{detail()}</div>
+          ) : bare && view.kind === "none" ? (
+            listing
           ) : (
             <div className="igni-screen-split">
               {listing}

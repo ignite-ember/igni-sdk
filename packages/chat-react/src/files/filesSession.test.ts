@@ -10,15 +10,15 @@ describe("the open files", () => {
     expect(s.snapshot()).toMatchObject({ tabs: ["a", "b"], active: "a" });
   });
 
-  it("moves the navigator to the file's folder only when asked", () => {
+  it("takes the navigator to an opened file's folder, keeping a search, which walking ends", () => {
     const s = new FilesSession();
     s.search("util");
     s.open("src/lib/util.ts");
-    expect(s.snapshot().query).toBe("util");
-    s.open("src/lib/util.ts", { reveal: true });
-    expect(s.snapshot().query).toBe("src/lib/");
-    s.open("top.md", { reveal: true });
-    expect(s.snapshot().query).toBe("");
+    expect(s.snapshot()).toMatchObject({ dir: "src/lib", query: "util" });
+    s.walk("src");
+    expect(s.snapshot()).toMatchObject({ dir: "src", query: "" });
+    s.open("top.md");
+    expect(s.snapshot().dir).toBe("");
   });
 
   it("keeps one file with `alone`", () => {

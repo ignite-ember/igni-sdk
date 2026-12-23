@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { ChevronIcon, RefreshIcon } from "../Icons.js";
+import { RefreshIcon } from "../Icons.js";
 import { Button } from "../page/Button.js";
 
 /** How a status reads at a glance: working, good, a warning, bad, or quiet. */
@@ -74,22 +74,14 @@ export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="igni-screen-empty">{children}</p>;
 }
 
-/** The compact layout's way back from a detail to its list: small, at the start, with a chevron. */
-export function BackButton({ onClick, label = "Back" }: { onClick: () => void; label?: string }) {
+/** What a whole screen or pane says when it has nothing to show: an icon, a title, and what follows from it. */
+export function ScreenState({ icon, title, children }: { icon?: ReactNode; title?: string; children?: ReactNode }) {
   return (
-    <Button
-      variant="secondary"
-      size="sm"
-      className="igni-screen-back"
-      icon={
-        <span className="igni-screen-back-icon" aria-hidden="true">
-          <ChevronIcon size={12} />
-        </span>
-      }
-      onClick={onClick}
-    >
-      {label}
-    </Button>
+    <div className="igni-screen-state">
+      {icon}
+      {title && <p className="igni-screen-state-title">{title}</p>}
+      {typeof children === "string" ? <p>{children}</p> : children}
+    </div>
   );
 }
 

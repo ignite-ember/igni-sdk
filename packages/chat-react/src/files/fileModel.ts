@@ -81,25 +81,21 @@ export interface FileRows {
   capped: boolean;
 }
 
-/** What the search box asks for: a folder, narrowed by `term`, or `term` anywhere. */
-export interface FileQuery {
-  /** The folder shown; `""` is the top. */
-  dir: string;
-  /** What narrows it, or what is looked for. */
-  term: string;
-  /** `find` looks at every path, `browse` lists one folder. */
-  mode: "browse" | "find";
-}
-
 /** The folder above `dir`; `""` is the top. */
 export function parentDir(dir: string): string {
   const cut = dir.lastIndexOf("/");
   return cut < 0 ? "" : dir.slice(0, cut);
 }
 
-/** Folders first, then by name with case aside. */
+/** Whether a name is hidden by the usual rule: it starts with a dot. */
+export function isHidden(name: string): boolean {
+  return name.startsWith(".");
+}
+
+/** Folders first, hidden names after the others of their kind, then by name with case aside. */
 function byName(a: FileEntry, b: FileEntry): number {
   if (a.kind !== b.kind) return a.kind === "dir" ? -1 : 1;
+  if (isHidden(a.name) !== isHidden(b.name)) return isHidden(b.name) ? -1 : 1;
   const [x, y] = [a.name.toLowerCase(), b.name.toLowerCase()];
   return x < y ? -1 : x > y ? 1 : 0;
 }
@@ -159,20 +155,4 @@ export function findFiles(paths: readonly string[], term: string, limit: number)
 /** The files that answer `term`, best first, at most `limit`. */
 export function find(paths: readonly string[], term: string, limit = 200): FileEntry[] {
   return findFiles(paths, term, limit).rows;
-}
-
-/** Read the search box: up to its last `/` is a folder and the rest narrows it; without one it looks everywhere. */
-export function readQuery(raw: string): FileQuery {
-  const text = raw.replace(/^[\s/]+/, "");
-  const slash = text.lastIndexOf("/");
-  if (slash < 0) return { dir: "", term: text, mode: text ? "find" : "browse" };
-  return { dir: text.slice(0, slash), term: text.slice(slash + 1), mode: "browse" };
-}
-
-/** The rows for what the search box holds. */
-export function entriesFor(paths: readonly string[], raw: string, limit: number, folders: readonly string[] = []): FileRows {
-  const query = readQuery(raw);
-  if (query.mode === "find") return findFiles(paths, query.term, limit);
-  const rows = browse(paths, query.dir, folders).filter((entry) => subsequence(entry.name, query.term));
-  return { rows: rows.slice(0, limit), capped: rows.length > limit };
 }

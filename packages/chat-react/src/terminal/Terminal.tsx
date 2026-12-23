@@ -5,11 +5,12 @@
  * screen shows its answer, and follows it while it is open.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 
-import { PlusIcon } from "../Icons.js";
+import { PlusIcon, TerminalIcon } from "../Icons.js";
 import { Button } from "../page/Button.js";
-import { ErrorNote, Skeleton } from "../screens/parts.js";
+import { ClosableTabs } from "../screens/ClosableTabs.js";
+import { ErrorNote, ScreenState, Skeleton } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { useWorkspaceAccess } from "../screens/useWorkspaceAccess.js";
 import { readWorkspaceEvent } from "../screens/workspace.js";
@@ -42,6 +43,9 @@ export interface TerminalProps extends ScreenLook {
   labels?: Partial<TerminalLabels>;
 }
 
+const listenToNone = () => () => undefined;
+const none = () => null;
+
 /** The chat's terminals. */
 export function Terminal({ transport, autoFocus = false, screenReader = false, features, labels, ...look }: TerminalProps) {
   const words = { ...TERMINAL_LABELS, ...labels };
@@ -53,6 +57,10 @@ export function Terminal({ transport, autoFocus = false, screenReader = false, f
   const [entered, setEntered] = useState(0);
   const open = access.state === "open";
   const tabs = features?.tabs !== false;
+  const id = useId();
+  const snap = useSyncExternalStore(manager?.subscribe ?? listenToNone, manager?.snapshot ?? none, none);
+  // In the narrow form one shell needs no row to choose it from.
+  const tabbed = (compact: boolean) => tabs && snap !== null && snap.tabs.length > (compact ? 1 : 0);
 
   const load = useCallback(() => void loadXterm().then(setXterm, () => setXterm("failed")), []);
   const loadAgain = () => {
@@ -82,27 +90,33 @@ export function Terminal({ transport, autoFocus = false, screenReader = false, f
     };
   }, [open, root, xterm, transport, screenReader, tabs, entered]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const body = () => {
-    if (access.state === "closed") return <p className="igni-terminal-empty">{words.notAvailable}</p>;
+  const body = (compact: boolean) => {
+    if (access.state === "closed") {
+      return (
+        <ScreenState icon={<TerminalIcon size={28} />} title={words.notAvailable}>
+          {words.notAvailableHint}
+        </ScreenState>
+      );
+    }
     const failed = access.state === "failed" ? access.message : xterm === "failed" ? words.loadFailed : null;
     if (failed) {
       return (
-        <div className="igni-terminal-empty">
+        <ScreenState>
           <ErrorNote>{failed}</ErrorNote>
           <Button size="sm" onClick={access.state === "failed" ? askAgain : loadAgain}>
             {words.tryAgain}
           </Button>
-        </div>
+        </ScreenState>
       );
     }
-    if (!manager) {
+    if (!manager || !snap) {
       return (
         <div className="igni-terminal-loading">
           <Skeleton label={words.opening} rows={2} />
         </div>
       );
     }
-    return <TerminalPane manager={manager} labels={words} tabs={tabs} keys={features?.keys !== false} />;
+    return <TerminalPane manager={manager} snap={snap} id={id} labels={words} tabbed={tabbed(compact)} keys={features?.keys !== false} />;
   };
 
   return (
@@ -110,6 +124,26 @@ export function Terminal({ transport, autoFocus = false, screenReader = false, f
       title={words.title}
       {...look}
       className={["igni-terminal", look.className].filter(Boolean).join(" ")}
+      tabs={(compact) =>
+        manager &&
+        snap &&
+        tabbed(compact) && (
+          <ClosableTabs
+            id={id}
+            label={words.terminals}
+            closeLabel={words.close}
+            value={snap.activeKey === null ? null : String(snap.activeKey)}
+            tabs={snap.tabs.map((t) => ({
+              key: String(t.key),
+              label: t.label,
+              note: t.phase.kind === "exited" ? words.exited : undefined,
+              title: t.phase.kind === "open" ? t.phase.cwd : undefined,
+            }))}
+            onChange={(key, pointer) => manager.activate(Number(key), pointer)}
+            onClose={(key) => manager.closeTab(Number(key))}
+          />
+        )
+      }
       actions={
         manager &&
         tabs && (
@@ -123,9 +157,9 @@ export function Terminal({ transport, autoFocus = false, screenReader = false, f
         )
       }
     >
-      {() => (
+      {(compact) => (
         <div ref={setRoot} className="igni-terminal-body">
-          {body()}
+          {body(compact)}
         </div>
       )}
     </ScreenFrame>

@@ -230,6 +230,6 @@ describe("loading, collapsing and progress", () => {
     expect(await screen.findByRole("progressbar", { name: "Uploading x.txt…" })).toBeTruthy();
     await act(async () => finish());
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect((await screen.findByText("Uploaded x.txt.")).getAttribute("role")).toBe("status");
+    expect((await screen.findByText(/^Uploaded x\.txt for this session/)).getAttribute("role")).toBe("status");
   });
 });

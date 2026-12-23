@@ -10,7 +10,9 @@ import { useCallback, useLayoutEffect, useMemo, useRef, type CSSProperties, type
 import { FileTypeIcon } from "../FileTypeIcon.js";
 import { FileMarkdown } from "../markdown/FileMarkdown.js";
 import { scrollToAnchor } from "../markdown/headingSlugs.js";
-import { ErrorNote, Skeleton } from "../screens/parts.js";
+import { FileIcon } from "../Icons.js";
+import { Button } from "../page/Button.js";
+import { ErrorNote, ScreenState, Skeleton } from "../screens/parts.js";
 import { baseName, classify, imageDataUrl, parentDir } from "./fileModel.js";
 import { highlightToLines, resolveLanguage } from "./highlight.js";
 import { ImageZoomView } from "./ImageZoomView.js";
@@ -31,11 +33,28 @@ export interface FileViewerProps {
   resting: string;
   /** The download, for a file that cannot be shown. */
   download: ReactNode;
+  /** Read a file that failed once more. */
+  onRetry: () => void;
   labels: FilesLabels;
 }
 
+/** Past this many columns a wrapped line's rest no longer follows its indent: a narrow panel needs the room. */
+const HANG_LIMIT = 16;
+
+/** How far a line is indented, in columns. A line with tabs counts whole tab stops, which keeps the ones after them in place. */
+export function hangOf(line: string, tabSize: number): number {
+  let at = 0;
+  for (const char of line) {
+    if (char === "\t") at += tabSize - (at % tabSize);
+    else if (char === " ") at++;
+    else break;
+  }
+  const hang = Math.min(at, HANG_LIMIT);
+  return line.includes("\t") ? hang - (hang % tabSize) : hang;
+}
+
 /** The shown file's contents. */
-export function FileViewer({ shown, prefs, scroll, onOpen, resting, download, labels }: FileViewerProps) {
+export function FileViewer({ shown, prefs, scroll, onOpen, resting, download, onRetry, labels }: FileViewerProps) {
   const path = shown.state === "none" ? "" : shown.path;
   const text = shown.state === "text" ? shown.file.contents : null;
   const language = shown.state === "text" ? (shown.file.language ?? "") : "";
@@ -44,6 +63,12 @@ export function FileViewer({ shown, prefs, scroll, onOpen, resting, download, la
     if (text === null || rendered) return [];
     return highlightToLines(text, resolveLanguage(path, language));
   }, [text, rendered, path, language]);
+
+  // A long line's rest starts under its own text, not at the edge.
+  const hangs = useMemo(
+    () => (text === null || rendered || !prefs.wordWrap ? [] : text.split(/\r?\n/).map((line) => hangOf(line, prefs.tabSize))),
+    [text, rendered, prefs.wordWrap, prefs.tabSize],
+  );
 
   // One box scrolls whichever file is shown: each goes back to where it was,
   // or to the heading that the link which opened it names.
@@ -68,19 +93,21 @@ export function FileViewer({ shown, prefs, scroll, onOpen, resting, download, la
 
   const name = baseName(path);
   const card = (
-    <div className="igni-files-state">
-      <FileTypeIcon name={name} size={30} />
-      <p className="igni-files-state-title">{labels.noPreview}</p>
+    <ScreenState icon={<FileTypeIcon name={name} size={30} />} title={labels.noPreview}>
       {download && (
         <>
           <p>{labels.noPreviewHint}</p>
           {download}
         </>
       )}
-    </div>
+    </ScreenState>
   );
 
-  if (shown.state === "none") return <p className="igni-files-state">{resting}</p>;
+  if (shown.state === "none") {
+    return (
+      <ScreenState icon={<FileIcon size={28} />}>{resting}</ScreenState>
+    );
+  }
   if (shown.state === "loading") {
     return (
       <div className="igni-files-loading">
@@ -90,9 +117,12 @@ export function FileViewer({ shown, prefs, scroll, onOpen, resting, download, la
   }
   if (shown.state === "failed") {
     return (
-      <div className="igni-files-state">
+      <ScreenState>
         <ErrorNote>{shown.message}</ErrorNote>
-      </div>
+        <Button size="sm" onClick={onRetry}>
+          {labels.tryAgain}
+        </Button>
+      </ScreenState>
     );
   }
   if (shown.state === "binary") return card;
@@ -128,7 +158,11 @@ export function FileViewer({ shown, prefs, scroll, onOpen, resting, download, la
             {i + 1}
           </span>
           {/* highlight.js escaped the file's text; the only markup is its own token spans. */}
-          <code className="igni-files-line-text" dangerouslySetInnerHTML={{ __html: html || "<br>" }} />
+          <code
+            className="igni-files-line-text"
+            style={hangs[i] ? { paddingLeft: `${hangs[i]}ch`, textIndent: `-${hangs[i]}ch` } : undefined}
+            dangerouslySetInnerHTML={{ __html: html || "<br>" }}
+          />
         </div>
       ))}
     </div>

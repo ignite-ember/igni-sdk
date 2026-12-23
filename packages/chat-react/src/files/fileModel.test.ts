@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { browse, classify, entriesFor, find, findFiles, imageDataUrl, looksBinary, parentDir, readQuery, subsequence } from "./fileModel.js";
+import { browse, classify, find, findFiles, imageDataUrl, looksBinary, parentDir, subsequence } from "./fileModel.js";
 
 const PATHS = [
   "alembic.ini",
@@ -17,14 +17,14 @@ const PATHS = [
 ];
 
 describe("browse", () => {
-  it("lists one folder's immediate children, folders first then files", () => {
+  it("lists one folder's immediate children, folders first then files, hidden names last", () => {
     const rows = browse(PATHS, "");
     expect(rows.map((r) => `${r.kind}:${r.name}`)).toEqual([
       "dir:app",
       "dir:tools",
-      "file:.coverage",
       "file:alembic.ini",
       "file:CHANGELOG.md",
+      "file:.coverage",
     ]);
   });
 
@@ -91,31 +91,6 @@ describe("find", () => {
   });
 });
 
-describe("readQuery", () => {
-  it("treats a slash as a path and no-slash text as a global find", () => {
-    expect(readQuery("")).toEqual({ dir: "", term: "", mode: "browse" });
-    expect(readQuery("app/")).toEqual({ dir: "app", term: "", mode: "browse" });
-    expect(readQuery("app/con")).toEqual({ dir: "app", term: "con", mode: "browse" });
-    expect(readQuery("config")).toEqual({ dir: "", term: "config", mode: "find" });
-  });
-
-  it("ignores a leading slash so /app and app browse the same folder", () => {
-    expect(readQuery("/app/")).toEqual({ dir: "app", term: "", mode: "browse" });
-  });
-});
-
-describe("entriesFor", () => {
-  it("browses a folder filtered by the trailing term", () => {
-    const { rows } = entriesFor(PATHS, "app/con", 50);
-    expect(rows.map((r) => r.name)).toEqual(["config.py"]);
-  });
-
-  it("finds across the whole project when the box holds no slash", () => {
-    const { rows } = entriesFor(PATHS, "routes", 50);
-    expect(rows.map((r) => r.path)).toContain("app/api/routes.py");
-  });
-});
-
 describe("folders no file lives in", () => {
   const FOLDERS = ["made", "app/empty", "app/empty/deeper"];
 
@@ -130,11 +105,6 @@ describe("folders no file lives in", () => {
   it("a folder named by both a file and the folder list is one row", () => {
     const rows = browse(PATHS, "", ["app"]).filter((r) => r.name === "app");
     expect(rows).toHaveLength(1);
-  });
-
-  it("entriesFor browses folders but a find term still finds only files", () => {
-    expect(entriesFor(PATHS, "", 100, FOLDERS).rows.some((r) => r.path === "made")).toBe(true);
-    expect(entriesFor(PATHS, "made", 100, FOLDERS).rows).toEqual([]);
   });
 });
 

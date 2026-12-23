@@ -57,29 +57,71 @@ const rowSoon = async (name: string) => within(await screen.findByRole("navigati
 const search = () => screen.getByLabelText<HTMLInputElement>("Search files…");
 const button = (name: string) => screen.getByRole("button", { name });
 const tabs = () => screen.queryAllByRole("tab").map((tab) => tab.textContent);
+const step = (name: string) => within(screen.getByRole("list", { name: "Folder" })).getByRole("button", { name });
+const way = () => {
+  const list = screen.queryByRole("list", { name: "Folder" });
+  return list ? within(list).getAllByRole("button").map((b) => b.textContent) : [];
+};
 const settle = () => act(async () => new Promise((r) => setTimeout(r, FRESH_DEBOUNCE_MS + 30)));
 
 describe("the navigator", () => {
-  it("walks into folders and out, with the keyboard on the first row", async () => {
+  it("walks into folders and back by the path above them, the keyboard following", async () => {
     show(fake());
     fireEvent.click(await rowSoon("src"));
-    expect(document.activeElement).toBe(button("Up one folder"));
+    expect(document.activeElement).toBe(row("lib"));
     fireEvent.click(row("lib"));
-    expect(row("util.ts")).toBeTruthy();
-    fireEvent.click(button("Up one folder"));
-    expect(row("app.ts")).toBeTruthy();
-    fireEvent.click(button("Up one folder"));
-    expect(row("README.md")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Up one folder" })).toBeNull();
+    expect(document.activeElement).toBe(row("util.ts"));
+    expect(way()).toEqual(["Project", "src", "lib"]);
+    expect(step("lib").getAttribute("aria-current")).toBe("location");
+    fireEvent.click(step("src"));
+    // The folder just left is where the keyboard is.
+    expect(document.activeElement).toBe(row("lib"));
+    fireEvent.click(step("Project"));
+    expect(document.activeElement).toBe(row("src"));
+    expect(way()).toEqual(["Project"]);
   });
 
-  it("finds files anywhere, each with its folder, and walks a typed path", async () => {
+  it("slides the way it was walked, and a list found by searching just appears", async () => {
+    const { container } = show(fake());
+    fireEvent.click(await rowSoon("src"));
+    const slid = () => container.querySelector<HTMLElement>(".igni-files-list")?.dataset.enter;
+    expect(slid()).toBe("forward");
+    fireEvent.click(step("Project"));
+    expect(slid()).toBe("back");
+    fireEvent.change(search(), { target: { value: "util" } });
+    expect(slid()).toBeUndefined();
+  });
+
+  it("is walked with the arrow keys, from the search box and back to it", async () => {
+    show(fake());
+    await rowSoon("src");
+    const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+    search().focus();
+    press("ArrowDown");
+    expect(document.activeElement).toBe(row("src"));
+    press("ArrowRight");
+    expect(document.activeElement).toBe(row("lib"));
+    press("ArrowDown");
+    expect(document.activeElement).toBe(row("app.ts"));
+    press("ArrowDown");
+    expect(document.activeElement).toBe(row("app.ts"));
+    press("Home");
+    expect(document.activeElement).toBe(row("lib"));
+    press("End");
+    expect(document.activeElement).toBe(row("app.ts"));
+    press("ArrowLeft");
+    expect(document.activeElement).toBe(row("src"));
+    press("ArrowUp");
+    expect(document.activeElement).toBe(search());
+  });
+
+  it("finds files anywhere, each with its folder, and says how many", async () => {
     show(fake());
     await rowSoon("src");
     fireEvent.change(search(), { target: { value: "util" } });
     expect(within(screen.getByRole("button", { name: /util\.ts/ })).getByText("src/lib")).toBeTruthy();
-    fireEvent.change(search(), { target: { value: "src/a" } });
-    expect(row("app.ts")).toBeTruthy();
+    expect(screen.getByText("1 file")).toBeTruthy();
+    expect(way()).toEqual([]);
     fireEvent.change(search(), { target: { value: "nothing-here" } });
     expect(screen.getByText("No files match.")).toBeTruthy();
     fireEvent.click(button("Clear search"));
@@ -143,6 +185,26 @@ describe("open files", () => {
     fireEvent.click(button("Close Notes.txt"));
     expect(screen.getByText("Pick a file to read it.")).toBeTruthy();
     expect(tabs()).toEqual([]);
+  });
+
+  it("tells two files of one name apart by their folders", async () => {
+    show(fake({ list: async () => ({ paths: ["index.ts", "src/index.ts", "a.md"], total: 3 }) }));
+    fireEvent.click(await rowSoon("index.ts"));
+    fireEvent.click(row("src"));
+    fireEvent.click(row("index.ts"));
+    fireEvent.click(step("Project"));
+    fireEvent.click(row("a.md"));
+    expect(tabs()).toEqual(["index.tsProject", "index.tssrc", "a.md"]);
+  });
+
+  it("reads a file again on Try again", async () => {
+    const readText = vi.fn<FilesTransport["readText"]>().mockRejectedValueOnce(new Error("timed out"));
+    readText.mockResolvedValue({ contents: "back", size: 4 });
+    show(fake({ readText }));
+    fireEvent.click(await rowSoon("Notes.txt"));
+    await screen.findByText("timed out");
+    fireEvent.click(button("Try again"));
+    expect(await screen.findByText("back")).toBeTruthy();
   });
 
   it("follows a link to another file, with the navigator beside it", async () => {
@@ -411,8 +473,33 @@ describe("download and upload", () => {
     });
     expect((await screen.findByRole("alert")).textContent).toBe("x.bin: full");
     expect(onUploaded.mock.calls).toEqual([["attachments/hi.txt"]]);
-    expect(screen.getByText("Uploaded hi.txt.")).toBeTruthy();
+    expect(screen.getByText(/^Uploaded hi\.txt for this session/)).toBeTruthy();
     expect(transport.list).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes its note away by itself, and an error only when it is dismissed", async () => {
+    const upload = vi.fn(async (file: File) =>
+      file.name === "x.bin" ? Promise.reject(new Error("full")) : { path: file.name, size: 1 },
+    );
+    show(fake({ upload }));
+    await rowSoon("src");
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Files to upload"), {
+          target: { files: [new File(["x"], "x.bin"), new File(["hi"], "hi.txt")] },
+        });
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(screen.getByText(/^Uploaded hi/)).toBeTruthy();
+      await act(() => vi.advanceTimersByTimeAsync(4000));
+      expect(screen.queryByText(/^Uploaded hi/)).toBeNull();
+      expect(screen.getByRole("alert").textContent).toBe("x.bin: full");
+      fireEvent.click(button("Dismiss"));
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("has no Upload when read-only or when the transport cannot upload", async () => {
@@ -426,31 +513,76 @@ describe("download and upload", () => {
   });
 });
 
+describe("dropped files", () => {
+  const dragged = (...files: File[]) => ({ dataTransfer: { types: ["Files"], files, dropEffect: "" } });
+  const body = (container: HTMLElement) => container.querySelector(".igni-files-body")!;
+
+  it("are uploaded, with the pane saying so while they hover", async () => {
+    const transport = fake();
+    const { container } = show(transport);
+    await rowSoon("src");
+    fireEvent.dragOver(body(container), dragged());
+    expect(screen.getByText("Drop files to upload")).toBeTruthy();
+    fireEvent.drop(body(container), dragged(new File(["hi"], "hi.txt")));
+    expect(screen.queryByText("Drop files to upload")).toBeNull();
+    expect(await screen.findByText(/^Uploaded hi\.txt for this session/)).toBeTruthy();
+    expect(transport.upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("are not taken where nothing may be uploaded", async () => {
+    const transport = fake();
+    const { container } = show(transport, { readOnly: true });
+    await rowSoon("src");
+    fireEvent.dragOver(body(container), dragged());
+    expect(screen.queryByText("Drop files to upload")).toBeNull();
+    fireEvent.drop(body(container), dragged(new File(["hi"], "hi.txt")));
+    expect(transport.upload).not.toHaveBeenCalled();
+  });
+});
+
 describe("the narrow form", () => {
   it("is the navigator or one file, the keyboard following, and the search kept on the way back", async () => {
     show(fake(), { layout: "compact" });
     await rowSoon("src");
     fireEvent.change(search(), { target: { value: "util" } });
     fireEvent.click(screen.getByRole("button", { name: /util\.ts/ }));
-    expect(await screen.findByRole("article", { name: "util.ts" })).toBeTruthy();
+    const article = await screen.findByRole("article", { name: "util.ts" });
     expect(screen.queryByRole("navigation")).toBeNull();
-    expect(document.activeElement).toBe(button("Back"));
-    fireEvent.click(button("Back"));
+    expect(screen.getByRole("heading", { name: "util.ts" })).toBeTruthy();
+    expect(screen.getByText("src/lib")).toBeTruthy();
+    expect(document.activeElement).toBe(article);
+    fireEvent.click(button("Back to Files"));
     expect(search().value).toBe("util");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /util\.ts/ }));
   });
 
-  it("shows tabs from the second file on, and goes back once the last is closed", async () => {
+  it("shows one file with no tabs, and goes back to its folder after a link", async () => {
     show(fake(), { layout: "compact" });
     fireEvent.click(await rowSoon("README.md"));
     fireEvent.click(await screen.findByRole("link", { name: "util" }));
-    await screen.findByRole("tabpanel", { name: "util.ts" });
-    expect(tabs()).toEqual(["README.md", "util.ts"]);
-    fireEvent.click(button("Close util.ts"));
-    await screen.findByRole("article", { name: "README.md" });
+    await screen.findByRole("article", { name: "util.ts" });
     expect(tabs()).toEqual([]);
-    fireEvent.click(button("Back"));
-    expect(row("README.md")).toBeTruthy();
+    fireEvent.click(button("Back to Files"));
+    expect(document.activeElement).toBe(row("util.ts"));
+  });
+
+  it("keeps what can be done with a file in its menu", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    show(fake(), { layout: "compact" });
+    fireEvent.click(await rowSoon("README.md"));
+    await screen.findByRole("heading", { name: "Hello" });
+    const pick = (name: string) => {
+      fireEvent.click(button("View options"));
+      fireEvent.click(screen.getByRole("menuitem", { name }));
+    };
+    pick("Source");
+    expect(screen.queryByRole("heading", { name: "Hello" })).toBeNull();
+    pick("Copy path");
+    expect(writeText).toHaveBeenLastCalledWith("README.md");
+    expect(await screen.findByText("Copied.")).toBeTruthy();
+    pick("Copy contents");
+    expect(writeText).toHaveBeenLastCalledWith("# Hello\n\n[util](src/lib/util.ts)");
   });
 
   it("slides between its sides, but not as it first appears", async () => {
@@ -458,7 +590,7 @@ describe("the narrow form", () => {
     const side = () => container.querySelector(".igni-files-side")?.getAttribute("data-enter");
     fireEvent.click(await rowSoon("Notes.txt"));
     expect(side()).toBe("forward");
-    fireEvent.click(button("Back"));
+    fireEvent.click(button("Back to Files"));
     expect(side()).toBe("back");
     cleanup();
     const again = show(fake(), { layout: "compact" });

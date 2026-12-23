@@ -1,13 +1,14 @@
 "use client";
-/** The open terminals: their tabs, the shown one's screen, and what a person can do when it ended or failed. */
+/** The shown terminal's screen, and what a person can do when it ended or failed. */
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { TerminalIcon } from "../Icons.js";
 import { Button } from "../page/Button.js";
-import { ClosableTabs, tabId } from "../screens/ClosableTabs.js";
-import { Skeleton } from "../screens/parts.js";
+import { tabId } from "../screens/ClosableTabs.js";
+import { ScreenState, Skeleton } from "../screens/parts.js";
 import type { TerminalLabels } from "./labels.js";
-import type { TerminalManager } from "./terminalManager.js";
+import type { TerminalManager, TerminalsSnapshot } from "./terminalManager.js";
 import { TouchKeys } from "./TouchKeys.js";
 
 /** How long a resize settles before igni is told the new size. */
@@ -17,20 +18,22 @@ export const RESIZE_DEBOUNCE_MS = 120;
 export interface TerminalPaneProps {
   /** The chat's terminals. */
   manager: TerminalManager;
+  /** What they are doing now. */
+  snap: TerminalsSnapshot;
+  /** The start of the element ids, which the row of tabs shares. */
+  id: string;
   /** Every word shown. */
   labels: TerminalLabels;
-  /** Whether several terminals may be open. */
-  tabs: boolean;
+  /** Whether the header shows the row of tabs, whose panel this is. */
+  tabbed: boolean;
   /** Whether a touch screen gets the keys its keyboard lacks. */
   keys: boolean;
 }
 
-/** The chat's terminals, one shown. */
-export function TerminalPane({ manager, labels, tabs, keys }: TerminalPaneProps) {
-  const snap = useSyncExternalStore(manager.subscribe, manager.snapshot, manager.snapshot);
+/** The chat's shown terminal. */
+export function TerminalPane({ manager, snap, id, labels, tabbed, keys }: TerminalPaneProps) {
   const host = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState(false);
-  const id = useId();
   const active = snap.tabs.find((t) => t.key === snap.activeKey) ?? null;
   const hasActive = active !== null;
 
@@ -90,39 +93,23 @@ export function TerminalPane({ manager, labels, tabs, keys }: TerminalPaneProps)
   const phase = active?.phase;
   return (
     <>
-      {tabs && snap.tabs.length > 0 && (
-        <ClosableTabs
-          id={id}
-          label={labels.terminals}
-          closeLabel={labels.close}
-          value={active ? String(active.key) : null}
-          tabs={snap.tabs.map((t) => ({
-            key: String(t.key),
-            label: t.label,
-            note: t.phase.kind === "exited" ? labels.exited : undefined,
-            title: t.phase.kind === "open" ? t.phase.cwd : undefined,
-          }))}
-          onChange={(key, pointer) => manager.activate(Number(key), pointer)}
-          onClose={(key) => manager.closeTab(Number(key))}
-        />
-      )}
       {active ? (
         <div
           ref={host}
           className="igni-terminal-host"
-          role={tabs ? "tabpanel" : "group"}
+          data-entered={hint || undefined}
+          role={tabbed ? "tabpanel" : "group"}
           id={`${id}-panel`}
-          aria-labelledby={tabs ? tabId(id, String(active.key)) : undefined}
-          aria-label={tabs ? undefined : labels.title}
+          aria-labelledby={tabbed ? tabId(id, String(active.key)) : undefined}
+          aria-label={tabbed ? undefined : labels.title}
           aria-describedby={`${id}-leave`}
         />
       ) : (
-        <div className="igni-terminal-empty">
-          <p>{labels.empty}</p>
+        <ScreenState icon={<TerminalIcon size={28} />} title={labels.empty}>
           <Button size="sm" onClick={() => manager.newTab()}>
             {labels.newTerminal}
           </Button>
-        </div>
+        </ScreenState>
       )}
       <span id={`${id}-leave`} className="igni-terminal-leave" data-shown={hint || undefined}>
         {labels.leaveHint}
@@ -155,7 +142,7 @@ export function TerminalPane({ manager, labels, tabs, keys }: TerminalPaneProps)
           </Button>
         </div>
       )}
-      {active && keys && <TouchKeys manager={manager} labels={labels} />}
+      {active && keys && <TouchKeys manager={manager} ctrl={snap.ctrl} labels={labels} />}
     </>
   );
 }

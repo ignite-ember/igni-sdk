@@ -6,7 +6,7 @@
  * layout picked from the frame's own width, as `<Chat>` picks its own.
  */
 
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { ChevronLeftIcon } from "../Icons.js";
@@ -86,6 +86,8 @@ export interface ScreenFrameProps extends ScreenLook {
   tabs?: PerLayout<ReactNode>;
   /** The view opened from the list, which the header then names with one button back; `null` or left out for none. */
   nested?: PerLayout<ScreenNested | null | undefined>;
+  /** Hears the keys pressed in the screen, its header and its actions, wherever a host draws those. */
+  onKeyDown?: (event: KeyboardEvent, compact: boolean) => void;
   /** The screen's body, given whether the frame is compact. */
   children: (compact: boolean) => ReactNode;
 }
@@ -107,7 +109,7 @@ function useHostedNested(nested: ScreenNested | null): boolean {
 }
 
 /** A screen's root: the chat's tokens and theme, a header, and a body that knows its layout. */
-export function ScreenFrame({ title, actions, tabs, nested, children, theme, tokens, layout = "auto", className }: ScreenFrameProps) {
+export function ScreenFrame({ title, actions, tabs, nested, onKeyDown, children, theme, tokens, layout = "auto", className }: ScreenFrameProps) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const compact = isCompact(layout, useElementWidth(root));
   const elsewhere = useContext(ScreenActionsContext);
@@ -123,6 +125,7 @@ export function ScreenFrame({ title, actions, tabs, nested, children, theme, tok
       data-layout={compact ? "compact" : "full"}
       style={tokenStyle(tokens)}
       aria-label={title}
+      onKeyDown={onKeyDown && ((e) => onKeyDown(e, compact))}
     >
       <header className="igni-screen-head" data-tabs={beside ? "" : undefined} data-nested={inner ? "" : undefined}>
         {inner && !hosted && (

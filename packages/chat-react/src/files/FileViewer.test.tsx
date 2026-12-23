@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FileViewer } from "./FileViewer.js";
+import { FileViewer, hangOf } from "./FileViewer.js";
 import { FILES_LABELS } from "./labels.js";
 import { DEFAULT_PREFS, type FilesPrefs } from "./useFilesPrefs.js";
 import type { ShownFile } from "./useProject.js";
@@ -27,6 +27,7 @@ function viewer(shown: ShownFile, scroll = new Map<string, number>(), prefs: Par
       prefs={{ ...DEFAULT_PREFS, ...prefs }}
       scroll={scroll}
       onOpen={opened}
+      onRetry={() => undefined}
       resting="Pick one"
       download={<button>Download</button>}
       labels={FILES_LABELS}
@@ -40,6 +41,15 @@ function laidOut() {
 }
 
 const pane = (name: string) => screen.getByRole("group", { name });
+
+describe("a wrapped line", () => {
+  it("hangs under its own indent, with a limit", () => {
+    expect(hangOf("plain", 2)).toBe(0);
+    expect(hangOf("    four", 2)).toBe(4);
+    expect(hangOf("\t\ttabs", 4)).toBe(8);
+    expect(hangOf(" ".repeat(60) + "far", 2)).toBe(16);
+  });
+});
 
 describe("where a file is scrolled to", () => {
   it("lands on the heading a link into another file names, not where that file was left", () => {
