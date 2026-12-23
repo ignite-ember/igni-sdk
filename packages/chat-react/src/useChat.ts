@@ -17,16 +17,65 @@ type Action =
   | { type: "answered"; itemId: number; decisions: ApprovalDecision[] }
   | { type: "unanswered"; itemId: number }
   | { type: "stopped" }
-  | { type: "opened"; turns: HistoryTurn[] }
+  | { type: "leaving"; clear: boolean }
+  | { type: "opened"; turns: HistoryTurn[]; typed: Prompt[]; last: boolean }
+  | { type: "stayed"; text: string; typed: Prompt[]; last: boolean }
   | { type: "failed"; text: string }
   | { type: "refused"; text: string };
+
+interface Prompt {
+  text: string;
+  attachments: Attachment[];
+}
+
+/** The page on its way to another thread, one switch after another. */
+interface Switch {
+  /** The prompts typed since: the thread being opened gets them. */
+  typed: Prompt[];
+  /** Whether the thread opened. */
+  done: Promise<boolean>;
+}
+
+/** The open thread's chat and, while the page moves on, what is shown in its place. */
+interface View {
+  chat: ChatState;
+  leaving: { clear: boolean; typed: Prompt[] } | null;
+}
+
+const NOT_SENT = "Your message was not sent.";
+
+const withPrompts = (state: ChatState, prompts: Prompt[]) =>
+  prompts.reduce((on, prompt) => sent(on, prompt.text, prompt.attachments), state);
 
 /** A further fold for events the package does not draw itself: the
  *  `visualize` entry's `foldVisualizeEvent`, or a host's own. */
 export type Fold = (state: ChatState, event: ChatEvent) => ChatState;
 
+function shown({ chat, leaving }: View): ChatState {
+  return leaving ? withPrompts(leaving.clear ? EMPTY : chat, leaving.typed) : chat;
+}
+
+function viewReducer(view: View, action: Action, fold?: Fold): View {
+  const { chat, leaving } = view;
+  switch (action.type) {
+    case "leaving":
+      return { chat, leaving: { clear: action.clear, typed: [] } };
+    case "sent": {
+      if (!leaving) break;
+      const { text, attachments } = action;
+      return { chat, leaving: { ...leaving, typed: [...leaving.typed, { text, attachments }] } };
+    }
+    case "opened":
+    case "stayed":
+      return { chat: chatReducer(chat, action, fold), leaving: action.last ? null : leaving };
+  }
+  return { chat: chatReducer(chat, action, fold), leaving };
+}
+
 function chatReducer(state: ChatState, action: Action, fold?: Fold): ChatState {
   switch (action.type) {
+    case "leaving":
+      return state;
     case "event": {
       const next = reduce(state, action.event);
       return fold ? fold(next, action.event) : next;
@@ -40,7 +89,12 @@ function chatReducer(state: ChatState, action: Action, fold?: Fold): ChatState {
     case "stopped":
       return interrupted(state, "cancelled");
     case "opened":
-      return fromHistory(action.turns);
+      return withPrompts(fromHistory(action.turns), action.typed);
+    case "stayed": {
+      const said = reduce(withPrompts(state, action.typed), { type: "error", text: action.text });
+      const all = action.typed.length ? reduce(said, { type: "error", text: NOT_SENT }) : said;
+      return { ...all, running: state.running };
+    }
     case "failed":
       return reduce({ ...state, running: false }, { type: "error", text: action.text });
     case "refused":
@@ -93,8 +147,9 @@ export interface UseChatOptions {
 /** The conversation over one transport: its state and every action on it. */
 export function useChat(transport: ChatTransport, options: UseChatOptions = {}): ChatController {
   const { fold } = options;
-  const reducer = useCallback((state: ChatState, action: Action) => chatReducer(state, action, fold), [fold]);
-  const [state, dispatch] = useReducer(reducer, EMPTY);
+  const reducer = useCallback((view: View, action: Action) => viewReducer(view, action, fold), [fold]);
+  const [view, dispatch] = useReducer(reducer, { chat: EMPTY, leaving: null });
+  const state = useMemo(() => shown(view), [view]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [threadId, setThreadId] = useState<string | null>(null);
   const lastPrompt = useRef("");
@@ -112,24 +167,62 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
     [transport],
   );
 
-  // A thread being opened or made: what is sent meanwhile goes to it, once the backend has switched.
-  const switching = useRef<Promise<unknown> | null>(null);
-  const switched = useCallback(async () => {
-    while (switching.current) await switching.current.catch(() => {});
+  // The newest switch still going, and the thread the backend is in (`threadId` is the one on screen).
+  const switching = useRef<Switch | null>(null);
+  const current = useRef<string | null>(null);
+
+  /** Move the page to another thread, after any switch still going; one refused leaves it where it was. */
+  const switchTo = useCallback(async (clear: boolean, open: () => Promise<{ id: string | null; turns: HistoryTurn[] }>) => {
+    const before = switching.current?.done;
+    const typed: Prompt[] = [];
+    dispatch({ type: "leaving", clear });
+    if (clear) setThreadId(null);
+    const mine: Switch = {
+      typed,
+      done: (async () => {
+        await before;
+        let last = true;
+        try {
+          const { id, turns } = await open();
+          current.current = id;
+          last = switching.current?.typed === typed;
+          dispatch({ type: "opened", turns, typed, last });
+          return true;
+        } catch (error) {
+          last = switching.current?.typed === typed;
+          dispatch({ type: "stayed", text: messageOf(error), typed, last });
+          return false;
+        } finally {
+          if (last) {
+            switching.current = null;
+            setThreadId(current.current);
+          }
+        }
+      })(),
+    };
+    switching.current = mine;
+    return mine.done;
+  }, []);
+
+  /** Show a prompt at once and hand it to the backend, once the thread it was typed for is open. */
+  const deliver = useCallback(async (prompt: Prompt, command: () => Promise<void>) => {
+    lastPrompt.current = prompt.text;
+    dispatch({ type: "sent", ...prompt });
+    const going = switching.current;
+    if (going) {
+      going.typed.push(prompt);
+      if (!(await going.done)) return;
+    }
+    try {
+      await command();
+    } catch (error) {
+      dispatch({ type: "failed", text: messageOf(error) });
+    }
   }, []);
 
   const send = useCallback(
-    async (text: string, attachments: Attachment[] = []) => {
-      lastPrompt.current = text;
-      dispatch({ type: "sent", text, attachments });
-      try {
-        if (switching.current) await switched();
-        await transport.send(text, attachments);
-      } catch (error) {
-        dispatch({ type: "failed", text: messageOf(error) });
-      }
-    },
-    [transport, switched],
+    (text: string, attachments: Attachment[] = []) => deliver({ text, attachments }, () => transport.send(text, attachments)),
+    [transport, deliver],
   );
 
   /** Runs a command; a refusal is said in the conversation. */
@@ -160,6 +253,8 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
   const stop = useCallback(
     () =>
       attempt(async () => {
+        // What is on screen to stop is a prompt that has not left yet.
+        if (switching.current?.typed.length && !(await switching.current.done)) return;
         await transport.cancel();
         dispatch({ type: "stopped" });
       }),
@@ -167,14 +262,9 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
   );
 
   const retry = useCallback(async () => {
-    if (!lastPrompt.current) return;
-    dispatch({ type: "sent", text: lastPrompt.current, attachments: [] });
-    try {
-      await transport.retry(lastPrompt.current);
-    } catch (error) {
-      dispatch({ type: "failed", text: messageOf(error) });
-    }
-  }, [transport]);
+    const text = lastPrompt.current;
+    if (text) await deliver({ text, attachments: [] }, () => transport.retry(text));
+  }, [transport, deliver]);
 
   const upload = useCallback((file: File) => transport.upload(file), [transport]);
 
@@ -187,42 +277,19 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
   );
 
   const openThread = useCallback(
-    (id: string) =>
-      attempt(async () => {
-        if (!transport.openThread) return;
-        const opening = transport.openThread(id);
-        switching.current = opening;
-        try {
-          const turns = await opening;
-          setThreadId(id);
-          dispatch({ type: "opened", turns });
-        } finally {
-          if (switching.current === opening) switching.current = null;
-        }
-      }),
-    [transport, attempt],
+    async (id: string) => {
+      const open = transport.openThread?.bind(transport);
+      if (open) await switchTo(false, async () => ({ id, turns: await open(id) }));
+    },
+    [transport, switchTo],
   );
 
-  const newThread = useCallback(
-    () =>
-      attempt(async () => {
-        if (!transport.newThread) return;
-        // Cleared now, not when the backend answers: a prompt typed meanwhile belongs to the new thread.
-        dispatch({ type: "opened", turns: [] });
-        setThreadId(null);
-        const making = transport.newThread();
-        switching.current = making;
-        let made: Awaited<typeof making>;
-        try {
-          made = await making;
-        } finally {
-          if (switching.current === making) switching.current = null;
-        }
-        if (made && made.session_id) setThreadId(made.session_id);
-        if (transport.listThreads) setThreads(await transport.listThreads());
-      }),
-    [transport, attempt],
-  );
+  const newThread = useCallback(async () => {
+    const make = transport.newThread?.bind(transport);
+    if (!make) return;
+    // Cleared now, not when the backend answers: a prompt typed meanwhile belongs to the new thread.
+    if (await switchTo(true, async () => ({ id: (await make())?.session_id ?? null, turns: [] }))) await refreshThreads();
+  }, [transport, switchTo, refreshThreads]);
 
   const decidePlan = useCallback(
     (runId: string, decision: "approve" | "dismiss") =>

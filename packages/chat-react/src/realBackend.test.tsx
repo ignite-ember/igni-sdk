@@ -5,7 +5,7 @@
  * before the approve call returns, a thread switch still in flight when the
  * person types, and a thread list that has to be read again after a run.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -31,6 +31,7 @@ vi.mock("react-virtuoso", async () => {
 import { Chat } from "./Chat.js";
 import type { ChatEvent } from "./events.js";
 import type { ChatTransport } from "./transport.js";
+import { useChat } from "./useChat.js";
 
 afterEach(cleanup);
 
@@ -207,5 +208,157 @@ describe("the thread list", () => {
     t.emit({ type: "run_completed", run_id: "r1" });
     await waitFor(() => expect(screen.getByText("First")).toBeTruthy());
     expect(t.listThreads).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a prompt typed while another thread is opening on screen, under that thread's turns", async () => {
+    const t = new Backend();
+    let opened!: () => void;
+    t.openThread.mockImplementation(
+      () => new Promise((resolve) => (opened = () => resolve([{ role: "user", content: "an earlier question" }] as never))),
+    );
+    render(<Chat transport={t} />);
+    await waitFor(() => expect(screen.getByText("First")).toBeTruthy());
+    await act(async () => {
+      fireEvent.click(screen.getByText("First"));
+    });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "there" } });
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText("Send"));
+    });
+    await act(async () => opened());
+    await waitFor(() => expect(t.send).toHaveBeenCalledOnce());
+    expect(screen.getByText("an earlier question")).toBeTruthy();
+    expect(screen.getAllByText("there")).toHaveLength(1);
+  });
+
+  it("goes back to the open thread when a new one is refused, and sends nothing to it", async () => {
+    const t = new Backend();
+    let refuse!: () => void;
+    t.newThread.mockImplementation(() => new Promise((_, reject) => (refuse = () => reject(new Error("no room")))));
+    render(<Chat transport={t} />);
+    await waitFor(() => expect(screen.getByText("First")).toBeTruthy());
+    t.emit({ type: "content_delta", text: "an old answer" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "hello" } });
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText("Send"));
+    });
+    await act(async () => refuse());
+    await waitFor(() => expect(screen.getByText("an old answer")).toBeTruthy());
+    expect(screen.getByText("no room")).toBeTruthy();
+    expect(screen.getAllByText("hello")).toHaveLength(1);
+    expect(screen.getByText(/message was not sent/)).toBeTruthy();
+    expect(t.send).not.toHaveBeenCalled();
+  });
+
+  it("opens one thread at a time, so the last one asked for is the one shown", async () => {
+    const t = new Backend();
+    const settle: (() => void)[] = [];
+    t.listThreads.mockResolvedValue([
+      { session_id: "s1", name: "First" },
+      { session_id: "s2", name: "Second" },
+    ]);
+    t.openThread.mockImplementation((async (id: string) => {
+      await new Promise<void>((resolve) => settle.push(resolve));
+      return [{ role: "user", content: `from ${id}` }];
+    }) as never);
+    render(<Chat transport={t} />);
+    await waitFor(() => expect(screen.getByText("Second")).toBeTruthy());
+    await act(async () => {
+      fireEvent.click(screen.getByText("First"));
+      fireEvent.click(screen.getByText("Second"));
+    });
+    expect(settle).toHaveLength(1);
+    await act(async () => settle[0]!());
+    await waitFor(() => expect(settle).toHaveLength(2));
+    await act(async () => settle[1]!());
+    await waitFor(() => expect(screen.getByText("from s2")).toBeTruthy());
+    expect(screen.getByText("Second").closest("button")?.getAttribute("aria-current")).toBe("true");
+  });
+
+  describe("through useChat", () => {
+    /** Each switch waits until it is settled by hand, in the order the backend got them. */
+    function slow() {
+      const t = new Backend();
+      const calls: string[] = [];
+      const settle: ((error?: string) => void)[] = [];
+      const wait = <T,>(answer: T) =>
+        new Promise<T>((resolve, reject) => settle.push((error) => (error ? reject(new Error(error)) : resolve(answer))));
+      t.openThread.mockImplementation(((id: string) => (calls.push(`open ${id}`), wait([{ role: "user", content: `in ${id}` }]))) as never);
+      t.newThread.mockImplementation(() => (calls.push("new"), wait({ session_id: "s-new" })));
+      t.send.mockImplementation((async (text: string) => void calls.push(`send ${text}`)) as never);
+      t.retry.mockImplementation((async (text: string) => void calls.push(`retry ${text}`)) as never);
+      t.cancel.mockImplementation(async () => void calls.push("cancel"));
+      const { result } = renderHook(() => useChat(t));
+      const texts = () => result.current.state.items.map((it) => ("text" in it ? it.text : it.kind));
+      return { t, calls, settle, chat: result, texts };
+    }
+
+    it("sends each prompt to the thread it was typed for", async () => {
+      const { calls, settle, chat, texts } = slow();
+      await act(async () => {
+        void chat.current.openThread("a");
+        void chat.current.send("for a");
+        void chat.current.openThread("b");
+        void chat.current.send("for b");
+      });
+      expect(calls).toEqual(["open a"]);
+      await act(async () => settle[0]!());
+      expect(calls).toEqual(["open a", "send for a", "open b"]);
+      await act(async () => settle[1]!());
+      expect(calls).toEqual(["open a", "send for a", "open b", "send for b"]);
+      expect(texts()).toEqual(["in b", "for b"]);
+      expect(chat.current.threadId).toBe("b");
+    });
+
+    it("tries again, and stops, only once the switch is over", async () => {
+      const { calls, settle, chat } = slow();
+      await act(async () => void chat.current.send("hi"));
+      await act(async () => {
+        void chat.current.openThread("a");
+        void chat.current.retry();
+        void chat.current.stop();
+      });
+      expect(calls).toEqual(["send hi", "open a"]);
+      await act(async () => settle[0]!());
+      expect(calls).toEqual(["send hi", "open a", "retry hi", "cancel"]);
+    });
+
+    it("stops the run on screen at once when nothing was typed since", async () => {
+      const { calls, chat } = slow();
+      await act(async () => void chat.current.openThread("a"));
+      await act(async () => void chat.current.stop());
+      expect(calls).toEqual(["open a", "cancel"]);
+    });
+
+    it("keeps what the open thread said meanwhile, and its run going, when a new one is refused", async () => {
+      const { t, settle, chat, texts } = slow();
+      await act(async () => void chat.current.openThread("a"));
+      await act(async () => settle[0]!());
+      t.emit({ type: "run_started", run_id: "r1" }, { type: "content_delta", text: "one " });
+      await act(async () => void chat.current.newThread());
+      expect(texts()).toEqual([]);
+      expect(chat.current.threadId).toBeNull();
+      t.emit({ type: "content_delta", text: "two" });
+      expect(texts()).toEqual([]);
+      await act(async () => settle[1]!("no room"));
+      expect(texts()).toEqual(["in a", "one two", "no room"]);
+      expect(chat.current.state.running).toBe(true);
+      expect(chat.current.threadId).toBe("a");
+    });
+
+    it("goes on to the next thread when one of two switches is refused", async () => {
+      const { settle, chat, texts } = slow();
+      await act(async () => {
+        void chat.current.openThread("a");
+        void chat.current.openThread("b");
+      });
+      await act(async () => settle[0]!("gone"));
+      await act(async () => settle[1]!());
+      expect(texts()).toEqual(["in b"]);
+      expect(chat.current.threadId).toBe("b");
+    });
   });
 });
