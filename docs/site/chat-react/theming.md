@@ -6,7 +6,7 @@
 
 - **Tokens.** The theme is the `--igni-chat-*` custom properties below. Set them in the host's CSS, on `.igni-chat` or any ancestor, or pass `<Chat tokens={{ accent: "#0a66ff", font: "Inter, sans-serif" }}>`. A token left out keeps igni's value for the theme in use, light or dark. Other variables in `chat.css` are internal and may change.
 - **Light and dark.** Dark by default. For light, set `data-theme="light"` on `.igni-chat` or any ancestor, or pass `<Chat theme="light">`. Tokens set by the host win in both.
-- **Code highlighting.** This takes a highlight.js theme, which the host imports.
+- **Code highlighting.** In the conversation this takes a highlight.js theme, which the host imports. The files screen has its own colours, from the tokens.
 
 | Token | `tokens` key | What it colours or sets |
 |---|---|---|

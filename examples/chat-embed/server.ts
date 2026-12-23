@@ -2,11 +2,11 @@
 // over Server-Sent Events, the page's commands over POST. Run it with
 //   npx tsx examples/chat-embed/server.ts
 // beside an igni the desktop app started (Local, from the project directory),
-// and open http://localhost:5173 (ui/, served by `npx vite examples/chat-embed/ui`).
+// and open http://localhost:5173 (served by `npx vite examples/chat-embed`).
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
-import { IgniClient, Local, relay, RelayRefused, type ChatRelay, type RelayCommand } from "@ignite-ember/igni-client";
+import { IgniClient, Local, relay, RelayRefused, type ChatRelay, type RelayCommand, type Session } from "@ignite-ember/igni-client";
 
 const PORT = Number(process.env.PORT ?? 8787);
 
@@ -29,6 +29,9 @@ const PEOPLE_MAY_READ_FILES = process.env.CHAT_MAY_READ_FILES === "1";
 
 const igni = await new IgniClient(target).connect();
 const pages = new Map<string, { chat: ChatRelay; stream: ServerResponse }>();
+// The session a page was in: a browser opens a dropped stream again by itself, and the
+// page's conversation and shells are still there. A real host forgets it after a while.
+const left = new Map<string, Session>();
 
 async function body(req: IncomingMessage): Promise<RelayCommand> {
   const chunks: Buffer[] = [];
@@ -45,7 +48,7 @@ createServer(async (req, res) => {
     res.end();
   } else if (req.method === "GET" && url.pathname === "/events") {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
-    const session = await igni.sessions.create();
+    const session = left.get(page) ?? (await igni.sessions.create());
     const chat = relay(
       session,
       { send: (event) => void res.write(`data: ${JSON.stringify(event)}\n\n`) },
@@ -61,8 +64,9 @@ createServer(async (req, res) => {
     // The page waits for this before its first command: until now there was no session to carry it.
     res.write(`event: ready\ndata: {}\n\n`);
     req.on("close", () => {
+      left.set(page, chat.current);
       chat.close();
-      pages.delete(page);
+      if (pages.get(page)?.chat === chat) pages.delete(page);
     });
   } else if (req.method === "POST" && url.pathname === "/command") {
     const open = pages.get(page);

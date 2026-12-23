@@ -18,7 +18,7 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 - **`relay` drops the events of a run in a thread the page has left** (they went on drawing in the thread opened next).
 - **`{ type: "new_thread" }`:** `relay` starts a new, empty thread for the page on a session of its own (needs `sessions`).
 
-- **A page's terminals and the project's files through `relay`:** the commands `get_workspace_access`, `terminal_open`, `terminal_list`, `terminal_attach`, `terminal_input`, `terminal_resize`, `terminal_close`, `list_files`, `read_file` and `read_file_bytes`. A page is sent only the output of the terminals it opened or attached itself, though one connection may serve many people. In a cloud VM igni decides both by the VM's profile; `mayUseTerminal` and `mayReadFiles` narrow it per person. **Outside a cloud VM both are off until the host answers `true` in them**, so no page gets a shell on the host's own machine by default. A page reads the project's files only: igni also serves its own data folder, credentials included, so `relay` refuses any path that is not relative to the project.
+- **A page's terminals and the project's files through `relay`:** the commands `get_workspace_access`, `terminal_open`, `terminal_list`, `terminal_attach`, `terminal_input`, `terminal_resize`, `terminal_close`, `list_files`, `read_file` and `read_file_bytes`. A page is sent only the output of the terminals it opened or attached itself, though one connection may serve many people. In a cloud VM igni decides both by the VM's profile; `mayUseTerminal` and `mayReadFiles` narrow it per person. `workspace_connection` tells the page that the way to igni broke or returned, and `workspace_entered` that its conversation changed. **Outside a cloud VM both are off until the host answers `true` in them**, so no page gets a shell on the host's own machine by default. A page reads the project's files only: igni also serves its own data folder, credentials included, so `relay` refuses any path that is not relative to the project.
 - **`RelayRefused.code`** is igni's error code. Send it to the page beside the message: the terminal screen reads from it whether to reattach.
 
 ### `igni-client` (Python and TypeScript)
@@ -26,7 +26,7 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 - **Terminals:** `session.terminal.open/list/attach/input/resize/close`, a person's login shells in the chat's folder.
 - **What the workspace opens:** `session.workspace.access()` says whether the terminal and the project's files are open to this connection, and `workspace_access_changed` that it moved (igni-core 1.0.31).
 - **Security: in a cloud VM igni refuses `session.run_shell()` and the terminal where the VM's profile has the terminal off**, and `session.files.read/read_bytes/search_code` where it has files off. An app's VM has the terminal off until an admin assigns that app a profile with it on. An app that runs `session.run_shell()` today needs such a profile after the upgrade.
-- **`RpcError.code`:** the word igni sent beside its sentence (`refused`, `not_found`, …).
+- **`RpcError.code`:** the word igni sent beside its sentence (`forbidden`, `not_found`, …).
 
 ### `@ignite-ember/chat-react`
 
@@ -35,9 +35,14 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 - **An approval card shows answered as soon as the answer is sent**, and waits again if the backend refuses it. Before, igni's `edit_refused` could arrive before the approve call returned and the card then said "Answered" for a run still waiting.
 - **A prompt typed while a thread is opening or being made goes to that thread**, once the backend has switched; before, it could land in the thread being left. It stays on screen while the thread opens, and says it was not sent if the thread does not open; the page then goes back to the thread it was in. Threads open one at a time, in the order asked for, and a retry waits for them too.
 - **`run_stopped`** ends a run as stopped.
+- **The terminal:** `<Terminal>` from `@ignite-ember/chat-react/terminal` (with `terminal.css` and xterm.js): the conversation's shells as tabs, which outlive a reload or a dropped connection, in a page or in `<ChatLauncher tabs>`.
+- **igni's file viewer in the files screen:** open files as tabs, highlighted code, rendered Markdown with working links, image zoom, PDFs, remembered scroll, word wrap, and a list that follows the disk. `classify` now answers `"pdf"` for a PDF.
+- **Both follow the VM's profile while they are open** and say "Not available here" when it closes them.
 
 ### Examples
 
+- `examples/chat-embed` shows the files and the terminal beside the chat where they are open, and a page whose stream drops comes back to the same conversation.
+- `examples/chat-embed`: `npx vite examples/chat-embed` serves the page; the documented command could not find its script.
 - `examples/chat-embed`: the page's first commands waited for nothing and could reach the backend before it held the page's session ("This page is not connected."); the server now says `ready`, and the transport waits for it.
 
 ## 0.11.1 — 2026-12-23

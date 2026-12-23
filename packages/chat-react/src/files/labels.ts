@@ -72,7 +72,9 @@ export interface FilesLabels {
   hideTree: string;
   /** Which side it is on. */
   treeSide: string;
+  /** The side to the file's left. */
   left: string;
+  /** The side to the file's right. */
   right: string;
   /** Shows the top folder. */
   projectRoot: string;
@@ -82,7 +84,9 @@ export interface FilesLabels {
   tabSize: string;
   /** The image controls' accessible name. */
   zoom: string;
+  /** Shows the image larger. */
   zoomIn: string;
+  /** Shows the image smaller. */
   zoomOut: string;
   /** Fits the image to its panel. */
   zoomFit: string;

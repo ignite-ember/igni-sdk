@@ -2,7 +2,7 @@
 
 # The screen frame
 
-The frame the three screens share: the chat's tokens and theme, a header with tabs in igni's portal style beside the title, actions a host's header can take, and the compact or full layout picked from its width.
+The frame the screens share: the chat's tokens and theme, a header with tabs in igni's portal style beside the title, actions a host's header can take, and the compact or full layout picked from its width. Also what the files and the terminal hear from igni about being open.
 
 Read from the source: every name below, its signature, its JSDoc, and — for a type or a class — its own members.
 
@@ -19,6 +19,9 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`ScreenTab`](#screentab) | interface | `screens/ScreenTabs.tsx` | One tab: its value, its name, and an optional count. |
 | [`ScreenTabsProps`](#screentabsprops) | interface | `screens/ScreenTabs.tsx` | A tab row's props: the tabs, the chosen one, what choosing does, and the row's name. |
 | [`ScreenTabs`](#screentabs) | function | `screens/ScreenTabs.tsx` | A row of tabs in igni's portal style. |
+| [`WorkspaceAccess`](#workspaceaccess) | interface | `screens/workspace.ts` | What is open to the person (`get_workspace_access`). |
+| [`WorkspaceEvent`](#workspaceevent) | interface | `screens/workspace.ts` | Any event the host's backend passes on; the screens pick out the ones they know. |
+| [`WorkspaceTransport`](#workspacetransport) | interface | `screens/workspace.ts` | The part of a screen's transport that both screens share. |
 
 ## ScreenLayout
 
@@ -171,3 +174,47 @@ function ScreenTabs<V extends string>({ tabs, value, onChange, label, controls }
 A row of tabs in igni's portal style.
 
 **Also** [`ScreenTabsProps`](/docs/sdk/chat-react/reference-the-screen-frame#screentabsprops).
+
+## WorkspaceAccess
+
+```typescript
+interface WorkspaceAccess
+```
+
+What is open to the person (`get_workspace_access`).
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `terminal` | field | `boolean` | Whether a terminal may be opened. |
+| `files` | field | `boolean` | Whether the project's files may be browsed and opened. |
+
+## WorkspaceEvent
+
+```typescript
+interface WorkspaceEvent
+```
+
+Any event the host's backend passes on; the screens pick out the ones they know.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `type?` | field | `string` | igni's `push_notification`, or the relay's `workspace_connection` and `workspace_entered`. |
+
+## WorkspaceTransport
+
+```typescript
+interface WorkspaceTransport
+```
+
+The part of a screen's transport that both screens share.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `access?` | method | `() => Promise<WorkspaceAccess>` | What is open here (`get_workspace_access`). Optional: left out, the screen is shown and igni's refusals are too. |
+| `subscribe?` | method | `(onEvent: (event: WorkspaceEvent) => void) => Unsubscribe` | Every event the backend passes on, as it arrives: the chat's own `subscribe` will do. |
+
+### WorkspaceTransport.subscribe()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `onEvent` | `(event: WorkspaceEvent) => void` | required | Not documented yet. |
