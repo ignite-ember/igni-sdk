@@ -1,7 +1,7 @@
 # Publishing the SDKs
 
 igni's SDKs are what services, extensions and the programs that drive an igni
-build on. Six packages,
+build on. Eight packages,
 released together to the public registries — PyPI and npmjs — from this
 repository, which is public under Apache-2.0:
 
@@ -14,6 +14,7 @@ repository, which is public under Apache-2.0:
 | `@ignite-ember/ui-react` | npmjs | `packages/ui-react` | the React components under the compatibility floor |
 | `@ignite-ember/ui-css` | npmjs | `clients/ui` | the stylesheet `@ignite-ember/ui-react` is drawn with |
 | `@ignite-ember/igni-client` | npmjs | `packages/igni-client` | the TypeScript twin of the PyPI `igni-client`: a Node/TypeScript backend driving an igni from outside — a producer's in Fleet through the gateway, or a local one — sessions, runs, approvals, commands in the VM |
+| `@ignite-ember/chat-react` | npmjs | `packages/chat-react` | igni's chat, workflows, schedules and files screens as React components for a host's own app, relayed through its backend |
 
 `@ignite-ember/ui-css` is on the list because `@ignite-ember/ui-react`'s README
 tells every extension to install it beside it, and a component package whose
@@ -37,9 +38,9 @@ take instead of a registry.
 
 ## Versions
 
-**One version for all seven (lockstep), semver.** §8 of
+**One version for all eight (lockstep), semver.** §8 of
 [EXTENSIBILITY.md](https://github.com/ignite-ember/igni-core/blob/main/docs/EXTENSIBILITY.md) versions the floor independently of the
-product, as semver, declared as a range — and the seven packages *are* the
+product, as semver, declared as a range — and the eight packages *are* the
 floor's code: the bridge's protocol is the host's, `@ignite-ember/ui-react` is drawn
 with `@ignite-ember/ui-css`, `igni-service` builds the bundles `igni-extension` runs
 in. Independent versions would ask every extension author to find a
@@ -58,8 +59,8 @@ read a changelog for it.
   npm publishes a pre-release under the dist-tag `next`, so `npm install
   @ignite-ember/ui-react` never picks one; uv and pip skip pre-releases unless asked.
 
-The versions live in the seven manifests (`pyproject.toml`, `package.json`) and
-nowhere else. `make sdk-version VERSION=0.6.0` sets all seven (and the Python
+The versions live in the eight manifests (`pyproject.toml`, `package.json`) and
+nowhere else. `make sdk-version VERSION=0.6.0` sets all eight (and the Python
 packages' `uv.lock`); `make sdk-version-check` lists them and fails when they
 disagree, or disagree with `VERSION=` when it is given.
 
@@ -273,6 +274,10 @@ uses a token, and the token is removed straight after.
    `ignite-ember`, repo `igni-sdk`, workflow `sdk-release.yml`, environment
    `npm`) must be added on its npmjs package page before the next tagged
    release, the same as the others.
+
+   **`@ignite-ember/chat-react` is new in 0.11.0** and publishes the same way: its first release uses `NPM_TOKEN`,
+   then its trusted publisher (org `ignite-ember`, repo `igni-sdk`, workflow `sdk-release.yml`, environment `npm`) is
+   added on its npmjs page, and the token is deleted and revoked.
 
 (The alternative to step 3 is to publish by hand, from a laptop signed in
 with `npm login`: build the tarballs with `make sdk-build` and publish each

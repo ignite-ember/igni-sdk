@@ -5,7 +5,9 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.11.0 — 2026-12-23
+
+A minor release for igni-core 1.0.30 (host schema 1.18.0), and the first release of `@ignite-ember/chat-react` on npmjs.
 
 ### `igni-client` (Python and TypeScript)
 
