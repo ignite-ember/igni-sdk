@@ -19,9 +19,11 @@ type Sent = Record<string, unknown>;
 
 /** What igni answers in a cloud VM whose profile opens both. */
 const VM = { terminal: true, files: true, vm: true };
+/** An igni from before it could be asked. */
+const OLD = { get_workspace_access: { error: "Unknown RPC method: get_workspace_access", code: "unknown_method" } };
 const SHELL = { shell: "/bin/bash", cwd: "/work" };
 
-async function start(options: RelayOptions = {}, answers: Record<string, unknown> = {}, through: "local" | "fleet" = "local") {
+async function start(options: RelayOptions = {}, answers: Record<string, unknown> = {}, through: "local" | "approver" | "fleet" = "local") {
   let made = 0;
   fake = new FakeIgni({
     answers: {
@@ -39,7 +41,10 @@ async function start(options: RelayOptions = {}, answers: Record<string, unknown
     } as never,
   });
   await fake.start();
-  const target = through === "fleet" ? new Fleet(fake.httpUrl, { auth: { token: async () => "t" } }) : new Local({ url: fake.wsUrl });
+  const target =
+    through === "fleet"
+      ? new Fleet(fake.httpUrl, { auth: { token: async () => "t" } })
+      : new Local({ url: fake.wsUrl, approverToken: through === "approver" ? "a" : undefined });
   igni = await new IgniClient(target, { backoff: new Backoff({ first: 0.01, attempts: 8 }) }).connect();
   const session = await igni.sessions.create();
   const sent: Sent[] = [];
@@ -302,12 +307,17 @@ describe("who may use the workspace through a relay", () => {
   });
 
   it("keeps an igni too old to say shut until the host opens it", async () => {
-    const old = { get_workspace_access: { error: "Unknown RPC method: get_workspace_access", code: "unknown_method" } };
-    await closed((await start({}, old)).chat);
+    await closed((await start({}, OLD)).chat);
     await igni?.close();
     fake.close();
-    const { chat } = await start({ mayUseTerminal: () => true }, old);
+    const { chat } = await start({ mayUseTerminal: () => true }, OLD);
     expect(await chat.apply({ type: "get_workspace_access" })).toEqual({ terminal: true, files: false });
+  });
+
+  it("offers no terminal of an older igni to a connection that is not its window", async () => {
+    const { chat } = await start({ mayUseTerminal: () => true, mayReadFiles: () => true }, OLD, "approver");
+    expect(await chat.apply({ type: "get_workspace_access" })).toEqual({ terminal: false, files: true });
+    expect((await refusal(chat.apply({ type: "terminal_open", cols: 80, rows: 24 }))).code).toBe("refused");
   });
 
   it("asks igni again when it says it changed, and tells the page", async () => {

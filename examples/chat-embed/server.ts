@@ -21,7 +21,9 @@ const PEOPLE_MAY_APPROVE = process.env.CHAT_MAY_APPROVE === "1";
 
 // Whether that person may open a terminal and the project's files. In a Fleet VM
 // leave both out: the VM's profile decides. Here igni runs on this machine, so the
-// host must say yes itself: a terminal is a shell as whoever started igni.
+// host must say yes itself: a terminal is a shell as whoever started igni. Beside the
+// desktop app igni gives a program none; one started by hand with
+// IGNI_DEV_NO_WS_TOKEN=1 does.
 const PEOPLE_MAY_USE_TERMINAL = process.env.CHAT_MAY_USE_TERMINAL === "1";
 const PEOPLE_MAY_READ_FILES = process.env.CHAT_MAY_READ_FILES === "1";
 

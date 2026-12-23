@@ -11,6 +11,7 @@
 // connection serves many people's pages: a page is sent the output of the
 // terminals it opened or attached itself, and of no other.
 
+import { reaches } from "./access.js";
 import type { AsyncQueue } from "./asyncQueue.js";
 import { AccessRefused, RpcError, RunInterrupted, UnknownMethod } from "./errors.js";
 import type {
@@ -70,9 +71,6 @@ const HELD_OUTPUT = 256;
 
 const TERMINAL_CHANNELS: ReadonlySet<string> = new Set(["terminal_output", "terminal_exited"]);
 const WORKSPACE_CHANNELS: ReadonlySet<string> = new Set(["files_changed", "workspace_access_changed"]);
-
-/** An igni older than profiles that open these: it says nothing, so the host must. */
-const NOT_SAID: WorkspaceAccessAnswer = { terminal: true, files: true, vm: false };
 
 /** One page's terminals and files, in the session the page is in. */
 export class RelayWorkspace {
@@ -189,7 +187,8 @@ export class RelayWorkspace {
     if (this.access === null) {
       const asked = this.session.workspace.access().catch((error: unknown) => {
         if (error instanceof UnknownMethod) {
-          return NOT_SAID;
+          // An igni older than profiles that open these: the host says, and only igni's window has a terminal.
+          return { terminal: reaches("window", this.session.caller.conn.target.standing), files: true, vm: false };
         }
         if (this.access === asked) {
           this.access = null;

@@ -26,10 +26,15 @@ const WHY: Record<string, string> = {
   window: "only igni's window may do this",
 };
 
+/** Whether a connection of `standing` may make an `access` call, or igni is to say. */
+export function reaches(access: string, standing: Standing): boolean {
+  const reached = REACHES[standing];
+  return reached === null || reached.has(access as Access);
+}
+
 /** Throw `AccessRefused` when a connection of `standing` cannot call `method`. */
 export function check(method: string, access: string, standing: Standing): void {
-  const reached = REACHES[standing];
-  if (reached === null || reached.has(access as Access)) {
+  if (reaches(access, standing)) {
     return;
   }
   throw new AccessRefused(method, WHY[access] ?? `a ${access} call`);
