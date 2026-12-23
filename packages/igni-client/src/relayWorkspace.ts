@@ -165,9 +165,9 @@ export class RelayWorkspace {
       case "list_files":
         return this.session.files.complete(FILES_LISTED, "") as Promise<FileCompletion>;
       case "read_file":
-        return read(await this.session.files.read(command.path));
+        return read(await this.session.files.read(inProject(command.path)));
       case "read_file_bytes":
-        return read(await this.session.files.read_bytes(command.path));
+        return read(await this.session.files.read_bytes(inProject(command.path)));
     }
   }
 
@@ -361,6 +361,14 @@ const COMMANDS: ReadonlySet<string> = new Set<RelayWorkspaceCommand["type"]>([
 /** The terminal a push is about. */
 function terminalOf(push: WireMessage): string {
   return String((push.payload as { terminal_id?: string } | undefined)?.terminal_id ?? "");
+}
+
+/** A path as `list_files` gives it. igni also reads its own data folder, credentials and all: no page gets there. */
+function inProject(path: unknown): string {
+  if (typeof path !== "string" || /^([~/\\]|[a-z]:)/i.test(path) || path.split(/[\\/]/).includes("..")) {
+    throw new RelayRefused("Only the project's files can be opened here.", "refused");
+  }
+  return path;
 }
 
 /** A read igni answered with why it could not is a refusal, in its words. */

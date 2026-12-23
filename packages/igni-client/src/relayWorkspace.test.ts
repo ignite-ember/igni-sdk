@@ -376,9 +376,39 @@ describe("the relay's files", () => {
     expect(await chat.apply({ type: "read_file_bytes", path: "a.png" })).toMatchObject({ media_type: "image/png" });
   });
 
+  it.each([
+    "~/.igni/credentials.json",
+    "~root/x",
+    "/home/igni/.igni/credentials.json",
+    "../.igni/credentials.json",
+    "docs/../../.igni/credentials.json",
+    "docs/..",
+    "..\\.igni\\credentials.json",
+    "\\\\server\\share",
+    "C:\\Users\\x",
+    "c:x",
+    undefined,
+    ["README.md"],
+  ])("never asks igni for %j, outside the project", async (path) => {
+    const { chat } = await start();
+    for (const type of ["read_file", "read_file_bytes"] as const) {
+      const error = await refusal(chat.apply({ type, path: path as string }));
+      expect(error.message).toBe("Only the project's files can be opened here.");
+      expect(error.code).toBe("refused");
+    }
+    expect(asked("read_file")).toEqual([]);
+    expect(asked("read_file_bytes")).toEqual([]);
+  });
+
+  it.each(["a..b/c.md", "...", "attachments/~notes.md", ".github/ci.yml"])("reads %j, an ordinary name", async (path) => {
+    const { chat } = await start();
+    await chat.apply({ type: "read_file", path });
+    expect(asked("read_file")[0].args).toMatchObject({ path });
+  });
+
   it("says why igni could not read one", async () => {
     const { chat } = await start({}, { read_file: { path: "x", contents: "", size: 0, error: "outside the project" } });
-    expect((await refusal(chat.apply({ type: "read_file", path: "../x" }))).message).toBe("outside the project");
+    expect((await refusal(chat.apply({ type: "read_file", path: "x" }))).message).toBe("outside the project");
   });
 
   it("tells the page the files changed", async () => {
