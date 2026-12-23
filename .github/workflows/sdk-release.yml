@@ -4,7 +4,8 @@ name: SDK release
 #
 #   PyPI    igni-service, igni-extension, igni-client
 #   npmjs   @ignite-ember/extension-bridge, @ignite-ember/ui-react,
-#           @ignite-ember/ui-css, @ignite-ember/igni-client
+#           @ignite-ember/ui-css, @ignite-ember/igni-client,
+#           @ignite-ember/chat-react
 #
 # One version for all seven, one tag: pushing `sdk-v<version>` (say
 # `sdk-v0.2.0`, or `sdk-v0.2.0-rc.1`) publishes that version to PyPI and
@@ -496,7 +497,7 @@ jobs:
             if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
             gh release create "$TAG" --repo "$REPO" --verify-tag "${flags[@]}" \
               --title "SDK $VERSION" \
-              --notes "igni SDK $VERSION: \`igni-service\`, \`igni-extension\` and \`igni-client\` on PyPI; \`@ignite-ember/extension-bridge\`, \`@ignite-ember/ui-react\`, \`@ignite-ember/ui-css\` and \`@ignite-ember/igni-client\` on npmjs. The files below are the same bytes, for builds that cannot reach either registry; SHA256SUMS lists their digests, every file has GitHub build provenance (the bundle is attached for offline checks), the *.cdx.json files are CycloneDX SBOMs, and SHA256SUMS.sig, when present, is a cosign signature. See docs/VERIFYING_RELEASES.md."
+              --notes "igni SDK $VERSION: \`igni-service\`, \`igni-extension\` and \`igni-client\` on PyPI; \`@ignite-ember/extension-bridge\`, \`@ignite-ember/ui-react\`, \`@ignite-ember/ui-css\`, \`@ignite-ember/igni-client\` and \`@ignite-ember/chat-react\` on npmjs. The files below are the same bytes, for builds that cannot reach either registry; SHA256SUMS lists their digests, every file has GitHub build provenance (the bundle is attached for offline checks), the *.cdx.json files are CycloneDX SBOMs, and SHA256SUMS.sig, when present, is a cosign signature. See docs/VERIFYING_RELEASES.md."
           fi
           shopt -s nullglob
           # The assets are listed rather than globbed for `gh`: it expands
