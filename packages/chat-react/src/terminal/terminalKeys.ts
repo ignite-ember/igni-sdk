@@ -3,16 +3,13 @@
  * paste where Ctrl is the clipboard's key, and the way out for the keyboard.
  */
 
+import { isApple } from "../screens/platform.js";
+
 /** How long after Escape a Tab still leaves the terminal. */
 export const LEAVE_MS = 1500;
 
 /** What a key does instead of reaching the shell. */
 export type TerminalKey = "new-tab" | "copy" | "paste" | "leave";
-
-/** Whether the clipboard's key is ⌘ here, so that Ctrl is always the shell's. */
-export function isApple(): boolean {
-  return /Mac|iPhone|iPad/.test(navigator.platform);
-}
 
 /** Reads the terminal's keydowns one after another. */
 export class TerminalKeys {

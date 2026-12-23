@@ -5,12 +5,16 @@
  * igni to the workspace; nothing here writes a file except `upload`.
  */
 
+import type { WorkspaceTransport } from "../screens/workspace.js";
+
 /** The workspace's files, as one flat list (`complete_files` with an empty query). */
 export interface WorkspaceFiles {
   /** Workspace-relative paths, best first. */
   paths: string[];
   /** How many files there are; more than `paths.length` when the list was cut. */
   total: number;
+  /** Folders no listed file lives in (igni's `directories`), which the paths cannot name. */
+  folders?: string[];
 }
 
 /** A text file's contents (`read_file`, capped by igni at 256 KiB). */
@@ -41,13 +45,17 @@ export interface UploadedFile {
   size: number;
 }
 
-/** The files screen's way to igni, through the host's backend. */
-export interface FilesTransport {
+/**
+ * The files screen's way to igni, through the host's backend. With `subscribe`
+ * the list follows igni's `files_changed`; with `access` the screen shows
+ * whether files are open here.
+ */
+export interface FilesTransport extends WorkspaceTransport {
   /** The workspace's files (`complete_files`). */
   list(): Promise<WorkspaceFiles>;
   /** A text file (`read_file`). */
   readText(path: string): Promise<TextFile>;
-  /** A file's bytes, for an image preview and downloads (`read_file_bytes`). */
+  /** A file's bytes, for an image, a PDF and downloads (`read_file_bytes`). */
   readBytes(path: string): Promise<FileBytes>;
   /** Store a file for the session (`upload_attachment`). Optional: left out, there is no Upload. */
   upload?(file: File): Promise<UploadedFile>;

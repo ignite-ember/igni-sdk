@@ -5,7 +5,7 @@
 
 @import "@xterm/xterm/css/xterm.css";
 
-.igni-terminal .igni-screen-body {
+.igni-screen.igni-terminal .igni-screen-body {
   padding: 0;
   gap: 0;
   overflow: hidden;

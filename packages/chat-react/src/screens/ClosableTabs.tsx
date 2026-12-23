@@ -12,7 +12,7 @@ import { useSlidingFill } from "./useSlidingFill.js";
 
 /** One open tab. */
 export interface ClosableTab {
-  /** Unique in the row; also part of the tab's element id. */
+  /** Unique in the row; also part of the tab's element id. Any text: a path will do. */
   key: string;
   /** Its name. */
   label: string;
@@ -42,9 +42,9 @@ export interface ClosableTabsProps {
   onClose: (key: string) => void;
 }
 
-/** The element id of a tab in the row called `id`. */
+/** The element id of a tab in the row called `id`; a key with a space in it would read as two ids. */
 export function tabId(id: string, key: string): string {
-  return `${id}-tab-${key}`;
+  return `${id}-tab-${encodeURIComponent(key)}`;
 }
 
 /** A row of tabs that can be closed. */
@@ -54,8 +54,12 @@ export function ClosableTabs({ tabs, value, label, closeLabel, id, onChange, onC
   const chosen = () => (value === null ? undefined : items.current.get(value));
   const fill = useSlidingFill(row, chosen, [value, tabs.map((t) => `${t.key} ${t.label} ${t.note ?? ""}`).join("|")]);
 
+  // Only the row scrolls: `scrollIntoView` would move the host's page as well.
   useEffect(() => {
-    chosen()?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const [box, tab] = [row.current?.getBoundingClientRect(), chosen()?.getBoundingClientRect()];
+    if (!row.current || !box || !tab) return;
+    if (tab.left < box.left) row.current.scrollLeft -= box.left - tab.left;
+    else if (tab.right > box.right) row.current.scrollLeft += tab.right - box.right;
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The neighbour takes the focus before the tab goes, so the keyboard is not lost with it.
