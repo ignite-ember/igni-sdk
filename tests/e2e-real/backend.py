@@ -9,6 +9,10 @@ things stand in for the world outside one machine:
 * the modes an app's users may pick (``user_modes`` in an app's signed
   policy pack) are given here: Ask, Strict and Plan, not Auto.
 
+With ``E2E_VM=1`` igni takes itself for one in a cloud VM: it polls the signed
+policy of the igni server its configuration names (``policy.py``, or a real one),
+and that policy's VM profile says whether the terminal and the files are open.
+
 Run with igni-core's environment (``uv run --project $IGNI_CORE_DIR``),
 ``HOME`` pointed at a scratch folder, and the project folder as argument.
 It writes ``<project>/.e2e-ready`` with its port once it serves.
@@ -18,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -31,6 +36,7 @@ from igni_core.backend.schemas_lifecycle import BackendLaunch
 from igni_core.core.config.models import ModelRegistry
 from igni_core.core.config.organisation_tiers import OrganisationTiers
 from igni_core.core.config.permission_eval.schemas import PermissionMode
+from igni_core.core.layer import Layer, layers
 from igni_core.core.shell_secrets.holder import ShellSecrets
 from igni_core.core.shell_secrets.schemas import ShellSecret
 
@@ -48,6 +54,13 @@ phase("Report")
 const report = await agent("Write the report", { label: "writer" })
 return { review, report }
 """
+
+
+class CloudVm(Layer):
+    """The base layer, except that nobody sits at this machine: the VM's profile governs."""
+
+    def runs_on_the_persons_computer(self) -> bool:
+        return False
 
 
 def _turn(messages: list[Message]) -> tuple[str, list[Message]]:
@@ -139,6 +152,8 @@ async def main(project: Path) -> None:
     (project / "policies" / "access-control.md").write_text(
         "# Access control\n\n- Quarterly reviews\n- MFA for admins\n"
     )
+    if os.environ.get("E2E_VM") == "1":
+        layers.install(CloudVm())
     model = ScriptedModel()
     ModelRegistry.get_model = lambda self, name=None: model  # type: ignore[method-assign]
     ModelRegistry.get_context_window = lambda self, name=None: 200_000  # type: ignore[method-assign]

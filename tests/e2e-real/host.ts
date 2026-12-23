@@ -1,8 +1,9 @@
 // The host's backend for the end-to-end test, written the way chat-react's
 // README tells a host to: one igni session per page, held here; the chat's
 // run events to the page over Server-Sent Events and its commands over POST
-// through `relay`; the workflows, schedules and files screens over the same
-// session with igni-client's own calls. The page never connects to igni.
+// through `relay`, the terminal's and the files' among them; the workflows and
+// schedules screens over the same session with igni-client's own calls. The page
+// never connects to igni.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 
@@ -24,15 +25,26 @@ const ORIGIN = process.env.PAGE_ORIGIN ?? "http://localhost:5299";
 const projectDir = process.env.IGNI_PROJECT_DIR;
 if (!projectDir) throw new Error("IGNI_PROJECT_DIR names the project the backend serves");
 
+// In a cloud VM igni says whether the terminal and the files are open, and the host
+// leaves both options out. Elsewhere the host must say yes itself: HOST_OPENS lists them.
+const opens = process.env.HOST_OPENS?.split(",");
+const workspace = opens
+  ? { mayUseTerminal: () => opens.includes("terminal"), mayReadFiles: () => opens.includes("files") }
+  : {};
+
 const igni = await new IgniClient(new Local({ projectDir })).connect();
 
 interface Page {
   chat: ChatRelay;
+  /** The page's event stream; ended by `/drop`. */
+  stream: ServerResponse;
   screens: Set<ServerResponse>;
   waiting: Map<string, ApprovalRequested>;
   watching?: Session;
 }
 const pages = new Map<string, Page>();
+/** The session a page was in, for when its stream drops and the browser opens it again. */
+const left = new Map<string, Session>();
 
 async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -121,25 +133,6 @@ async function screen(page: Page, call: Record<string, unknown>): Promise<unknow
     }
     case "schedules.cancel":
       return s.scheduler.cancel(a.id);
-    case "files.list": {
-      const found = await s.files.complete(5000, "");
-      return { paths: found.matches, total: found.total };
-    }
-    case "files.read": {
-      const r = await s.files.read(a.path);
-      if (r.error) throw new RelayRefused(r.error);
-      return { contents: r.contents, size: r.size, language: r.language };
-    }
-    case "files.read_bytes": {
-      const r = await s.files.read_bytes(a.path);
-      if (r.error) throw new RelayRefused(r.error);
-      return { data: r.data, mediaType: r.media_type ?? "application/octet-stream", size: r.size };
-    }
-    case "files.upload": {
-      const r = await s.upload_attachment(a.content_base64, a.filename);
-      if (r.error) throw new RelayRefused(r.error);
-      return { path: r.path, size: r.size };
-    }
     default:
       throw new RelayRefused(`Unknown call ${String(a.op)}`);
   }
@@ -153,7 +146,12 @@ async function answer(res: ServerResponse, work: () => Promise<unknown>): Promis
     const refused = error instanceof RelayRefused;
     res
       .writeHead(refused ? 403 : 500, { "content-type": "application/json" })
-      .end(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+      .end(
+        JSON.stringify({
+          error: error instanceof Error ? error.message : String(error),
+          code: refused ? error.code : null,
+        }),
+      );
   }
 }
 
@@ -168,8 +166,9 @@ createServer(async (req, res) => {
   }
   if (req.method === "GET" && url.pathname === "/events") {
     sse(res);
-    const session = await igni.sessions.create();
+    const session = left.get(id) ?? (await igni.sessions.create());
     const page: Page = {
+      stream: res,
       chat: relay(
         session,
         {
@@ -178,7 +177,7 @@ createServer(async (req, res) => {
             res.write(`data: ${JSON.stringify(event)}\n\n`);
           },
         },
-        { sessions: igni.sessions, mayApprove: () => true, mayChangeMode: () => true },
+        { sessions: igni.sessions, mayApprove: () => true, mayChangeMode: () => true, ...workspace },
       ),
       screens: pages.get(id)?.screens ?? new Set(),
       waiting: new Map(),
@@ -188,6 +187,7 @@ createServer(async (req, res) => {
     // A named event, not a chat message: the page waits for it before its first command.
     res.write(`event: ready\ndata: ${JSON.stringify({ session_id: session.id })}\n\n`);
     req.on("close", () => {
+      left.set(id, page.chat.current);
       page.chat.close();
       if (pages.get(id) === page) pages.delete(id);
     });
@@ -218,6 +218,23 @@ createServer(async (req, res) => {
       if (!page) throw new RelayRefused("This page is not connected.");
       return screen(page, call);
     });
+    return;
+  }
+  // The test's own doors: end a page's stream, as a network that broke would, and
+  // send a raw call past the relay's own refusals, as a host's back end may.
+  if (req.method === "POST" && url.pathname === "/drop") {
+    page?.stream.end();
+    res.end("null");
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/rpc") {
+    const { method, args } = (await body(req)) as { method: string; args: Record<string, unknown> };
+    const asked = page?.chat.current.caller.rpc(method, args);
+    const outcome = await Promise.resolve(asked).then(
+      (value) => ({ ok: value ?? null }),
+      (error: { detail?: string; message: string; code?: string }) => ({ refused: error.detail ?? error.message, code: error.code ?? null }),
+    );
+    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(outcome));
     return;
   }
   if (req.method === "GET" && url.pathname === "/session") {

@@ -479,7 +479,8 @@
 /* Files: the navigator, the open files' tabs and the viewer fill the screen,
    each scrolling by itself. */
 
-.igni-screen.igni-files .igni-screen-body {
+.igni-screen.igni-files .igni-screen-body,
+.igni-screen.igni-files[data-layout="compact"] .igni-screen-body {
   padding: 0;
   gap: 0;
   overflow: hidden;
@@ -605,6 +606,11 @@
   color: var(--fg);
   font: inherit;
   font-size: var(--text-md);
+}
+
+/* The box around it shows the focus. */
+.igni-files-search .igni-files-search-input:focus-visible {
+  outline: none;
 }
 
 .igni-files-search-input::placeholder {
