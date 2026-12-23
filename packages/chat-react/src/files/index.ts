@@ -15,5 +15,5 @@ export {
   type FileKind,
 } from "./fileModel.js";
 export { FILES_LABELS, type FilesLabels } from "./labels.js";
-export type * from "./transport.js";
+export type { FileBytes, FilesTransport, TextFile, UploadedFile, WorkspaceFiles } from "./transport.js";
 export type { WorkspaceAccess, WorkspaceEvent, WorkspaceTransport } from "../screens/workspace.js";

@@ -120,6 +120,7 @@ import "@ignite-ember/chat-react/chat.css";
     { id: "workflows", label: "Workflows", content: <Workflows transport={workflows} layout="compact" /> },
     { id: "schedules", label: "Schedules", content: <Schedules transport={schedules} layout="compact" /> },
     { id: "files", label: "Files", content: <Files transport={files} layout="compact" /> },
+    { id: "terminal", label: "Terminal", content: <Terminal transport={terminal} layout="compact" /> },
   ]}
 />;
 ```
@@ -176,7 +177,7 @@ On the backend, `relay` answers `{ type: "get_mode" }` and `{ type: "set_mode", 
 
 - **Tokens.** The theme is the `--igni-chat-*` custom properties below. Set them in the host's CSS, on `.igni-chat` or any ancestor, or pass `<Chat tokens={{ accent: "#0a66ff", font: "Inter, sans-serif" }}>`. A token left out keeps igni's value for the theme in use, light or dark. Other variables in `chat.css` are internal and may change.
 - **Light and dark.** Dark by default. For light, set `data-theme="light"` on `.igni-chat` or any ancestor, or pass `<Chat theme="light">`. Tokens set by the host win in both.
-- **Code highlighting.** This takes a highlight.js theme, which the host imports.
+- **Code highlighting.** In the conversation this takes a highlight.js theme, which the host imports. The files screen has its own colours, from the tokens.
 
 | Token | `tokens` key | What it colours or sets |
 |---|---|---|
@@ -202,29 +203,91 @@ On the backend, `relay` answers `{ type: "get_mode" }` and `{ type: "set_mode", 
 
 ## Workflows, schedules and files
 
-Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). A working backend for all three, over igni-client's own calls (`session.workflows`, `session.scheduler`, `session.files`, `session.secret_names()`), is `tests/e2e-real/host.ts` in this repository. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
+Four more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). The files and the terminal go through `relay`, as the chat does; workflows and schedules through igni-client's own calls (`session.workflows`, `session.scheduler`, `session.secret_names()`). A working backend for all four is `tests/e2e-real/host.ts` in this repository, and the page's transports over it `tests/e2e-real/page/transports.ts`. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
 
 ```tsx
 import { Workflows } from "@ignite-ember/chat-react/workflows";
 import { Schedules } from "@ignite-ember/chat-react/schedules";
 import { Files } from "@ignite-ember/chat-react/files";
+import { Terminal } from "@ignite-ember/chat-react/terminal";
 import "@ignite-ember/chat-react/chat.css";
 import "@ignite-ember/chat-react/screens.css";
+import "@ignite-ember/chat-react/terminal.css"; // for the terminal only
 
 <Workflows transport={workflows} tokens={{ accent: "#0a66ff" }} />;
 <Schedules transport={schedules} workflows={["nightly-review"]} />;
 <Files transport={files} readOnly />;
+<Terminal transport={terminal} />;
 ```
 
 - **`<Workflows>`** lists the workflows a session can run and its runs, starts one with a JSON input, follows a run live (phases, agent calls, log, result) from `get_workflow_run` and the `workflow_event` pushes after its `last_seq`, cancels it, and retries an ended one (`retry_workflow_run`, igni-core 1.0.30 and later). A workflow's approval questions are answered in place with the chat's `ApprovalCard` when the transport has `subscribeApprovals` and `approve`.
 - **`<Schedules>`** lists scheduled tasks under tabs in the header (Active, All, Done, Failed, Cancelled, with counts; `ScreenTabs`, igni's portal tabs, an ARIA tablist) and a search, shows a task's runs, and makes, changes, deletes, runs now and cancels tasks. A task runs a prompt or starts a workflow, on words igni reads (`daily at 9am`) or a cron expression, in a time zone, with retries. The time zone is picked from every IANA zone the browser knows, with its UTC offset, typed to filter (`TimeZonePicker`), starting at the browser's own. The form offers Ask and Strict only: Auto is the person's to set, in igni's own window. Create, update and delete need igni-core 1.0.30 or later.
-- **`<Files>`** browses the session's workspace by folder (from `complete_files`), searches every path, previews text, Markdown and images (`read_file`, `read_file_bytes`), downloads any file, and uploads files for the session (`upload_attachment`) unless `readOnly`.
+- **`<Files>`** is igni's file viewer. See [The files](#the-files).
+- **`<Terminal>`** is igni's terminal. See [The terminal](#the-terminal).
 
 A screen's actions sit in its header row beside the title (New and Upload as buttons, Refresh as an icon), never on a row of their own; inside `<ChatLauncher tabs>` they move into the panel's header, through `ScreenActionsContext`, which a host with its own header can provide too.
 
 **Motion.** The screens and the widget move as igni's app does: the ⋯ menu pops in, a view slides in (forward into a view, back to the chat) with its title fading anew, the tab fill slides and counts pop, rows rise in, a running status pulses, a run's progress fills, compact detail slides in from the right and the list back from the left, the workflow fields of a task open with their height, lists shimmer while loading, a preview fades in and an upload shows a running bar. Transform and opacity, 120–180ms, approvals arriving docked at the bottom so nothing above them moves; under `prefers-reduced-motion` every animation and transition stops.
 
 Each transport method names the RPC it stands for; a method marked optional can be left out, and the screen then offers nothing for it.
+
+## The files
+
+`<Files>` shows the project's files and changes none of them. It has a navigator by folder, a search over every path, and a tab for each open file.
+
+- **What it shows.** Code with highlighting and line numbers. Markdown rendered, with links that open the project's own files and headings, or as written (Source). Images, with zoom. PDFs, where the browser has a viewer. Any other file gets a card with Download.
+- **What it remembers.** Each tab keeps its place in the file. Word wrap, and the side the navigator is on, are kept in the browser's `localStorage` (`igni-chat-react:files`).
+- **What it follows.** The list changes by itself when a file comes, goes or moves. A change inside an open file shows on Refresh.
+- **Upload** hands files to the session (`upload_attachment`), not into the project. `readOnly` hides it.
+- **Parts and words.** `features={{ tabs, search, download, upload, refresh, options }}` turns parts off, and `labels` replaces any text.
+- **Keys,** with the focus in the screen: ⌘P or Ctrl+P searches, ⇧⌘Y or Ctrl+Shift+Y shows or hides the navigator.
+
+igni sends at most 256 KB of a text file and 10 MB of any other, and the list stops at 4,000 files and says so.
+
+## The terminal
+
+`<Terminal>` is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation.
+
+```bash
+npm install @xterm/xterm @xterm/addon-fit @xterm/addon-web-links
+```
+
+- **Shells belong to the conversation and outlive the page.** After a reload or a dropped connection the screen attaches to the same shells and draws what they printed. Another conversation has its own. Closing a tab ends its shell.
+- **Who the shell runs as.** In a Fleet VM (0.2.0 and later) it is `igni-agent`, an unprivileged account; on older Fleet images it is root. Anywhere else it is whoever started igni.
+- **Keyboard and touch.** Escape, then Tab, leaves the terminal, and a hint says so. A touch screen gets a row with the keys its keyboard lacks (`features={{ keys: false }}` hides it). `features={{ tabs: false }}` keeps to one shell. `screenReader` reads the output aloud. The terminal takes the focus only when the person acts, or with `autoFocus`.
+- **Colours** come from the theme tokens, light and dark, kept readable against the background. `labels` replaces any text.
+
+Keep `transport` the same object between renders: a new one starts the screen over.
+
+## Opening the terminal and the files
+
+igni decides whether they are open, not the page. In a cloud VM the VM's profile on igni server has a switch for the terminal and one for files. igni enforces both on every call (igni 1.0.31 and later), and a change reaches an open page within the time igni takes to read its policy again (5 minutes at most by default). An app gets the terminal only from a profile assigned to that app.
+
+A screen that is closed says "Not available here", opens by itself when the profile allows it, and never names an organisation. To leave a closed screen out of the host's own menu, ask `transport.access()`.
+
+Outside a cloud VM the relay opens neither until the host's `mayUseTerminal` and `mayReadFiles` answer `true`. They can also say no to one person in a cloud VM. The relay asks them for each command, so a terminal already on screen goes on printing after the answer changes: call `chat.close()` to end that.
+
+### Their transports
+
+Every method is one of the relay's commands, and `subscribe` is the chat's own:
+
+| Transport method | Relay command |
+|---|---|
+| `access()` | `get_workspace_access` |
+| `list()`, `readText(path)`, `readBytes(path)` | `list_files`, `read_file`, `read_file_bytes` |
+| `upload(file)` | `upload` |
+| `open(cols, rows)`, `list()`, `attach(id)` | `terminal_open`, `terminal_list`, `terminal_attach` |
+| `input(id, data)`, `resize(id, cols, rows)`, `close(id)` | `terminal_input`, `terminal_resize`, `terminal_close` |
+
+Three things a host's transport has to do:
+
+- **Pass every event on.** Besides igni's pushes (`terminal_output`, `terminal_exited`, `files_changed`, `workspace_access_changed`) the relay sends `workspace_connection` when its way to igni breaks or returns, and `workspace_entered` when the page's conversation changed.
+- **Say when the page's own stream broke.** Send `{ type: "workspace_connection", connected: false }` when it drops and `connected: true` when it is back. What a shell printed in between never arrived, and the screen attaches again on that word.
+- **Keep the error's code.** Reject with `error.code` set to the relay's (`RelayRefused.code`). `not_found` tells the terminal that a shell is gone, not out of reach.
+
+[`examples/chat-embed`](../../examples/chat-embed) has all three.
+
+A page with a Content Security Policy needs `frame-src blob:` for PDFs and `img-src data:` for images. A Markdown file may also name images on other sites, which load as they do in igni's app unless `img-src` refuses them.
 
 ## Visualize (React 19)
 
@@ -252,6 +315,7 @@ Its component catalog is the app's, byte for byte, because the catalog is what i
 Parts of igni's app this package leaves out, and why.
 
 - **Modal dialogs.** Approvals are an in-stream card here, and none of the app's dialogs are copied.
+- **Changing files.** The files screen reads, as igni's own does.
 - **Report export.** A tool slot is where a host draws its own preview.
 - **The app's shell.** Slash commands, mentions, workflow chips in the composer, sub-agent activity groups and the window model are not part of this package.
 

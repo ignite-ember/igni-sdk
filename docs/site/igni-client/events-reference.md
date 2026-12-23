@@ -234,7 +234,7 @@ Wire type `error`.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `code` | `str` | `''` | A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran). Empty for every other error; other values may appear, treat them as unknown. |
+| `code` | `str` | `''` | A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran); `edit_refused` when an answer's `edited_args` were refused (the request is not editable, the arguments do not fit the tool, or the rules refuse the edited call; nothing was answered and the request keeps waiting). Empty for every other error; other values may appear, treat them as unknown. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |

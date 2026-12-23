@@ -30,6 +30,7 @@ import "@ignite-ember/chat-react/chat.css";
     { id: "workflows", label: "Workflows", content: <Workflows transport={workflows} layout="compact" /> },
     { id: "schedules", label: "Schedules", content: <Schedules transport={schedules} layout="compact" /> },
     { id: "files", label: "Files", content: <Files transport={files} layout="compact" /> },
+    { id: "terminal", label: "Terminal", content: <Terminal transport={terminal} layout="compact" /> },
   ]}
 />;
 ```

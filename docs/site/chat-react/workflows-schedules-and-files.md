@@ -2,23 +2,27 @@
 
 # Workflows, schedules and files
 
-Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). A working backend for all three, over igni-client's own calls (`session.workflows`, `session.scheduler`, `session.files`, `session.secret_names()`), is `tests/e2e-real/host.ts` in this repository. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
+Four more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). The files and the terminal go through `relay`, as the chat does; workflows and schedules through igni-client's own calls (`session.workflows`, `session.scheduler`, `session.secret_names()`). A working backend for all four is `tests/e2e-real/host.ts` in this repository, and the page's transports over it `tests/e2e-real/page/transports.ts`. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
 
 ```tsx
 import { Workflows } from "@ignite-ember/chat-react/workflows";
 import { Schedules } from "@ignite-ember/chat-react/schedules";
 import { Files } from "@ignite-ember/chat-react/files";
+import { Terminal } from "@ignite-ember/chat-react/terminal";
 import "@ignite-ember/chat-react/chat.css";
 import "@ignite-ember/chat-react/screens.css";
+import "@ignite-ember/chat-react/terminal.css"; // for the terminal only
 
 <Workflows transport={workflows} tokens={{ accent: "#0a66ff" }} />;
 <Schedules transport={schedules} workflows={["nightly-review"]} />;
 <Files transport={files} readOnly />;
+<Terminal transport={terminal} />;
 ```
 
 - **`<Workflows>`** lists the workflows a session can run and its runs, starts one with a JSON input, follows a run live (phases, agent calls, log, result) from `get_workflow_run` and the `workflow_event` pushes after its `last_seq`, cancels it, and retries an ended one (`retry_workflow_run`, igni-core 1.0.30 and later). A workflow's approval questions are answered in place with the chat's `ApprovalCard` when the transport has `subscribeApprovals` and `approve`.
 - **`<Schedules>`** lists scheduled tasks under tabs in the header (Active, All, Done, Failed, Cancelled, with counts; `ScreenTabs`, igni's portal tabs, an ARIA tablist) and a search, shows a task's runs, and makes, changes, deletes, runs now and cancels tasks. A task runs a prompt or starts a workflow, on words igni reads (`daily at 9am`) or a cron expression, in a time zone, with retries. The time zone is picked from every IANA zone the browser knows, with its UTC offset, typed to filter (`TimeZonePicker`), starting at the browser's own. The form offers Ask and Strict only: Auto is the person's to set, in igni's own window. Create, update and delete need igni-core 1.0.30 or later.
-- **`<Files>`** browses the session's workspace by folder (from `complete_files`), searches every path, previews text, Markdown and images (`read_file`, `read_file_bytes`), downloads any file, and uploads files for the session (`upload_attachment`) unless `readOnly`.
+- **`<Files>`** is igni's file viewer. See [The files](/docs/sdk/chat-react/the-files).
+- **`<Terminal>`** is igni's terminal. See [The terminal](/docs/sdk/chat-react/the-terminal).
 
 A screen's actions sit in its header row beside the title (New and Upload as buttons, Refresh as an icon), never on a row of their own; inside `<ChatLauncher tabs>` they move into the panel's header, through `ScreenActionsContext`, which a host with its own header can provide too.
 

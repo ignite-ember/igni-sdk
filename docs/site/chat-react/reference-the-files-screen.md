@@ -2,23 +2,47 @@
 
 # The files screen
 
-`<Files>` from `@ignite-ember/chat-react/files`: browse, search, preview and download the workspace's files, and upload unless read-only.
+`<Files>` from `@ignite-ember/chat-react/files`: igni's file viewer. Browse and search the project, open files in tabs, download them, and upload unless read-only.
 
 Read from the source: every name below, its signature, its JSDoc, and — for a type or a class — its own members.
 
 | Name | Kind | Defined in | What it is |
 |---|---|---|---|
-| [`FilesProps`](#filesprops) | interface | `files/Files.tsx` | The files screen's props: its transport, whether it may upload, and its look. |
-| [`saveBytes`](#savebytes) | function | `files/Files.tsx` | Save `bytes` as `name` through the browser's download. |
-| [`Files`](#files) | function | `files/Files.tsx` | igni's workspace files: browse, search, preview, download, and upload unless read-only. |
-| [`FileKind`](#filekind) | type | `files/fileModel.ts` | How the viewer shows a file: Markdown, text, an image, or a download only. |
+| [`FilesFeatures`](#filesfeatures) | interface | `files/Files.tsx` | Which parts of the files screen a host shows. |
+| [`FilesProps`](#filesprops) | interface | `files/Files.tsx` | The files screen's props: its transport, what it offers, its text and its look. |
+| [`Files`](#files) | function | `files/Files.tsx` | The project's files: browse, search, read, download, and upload unless read-only. |
+| [`FilesLabels`](#fileslabels) | interface | `files/labels.ts` | The files screen's text. Each left out keeps igni's. |
+| [`FILES_LABELS`](#files-labels) | const | `files/labels.ts` | The files screen's text as igni words it. |
+| [`FileKind`](#filekind) | type | `files/fileModel.ts` | How the viewer shows a file: Markdown, text, an image, a PDF, or a download only. |
 | [`baseName`](#basename) | function | `files/fileModel.ts` | The last segment of a path. |
 | [`classify`](#classify) | function | `files/fileModel.ts` | The kind of file at `path`; an unknown extension is read as text. |
 | [`looksBinary`](#looksbinary) | function | `files/fileModel.ts` | A text read that is really binary: a NUL byte survives the decode, which no real text has. |
-| [`FileEntry`](#fileentry) | interface | `files/fileModel.ts` | One row of a folder: a sub-folder or a file. |
+| [`FileEntry`](#fileentry) | interface | `files/fileModel.ts` | One row of the navigator: a folder to go into, or a file to open. |
 | [`parentDir`](#parentdir) | function | `files/fileModel.ts` | The folder above `dir`; `""` is the top. |
-| [`browse`](#browse) | function | `files/fileModel.ts` | The folders, then files, directly in `dir`, each sorted by name. |
-| [`find`](#find) | function | `files/fileModel.ts` | Every path containing `term` (case aside), at most `limit`. |
+| [`browse`](#browse) | function | `files/fileModel.ts` | The folders, then files, directly in `dir`; `folders` are the ones no file lives in. |
+| [`find`](#find) | function | `files/fileModel.ts` | The files that answer `term`, best first, at most `limit`. |
+| [`WorkspaceFiles`](#workspacefiles) | interface | `files/transport.ts` | The workspace's files, as one flat list (`complete_files` with an empty query). |
+| [`TextFile`](#textfile) | interface | `files/transport.ts` | A text file's contents (`read_file`, capped by igni at 256 KiB). |
+| [`FileBytes`](#filebytes) | interface | `files/transport.ts` | A file's bytes (`read_file_bytes`, capped by igni at 10 MiB). |
+| [`UploadedFile`](#uploadedfile) | interface | `files/transport.ts` | A file stored by `upload` (`upload_attachment`). |
+| [`FilesTransport`](#filestransport) | interface | `files/transport.ts` | The files screen's way to igni, through the host's backend. With `subscribe` the list follows igni's `files_changed`; with `access` the screen shows whether files are open here. |
+
+## FilesFeatures
+
+```typescript
+interface FilesFeatures
+```
+
+Which parts of the files screen a host shows.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `tabs` | field | `boolean` | Several files open at once, as tabs; without it a file opens in place of the last. |
+| `search` | field | `boolean` | The search box. |
+| `download` | field | `boolean` | Saving a file. |
+| `upload` | field | `boolean` | Sending one, where the transport can. |
+| `refresh` | field | `boolean` | The button that reads everything again. |
+| `options` | field | `boolean` | Hiding the navigator, and the menu of ways to show a file. |
 
 ## FilesProps
 
@@ -26,34 +50,23 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 interface FilesProps extends ScreenLook
 ```
 
-The files screen's props: its transport, whether it may upload, and its look.
+The files screen's props: its transport, what it offers, its text and its look.
 
 **Also** [`ScreenLook`](/docs/sdk/chat-react/reference-the-screen-frame#screenlook).
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `transport` | field | `FilesTransport` | The way to igni's file RPCs, through the host's backend. |
+| `transport` | field | `FilesTransport` | The way to igni's file RPCs, through the host's backend. Keep it the same object between renders. |
 | `readOnly?` | field | `boolean` | No Upload, even when the transport can. |
 | `onUploaded?` | field | `(path: string) => void` | Told of each upload, with where igni stored it. |
 | `title?` | field | `string` | The screen's heading; "Files" by default. |
-
-## saveBytes
-
-```typescript
-function saveBytes(name: string, bytes: FileBytes): void
-```
-
-| Parameter | Type | Default | Meaning |
-|---|---|---|---|
-| `name` | `string` | required | Not documented yet. |
-| `bytes` | `FileBytes` | required | Not documented yet. |
-
-Save `bytes` as `name` through the browser's download.
+| `features?` | field | `Partial<FilesFeatures>` | Parts to leave out; every one is shown unless set to `false`. |
+| `labels?` | field | `Partial<FilesLabels>` | Text to replace. |
 
 ## Files
 
 ```typescript
-function Files({ transport, readOnly = false, onUploaded, title = "Files", ...look }: FilesProps)
+function Files({ transport, readOnly = false, onUploaded, title, features, labels, ...look }: FilesProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -61,20 +74,88 @@ function Files({ transport, readOnly = false, onUploaded, title = "Files", ...lo
 | `transport` | `FilesTransport` | required | Not documented yet. |
 | `readOnly` | `boolean` | `false` | Not documented yet. |
 | `onUploaded` | `(path: string) => void` | optional | Not documented yet. |
-| `title` | `string` | `"Files"` | Not documented yet. |
+| `title` | `string` | optional | Not documented yet. |
+| `features` | `Partial<FilesFeatures>` | optional | Not documented yet. |
+| `labels` | `Partial<FilesLabels>` | optional | Not documented yet. |
 | `look` | — | optional | Not documented yet. |
 
-igni's workspace files: browse, search, preview, download, and upload unless read-only.
+The project's files: browse, search, read, download, and upload unless read-only.
 
 **Also** [`FilesProps`](/docs/sdk/chat-react/reference-the-files-screen#filesprops).
+
+## FilesLabels
+
+```typescript
+interface FilesLabels
+```
+
+The files screen's text. Each left out keeps igni's.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `title` | field | `string` | The screen's heading and its accessible name. |
+| `notAvailable` | field | `string` | igni opens no files here. |
+| `tryAgain` | field | `string` | The button after a failure. |
+| `refresh` | field | `string` | Read the list and the open file again. |
+| `upload` | field | `string` | The button that picks files to send. |
+| `uploadPicker` | field | `string` | Its file picker's accessible name. |
+| `uploading` | field | `(name: string) => string` | While a file is being sent. |
+| `uploaded` | field | `(name: string) => string` | Once it was. |
+| `search` | field | `string` | The search box: its placeholder and accessible name. |
+| `clearSearch` | field | `string` | Empties the search box. |
+| `navigator` | field | `string` | The navigator's accessible name. |
+| `goUp` | field | `string` | The row that leads to the folder above. |
+| `top` | field | `string` | Shown as a found file's folder when it is at the top. |
+| `listing` | field | `string` | While the list is read. |
+| `noFiles` | field | `string` | There are no files at all. |
+| `emptyFolder` | field | `string` | The folder holds nothing. |
+| `noMatch` | field | `string` | Nothing answers the search. |
+| `listCut` | field | `(shown: number, total: number) => string` | igni sent only part of the list. |
+| `narrow` | field | `string` | More answer than are shown. |
+| `pickFile` | field | `string` | No file is open. |
+| `openFiles` | field | `string` | The open files' tabs' accessible name. |
+| `closeTab` | field | `(name: string) => string` | A tab's × , given the file's name. |
+| `back` | field | `string` | From a file back to the navigator, in the narrow form. |
+| `readOnly` | field | `string` | Beside the open file's name. |
+| `source` | field | `string` | Show a Markdown file as written. |
+| `preview` | field | `string` | Show it rendered. |
+| `download` | field | `string` | Save the open file. |
+| `reading` | field | `(name: string) => string` | While a file is read. |
+| `noPreview` | field | `string` | The heading over a file that cannot be shown. |
+| `noPreviewHint` | field | `string` | What to do about it. |
+| `viewOptions` | field | `string` | Opens the menu of ways to show a file. |
+| `goToFile` | field | `string` | Puts the cursor in the search box. |
+| `showTree` | field | `string` | Shows the navigator. |
+| `hideTree` | field | `string` | Hides it. |
+| `treeSide` | field | `string` | Which side it is on. |
+| `left` | field | `string` | The side to the file's left. |
+| `right` | field | `string` | The side to the file's right. |
+| `projectRoot` | field | `string` | Shows the top folder. |
+| `wordWrap` | field | `string` | Breaks long lines. |
+| `tabSize` | field | `string` | How wide a tab character is. |
+| `zoom` | field | `string` | The image controls' accessible name. |
+| `zoomIn` | field | `string` | Shows the image larger. |
+| `zoomOut` | field | `string` | Shows the image smaller. |
+| `zoomFit` | field | `string` | Fits the image to its panel. |
+| `fitted` | field | `string` | The zoom's level while the image is fitted. |
+
+## FILES_LABELS
+
+```typescript
+const FILES_LABELS: Readonly<FilesLabels>
+```
+
+The files screen's text as igni words it.
+
+**Also** [`FilesLabels`](/docs/sdk/chat-react/reference-the-files-screen#fileslabels).
 
 ## FileKind
 
 ```typescript
-type FileKind = "markdown" | "text" | "image" | "binary"
+type FileKind = "markdown" | "text" | "image" | "pdf" | "binary"
 ```
 
-How the viewer shows a file: Markdown, text, an image, or a download only.
+How the viewer shows a file: Markdown, text, an image, a PDF, or a download only.
 
 ## baseName
 
@@ -120,7 +201,7 @@ A text read that is really binary: a NUL byte survives the decode, which no real
 interface FileEntry
 ```
 
-One row of a folder: a sub-folder or a file.
+One row of the navigator: a folder to go into, or a file to open.
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
@@ -143,15 +224,16 @@ The folder above `dir`; `""` is the top.
 ## browse
 
 ```typescript
-function browse(paths: readonly string[], dir: string): FileEntry[]
+function browse(paths: readonly string[], dir: string, folders: readonly string[] = []): FileEntry[]
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `paths` | `readonly string[]` | required | Not documented yet. |
 | `dir` | `string` | required | Not documented yet. |
+| `folders` | `readonly string[]` | `[]` | Not documented yet. |
 
-The folders, then files, directly in `dir`, each sorted by name.
+The folders, then files, directly in `dir`; `folders` are the ones no file lives in.
 
 **Also** [`FileEntry`](/docs/sdk/chat-react/reference-the-files-screen#fileentry).
 
@@ -167,6 +249,98 @@ function find(paths: readonly string[], term: string, limit = 200): FileEntry[]
 | `term` | `string` | required | Not documented yet. |
 | `limit` | — | `200` | Not documented yet. |
 
-Every path containing `term` (case aside), at most `limit`.
+The files that answer `term`, best first, at most `limit`.
 
 **Also** [`FileEntry`](/docs/sdk/chat-react/reference-the-files-screen#fileentry).
+
+## WorkspaceFiles
+
+```typescript
+interface WorkspaceFiles
+```
+
+The workspace's files, as one flat list (`complete_files` with an empty query).
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `paths` | field | `string[]` | Workspace-relative paths, best first. |
+| `total` | field | `number` | How many files there are; more than `paths.length` when the list was cut. |
+| `folders?` | field | `string[]` | Folders no listed file lives in (igni's `directories`), which the paths cannot name. |
+
+## TextFile
+
+```typescript
+interface TextFile
+```
+
+A text file's contents (`read_file`, capped by igni at 256 KiB).
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `contents` | field | `string` | The text, decoded as UTF-8. |
+| `size` | field | `number` | Its size in bytes. |
+| `language?` | field | `string` | The language igni detected, for highlighting. |
+
+## FileBytes
+
+```typescript
+interface FileBytes
+```
+
+A file's bytes (`read_file_bytes`, capped by igni at 10 MiB).
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `data` | field | `string` | Base64. |
+| `mediaType` | field | `string` | e.g. `image/png`; empty when igni could not tell. |
+| `size` | field | `number` | Its size in bytes. |
+
+## UploadedFile
+
+```typescript
+interface UploadedFile
+```
+
+A file stored by `upload` (`upload_attachment`).
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `path` | field | `string` | Where igni stored it: a path, or an `attachment:<id>` reference. |
+| `size` | field | `number` | Its size in bytes. |
+
+## FilesTransport
+
+```typescript
+interface FilesTransport extends WorkspaceTransport
+```
+
+The files screen's way to igni, through the host's backend. With `subscribe`
+the list follows igni's `files_changed`; with `access` the screen shows
+whether files are open here.
+
+**Also** [`WorkspaceTransport`](/docs/sdk/chat-react/reference-the-screen-frame#workspacetransport).
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `list` | method | `() => Promise<WorkspaceFiles>` | The workspace's files (`complete_files`). |
+| `readText` | method | `(path: string) => Promise<TextFile>` | A text file (`read_file`). |
+| `readBytes` | method | `(path: string) => Promise<FileBytes>` | A file's bytes, for an image, a PDF and downloads (`read_file_bytes`). |
+| `upload?` | method | `(file: File) => Promise<UploadedFile>` | Store a file for the session (`upload_attachment`). Optional: left out, there is no Upload. |
+
+### FilesTransport.readText()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `path` | `string` | required | Not documented yet. |
+
+### FilesTransport.readBytes()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `path` | `string` | required | Not documented yet. |
+
+### FilesTransport.upload()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `file` | `File` | required | Not documented yet. |

@@ -932,6 +932,11 @@
         },
         {
           "level": 2,
+          "id": "session-scheduler-run",
+          "title": "session.scheduler.run()"
+        },
+        {
+          "level": 2,
           "id": "session-scheduler-runs",
           "title": "session.scheduler.runs()"
         },
@@ -7298,6 +7303,11 @@
         },
         {
           "level": 3,
+          "id": "hostscheduler-run",
+          "title": "HostScheduler.run()"
+        },
+        {
+          "level": 3,
           "id": "hostscheduler-cancel",
           "title": "HostScheduler.cancel()"
         },
@@ -8591,7 +8601,7 @@
       "package": "chat-react",
       "slug": "workflows-schedules-and-files",
       "title": "Workflows, schedules and files",
-      "description": "Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with @ignite-ember/igni-client).",
+      "description": "Four more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with @ignite-ember/igni-client).",
       "category": "guide",
       "order": 9,
       "file": "chat-react/workflows-schedules-and-files.md",
@@ -8599,11 +8609,47 @@
     },
     {
       "package": "chat-react",
+      "slug": "the-files",
+      "title": "The files",
+      "description": "<Files> shows the project's files and changes none of them. It has a navigator by folder, a search over every path, and a tab for each open file.",
+      "category": "guide",
+      "order": 10,
+      "file": "chat-react/the-files.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "the-terminal",
+      "title": "The terminal",
+      "description": "<Terminal> is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation.",
+      "category": "guide",
+      "order": 11,
+      "file": "chat-react/the-terminal.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "opening-the-terminal-and-the-files",
+      "title": "Opening the terminal and the files",
+      "description": "igni decides whether they are open, not the page. In a cloud VM the VM's profile on igni server has a switch for the terminal and one for files.",
+      "category": "guide",
+      "order": 12,
+      "file": "chat-react/opening-the-terminal-and-the-files.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "their-transports",
+          "title": "Their transports"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
       "slug": "visualize-react-19",
       "title": "Visualize (React 19)",
       "description": "Visualize cards (charts, tables, cards that igni's visualizer draws) are in their own entry. That is because @json-render/react needs React 19:",
       "category": "guide",
-      "order": 10,
+      "order": 13,
       "file": "chat-react/visualize-react-19.md",
       "sections": []
     },
@@ -8613,7 +8659,7 @@
       "title": "Not included",
       "description": "Parts of igni's app this package leaves out, and why.",
       "category": "guide",
-      "order": 11,
+      "order": 14,
       "file": "chat-react/not-included.md",
       "sections": []
     },
@@ -8623,7 +8669,7 @@
       "title": "License",
       "description": "Apache-2.0",
       "category": "guide",
-      "order": 12,
+      "order": 15,
       "file": "chat-react/license.md",
       "sections": []
     },
@@ -8633,7 +8679,7 @@
       "title": "The chat",
       "description": "Reference: ChatHomeContext, ChatLayout, ChatBarContext, COMPACT_BELOW, ChatProps, Chat… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 13,
+      "order": 16,
       "file": "chat-react/reference-the-chat.md",
       "sections": [
         {
@@ -8714,7 +8760,7 @@
       "title": "The site widget",
       "description": "Reference: ChatLauncherPosition, ChatLauncherTab, CHAT_TAB, ChatLauncherProps, ChatLauncher — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 14,
+      "order": 17,
       "file": "chat-react/reference-the-site-widget.md",
       "sections": [
         {
@@ -8750,7 +8796,7 @@
       "title": "The workflows screen",
       "description": "Reference: WorkflowsProps, Workflows, WorkflowRunViewProps, WorkflowRunView, StartWorkflowFormProps, readArgs… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 15,
+      "order": 18,
       "file": "chat-react/reference-the-workflows-screen.md",
       "sections": [
         {
@@ -8841,7 +8887,7 @@
       "title": "The schedules screen",
       "description": "Reference: SchedulesProps, TaskFilter, isActive, visibleTasks, Schedules, ScheduleFormProps… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 16,
+      "order": 19,
       "file": "chat-react/reference-the-schedules-screen.md",
       "sections": [
         {
@@ -8955,11 +9001,16 @@
       "package": "chat-react",
       "slug": "reference-the-files-screen",
       "title": "The files screen",
-      "description": "Reference: FilesProps, saveBytes, Files, FileKind, baseName, classify… — signatures and JSDoc, read from the source.",
+      "description": "Reference: FilesFeatures, FilesProps, Files, FilesLabels, FILES_LABELS, FileKind… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 17,
+      "order": 20,
       "file": "chat-react/reference-the-files-screen.md",
       "sections": [
+        {
+          "level": 2,
+          "id": "filesfeatures",
+          "title": "FilesFeatures"
+        },
         {
           "level": 2,
           "id": "filesprops",
@@ -8967,13 +9018,18 @@
         },
         {
           "level": 2,
-          "id": "savebytes",
-          "title": "saveBytes"
+          "id": "files",
+          "title": "Files"
         },
         {
           "level": 2,
-          "id": "files",
-          "title": "Files"
+          "id": "fileslabels",
+          "title": "FilesLabels"
+        },
+        {
+          "level": 2,
+          "id": "files-labels",
+          "title": "FILES_LABELS"
         },
         {
           "level": 2,
@@ -9014,6 +9070,127 @@
           "level": 2,
           "id": "find",
           "title": "find"
+        },
+        {
+          "level": 2,
+          "id": "workspacefiles",
+          "title": "WorkspaceFiles"
+        },
+        {
+          "level": 2,
+          "id": "textfile",
+          "title": "TextFile"
+        },
+        {
+          "level": 2,
+          "id": "filebytes",
+          "title": "FileBytes"
+        },
+        {
+          "level": 2,
+          "id": "uploadedfile",
+          "title": "UploadedFile"
+        },
+        {
+          "level": 2,
+          "id": "filestransport",
+          "title": "FilesTransport"
+        },
+        {
+          "level": 3,
+          "id": "filestransport-readtext",
+          "title": "FilesTransport.readText()"
+        },
+        {
+          "level": 3,
+          "id": "filestransport-readbytes",
+          "title": "FilesTransport.readBytes()"
+        },
+        {
+          "level": 3,
+          "id": "filestransport-upload",
+          "title": "FilesTransport.upload()"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-the-terminal-screen",
+      "title": "The terminal screen",
+      "description": "Reference: TerminalFeatures, TerminalProps, Terminal, TerminalLabels, TERMINAL_LABELS, TerminalInfo… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 21,
+      "file": "chat-react/reference-the-terminal-screen.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "terminalfeatures",
+          "title": "TerminalFeatures"
+        },
+        {
+          "level": 2,
+          "id": "terminalprops",
+          "title": "TerminalProps"
+        },
+        {
+          "level": 2,
+          "id": "terminal",
+          "title": "Terminal"
+        },
+        {
+          "level": 2,
+          "id": "terminallabels",
+          "title": "TerminalLabels"
+        },
+        {
+          "level": 2,
+          "id": "terminal-labels",
+          "title": "TERMINAL_LABELS"
+        },
+        {
+          "level": 2,
+          "id": "terminalinfo",
+          "title": "TerminalInfo"
+        },
+        {
+          "level": 2,
+          "id": "attachedterminal",
+          "title": "AttachedTerminal"
+        },
+        {
+          "level": 2,
+          "id": "terminaltransport",
+          "title": "TerminalTransport"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-open",
+          "title": "TerminalTransport.open()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-attach",
+          "title": "TerminalTransport.attach()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-input",
+          "title": "TerminalTransport.input()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-resize",
+          "title": "TerminalTransport.resize()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-close",
+          "title": "TerminalTransport.close()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-subscribe",
+          "title": "TerminalTransport.subscribe()"
         }
       ]
     },
@@ -9023,7 +9200,7 @@
       "title": "The screen frame",
       "description": "Reference: ScreenLayout, SCREEN_COMPACT_BELOW, ScreenLook, useElementWidth, isCompact, ScreenActionsContext… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 18,
+      "order": 22,
       "file": "chat-react/reference-the-screen-frame.md",
       "sections": [
         {
@@ -9080,6 +9257,26 @@
           "level": 2,
           "id": "screentabs",
           "title": "ScreenTabs"
+        },
+        {
+          "level": 2,
+          "id": "workspaceaccess",
+          "title": "WorkspaceAccess"
+        },
+        {
+          "level": 2,
+          "id": "workspaceevent",
+          "title": "WorkspaceEvent"
+        },
+        {
+          "level": 2,
+          "id": "workspacetransport",
+          "title": "WorkspaceTransport"
+        },
+        {
+          "level": 3,
+          "id": "workspacetransport-subscribe",
+          "title": "WorkspaceTransport.subscribe()"
         }
       ]
     },
@@ -9089,7 +9286,7 @@
       "title": "The parts",
       "description": "Reference: ConversationListProps, ConversationList, ComposerProps, Composer, ThreadListProps, ThreadList… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 19,
+      "order": 23,
       "file": "chat-react/reference-the-parts.md",
       "sections": [
         {
@@ -9240,7 +9437,7 @@
       "title": "Rows",
       "description": "Reference: InterruptedHandlers, AssistantMessage, UserMessage, ThinkingBlock, ToolCardView, ToolCard… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 20,
+      "order": 24,
       "file": "chat-react/reference-rows.md",
       "sections": [
         {
@@ -9396,7 +9593,7 @@
       "title": "Headless",
       "description": "Reference: Fold, ChatController, UseChatOptions, useChat, Unsubscribe, ChatTransport… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 21,
+      "order": 25,
       "file": "chat-react/reference-headless.md",
       "sections": [
         {

@@ -5,5 +5,6 @@
 Parts of igni's app this package leaves out, and why.
 
 - **Modal dialogs.** Approvals are an in-stream card here, and none of the app's dialogs are copied.
+- **Changing files.** The files screen reads, as igni's own does.
 - **Report export.** A tool slot is where a host draws its own preview.
 - **The app's shell.** Slash commands, mentions, workflow chips in the composer, sub-agent activity groups and the window model are not part of this package.

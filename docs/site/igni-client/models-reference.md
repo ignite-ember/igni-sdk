@@ -1185,7 +1185,7 @@ retries left.
 | `workflow` | `str` | `''` | The workflow the task starts instead of a prompt, by name; empty for a prompt. |
 | `workflow_args` | `dict[str, JsonValue]` | `{}` | The input the workflow is started with. |
 
-**Returned by** [`session.scheduler.create()`](/docs/sdk/igni-client/scheduler#session-scheduler-create), [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list), [`session.scheduler.update()`](/docs/sdk/igni-client/scheduler#session-scheduler-update).
+**Returned by** [`session.scheduler.create()`](/docs/sdk/igni-client/scheduler#session-scheduler-create), [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list), [`session.scheduler.run()`](/docs/sdk/igni-client/scheduler#session-scheduler-run), [`session.scheduler.update()`](/docs/sdk/igni-client/scheduler#session-scheduler-update).
 
 ### ScheduledTaskRunResult
 
@@ -1735,7 +1735,7 @@ pages are served, and what it contributes.
 | `dropped` | `list[`[`ExtensionSwitchedOff`](/docs/sdk/igni-client/models-reference#extensionswitchedoff)`]` | `[]` | Its prompt edits that have no effect, because another extension replaces that prompt and has no section the edit names. |
 | `faulty` | `str` | `''` | Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers. |
 | `host` | `list[str]` | `[]` | The host permissions it was granted, for display. |
-| `host_schema_version` | `str` | `'1.18.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
+| `host_schema_version` | `str` | `'1.19.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
 | `id` | `str` | required | The extension's id, a reverse-DNS name. |
 | `indicators` | `list[`[`ExtensionIndicator`](/docs/sdk/igni-client/models-reference#extensionindicator)`]` | `[]` | Status indicators it contributes. |
 | `menu` | `list[`[`ExtensionMenuEntry`](/docs/sdk/igni-client/models-reference#extensionmenuentry)`]` | `[]` | Entries it adds to the tools menu. |
@@ -2920,7 +2920,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `RefreshMarketplacesArgs` | [`igni.marketplaces.refresh()`](/docs/sdk/igni-client/plugins#igni-marketplaces-refresh) |
 | `RunShellArgs` | [`session.run_shell()`](/docs/sdk/igni-client/shell-and-processes#session-run-shell) |
 | `SavePermissionRuleArgs` | [`session.permissions.save_rule()`](/docs/sdk/igni-client/permissions#session-permissions-save-rule) |
-| `ScheduledTaskArgs` | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel), [`session.scheduler.delete()`](/docs/sdk/igni-client/scheduler#session-scheduler-delete), [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs) |
+| `ScheduledTaskArgs` | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel), [`session.scheduler.delete()`](/docs/sdk/igni-client/scheduler#session-scheduler-delete), [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs), [`session.scheduler.run()`](/docs/sdk/igni-client/scheduler#session-scheduler-run) |
 | `ScheduledTasksArgs` | [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list) |
 | `SearchAllChatsArgs` | [`session.history.search_all()`](/docs/sdk/igni-client/history-and-context#session-history-search-all) |
 | `SearchChatArgs` | [`session.history.search()`](/docs/sdk/igni-client/history-and-context#session-history-search) |

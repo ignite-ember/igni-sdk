@@ -40,10 +40,13 @@ export interface TerminalLabels {
   keys: string;
   /** Its paste button. */
   paste: string;
-  /** Its arrow keys. */
+  /** Its arrow key up. */
   up: string;
+  /** Its arrow key down. */
   down: string;
+  /** Its arrow key left. */
   left: string;
+  /** Its arrow key right. */
   right: string;
 }
 
