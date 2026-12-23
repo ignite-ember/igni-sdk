@@ -226,8 +226,7 @@ async function main() {
     await scenario("workflows: a failed run is retried", async () => {
       const started = await hostCall(launcher, "/screen", { op: "workflows.run", name: "control-review", args: { fail: true } });
       await until(async () => (await hostCall(launcher, "/screen", { op: "workflows.get", id: started.workflow_run_id })).state === "failed", "the run failed", 60_000);
-      const back = launcher.getByRole("button", { name: "Back", exact: true });
-      if (await back.count()) await back.first().click();
+      await launcher.getByRole("button", { name: "Back to Workflows" }).click();
       await launcher.getByRole("button", { name: "Refresh" }).first().click();
       await launcher.getByText("failed", { exact: true }).first().click({ timeout: 15_000 });
       await launcher.getByRole("button", { name: /^Retry/ }).click();
