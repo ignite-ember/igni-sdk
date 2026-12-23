@@ -57,7 +57,8 @@ export type RelayCommand =
   | { type: "get_mode" }
   | { type: "set_mode"; mode: string }
   | { type: "list_threads" }
-  | { type: "open_thread"; session_id: string };
+  | { type: "open_thread"; session_id: string }
+  | { type: "new_thread" };
 
 export interface RelayOptions {
   /** Lists and opens the person's other threads (`IgniClient.sessions`). Left out, the
@@ -76,12 +77,51 @@ export class RelayRefused extends Error {}
 /** One page's chat with one igni session at a time. */
 export class ChatRelay {
   private readonly waiting = new Map<string, ApprovalRequested>();
+  /** A run's loop held at its approval until the page answers it: the answer opens the stream the run goes on in. */
+  private readonly held = new Map<string, () => void>();
+
+  /** The session's own broadcasts the page needs beside its runs (see `watch`). */
+  private watching: AsyncGenerator<unknown> | null = null;
 
   constructor(
     private session: Session,
     private readonly sink: RelaySink,
     private readonly options: RelayOptions = {},
-  ) {}
+  ) {
+    this.watch();
+  }
+
+  /** Stop following the session's broadcasts; the runs going on are left alone. */
+  close(): void {
+    void this.watching?.return(undefined);
+    this.watching = null;
+    this.release();
+  }
+
+  /**
+   * igni says an approval was answered — by this page, with changes or not, or by
+   * another client — in `requirement_resolved`, which it broadcasts to the session
+   * rather than sending on the run's stream: passed on so the card shows what ran.
+   */
+  private watch(): void {
+    void this.watching?.return(undefined);
+    const session = this.session;
+    const events = session.events();
+    this.watching = events;
+    void (async () => {
+      try {
+        for await (const item of events) {
+          if (this.session !== session) return;
+          const event = item as unknown as { type?: string };
+          if (event.type === "requirement_resolved") {
+            await this.sink.send({ ...(item as unknown as Record<string, unknown>) });
+          }
+        }
+      } catch {
+        // The connection's end ends the watch; the runs say what happened.
+      }
+    })();
+  }
 
   /** The session the page is in now. */
   get current(): Session {
@@ -92,14 +132,17 @@ export class ChatRelay {
   async apply(command: RelayCommand): Promise<unknown> {
     switch (command.type) {
       case "send":
+        this.release();
         this.follow(this.session.send(mentioned(command.text, command.attachments ?? [])));
         return { ok: true };
       case "retry":
+        this.release();
         this.follow(this.session.send(command.text, { force: true }));
         return { ok: true };
       case "approve":
         return this.approve(command.run_id, command.decisions);
       case "cancel":
+        this.release();
         return this.session.cancel().result();
       case "upload": {
         const stored = await this.session.upload_attachment(command.content_base64, command.filename);
@@ -116,6 +159,8 @@ export class ChatRelay {
         return this.listThreads();
       case "open_thread":
         return this.openThread(command.session_id);
+      case "new_thread":
+        return this.newThread();
     }
   }
 
@@ -123,12 +168,16 @@ export class ChatRelay {
    *  `run_paused`, one withdrawn as the `requirement_resolved` of each call, a refused
    *  edit as an `error` with the `edit_refused` code (the approval waits again). */
   private follow(run: AsyncGenerator<RunItem>): void {
+    const session = this.session;
     void (async () => {
       try {
         for await (const item of run) {
+          // A run of a thread the page has left goes on in igni, unseen: its events are not this thread's.
+          if (this.session !== session) continue;
           await this.forward(item);
         }
       } catch (error) {
+        if (this.session !== session) return;
         await this.sink.send({ type: "run_error", error: error instanceof Error ? error.message : String(error) });
       }
     })();
@@ -138,12 +187,14 @@ export class ChatRelay {
     if (item instanceof ApprovalRequested) {
       this.waiting.set(item.run_id, item);
       await this.sink.send({ ...item.paused });
+      await this.answered(item.run_id);
       return;
     }
     if (item instanceof EditRefused) {
       // Nothing was answered: the approval waits again, and the page says why.
       this.waiting.set(item.approval.run_id, item.approval);
       await this.sink.send({ type: "error", code: "edit_refused", text: item.reason });
+      await this.answered(item.approval.run_id);
       return;
     }
     if (item instanceof ApprovalWithdrawn) {
@@ -170,7 +221,23 @@ export class ChatRelay {
       new Map(decisions.map((d) => [d.requirement_id, new Decision(d.action, d.choice, d.edited_args ?? null)])),
     );
     this.waiting.delete(runId);
+    this.held.get(runId)?.();
+    this.held.delete(runId);
     return { ok: true };
+  }
+
+  /**
+   * Hold the run's loop until the page answers: read on before the answer and the
+   * run's stream ends at the pause, so what the tool did never reaches the page.
+   */
+  private answered(runId: string): Promise<void> {
+    return new Promise((resolve) => this.held.set(runId, resolve));
+  }
+
+  /** Let every held loop go on: a new prompt, a retry, a cancel or another thread ends what was waiting. */
+  private release(): void {
+    for (const go of this.held.values()) go();
+    this.held.clear();
   }
 
   /** Switch the session's permission mode; a mode the policy refuses is said in igni's words. */
@@ -195,12 +262,26 @@ export class ChatRelay {
     return this.options.sessions.list();
   }
 
+  /** Start a new thread for the page: a session of its own, empty. */
+  private async newThread(): Promise<{ session_id: string }> {
+    if (!this.options.sessions) {
+      throw new RelayRefused("This chat has one thread.");
+    }
+    this.release();
+    this.session = await this.options.sessions.create();
+    this.waiting.clear();
+    this.watch();
+    return { session_id: this.session.id };
+  }
+
   private async openThread(sessionId: string): Promise<ChatTurn[]> {
     if (!this.options.sessions) {
       throw new RelayRefused("This chat has one thread.");
     }
+    this.release();
     this.session = await this.options.sessions.open(sessionId);
     this.waiting.clear();
+    this.watch();
     return this.session.history.get();
   }
 }

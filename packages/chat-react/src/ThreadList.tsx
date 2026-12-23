@@ -14,6 +14,8 @@ export interface ThreadListProps {
   current: string | null;
   /** Opens the thread clicked. */
   onOpen: (threadId: string) => void;
+  /** Starts a new, empty thread; left out, the list has no "New conversation". */
+  onNew?: () => void;
 }
 
 function label(thread: Thread): string {
@@ -21,9 +23,22 @@ function label(thread: Thread): string {
 }
 
 /** The threads the transport lists; a click opens one. */
-export function ThreadList({ threads, current, onOpen }: ThreadListProps) {
-  if (threads.length === 0) return <div className="thread-list thread-list--empty">No conversations yet</div>;
+export function ThreadList({ threads, current, onOpen, onNew }: ThreadListProps) {
+  const fresh = onNew && (
+    <button type="button" className="thread-list-new" onClick={onNew}>
+      New conversation
+    </button>
+  );
+  if (threads.length === 0)
+    return (
+      <>
+        {fresh}
+        <div className="thread-list thread-list--empty">No conversations yet</div>
+      </>
+    );
   return (
+    <>
+    {fresh}
     <ul className="thread-list" aria-label="Conversations">
       {threads.map((thread) => {
         const id = thread.session_id ?? "";
@@ -42,5 +57,6 @@ export function ThreadList({ threads, current, onOpen }: ThreadListProps) {
         );
       })}
     </ul>
+    </>
   );
 }

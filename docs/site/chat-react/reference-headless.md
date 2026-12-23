@@ -55,6 +55,7 @@ The chat's commands. Each resolves; one the backend refused is said in
 | `retry` | method | `() => Promise<void>` | Send the last prompt again, superseding the run that was cut off. |
 | `upload` | method | `(file: File) => Promise<Attachment>` | Store a file for the next prompt; rejects when it cannot. |
 | `openThread` | method | `(threadId: string) => Promise<void>` | Open `threadId` and show its past turns. |
+| `newThread` | method | `() => Promise<void>` | Start a new, empty thread (when the transport can), and list the threads again. |
 | `refreshThreads` | method | `() => Promise<void>` | Read the thread list again. |
 | `decidePlan` | method | `(runId: string, decision: "approve" \| "dismiss") => Promise<void>` | Approve or dismiss the plan run `runId` submitted. |
 | `modeChanges` | field | `number` | Counts igni's `permission_mode_changed` pushes in the stream: the mode is read again on each. |
@@ -146,6 +147,7 @@ How the page reaches the host's backend: igni's events in, commands out (README,
 | `upload` | method | `(file: File) => Promise<Attachment>` | Store a file in the open thread; mention its `path` in a prompt. |
 | `listThreads?` | method | `() => Promise<Thread[]>` | The threads the person may open, newest first. Optional: a chat without a thread list leaves it out. |
 | `openThread?` | method | `(threadId: string) => Promise<HistoryTurn[]>` | Make `threadId` the open thread, and answer its past turns. |
+| `newThread?` | method | `() => Promise<` | Start a new, empty thread and make it the open one (the relay's `new_thread`). Optional: left out, the chat has no "New conversation". |
 | `decidePlan?` | method | `(runId: string, decision: "approve" \| "dismiss") => Promise<void>` | Approve or refine a submitted plan. Optional. |
 | `getMode?` | method | `() => Promise<ModeState>` | The open thread's permission mode and what the policy allows (`get_permission_mode`). Optional: without it the chat shows no mode switcher. |
 | `setMode?` | method | `(mode: string) => Promise<ModeState>` | Switch the open thread's mode (`set_permission_mode`); rejects with igni's reason when the policy refuses it. |

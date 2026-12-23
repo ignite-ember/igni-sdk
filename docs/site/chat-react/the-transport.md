@@ -14,6 +14,7 @@ interface ChatTransport {
   upload(file: File): Promise<Attachment>; // { name, path } igni reads
   listThreads?(): Promise<Thread[]>;
   openThread?(threadId: string): Promise<HistoryTurn[]>;
+  newThread?(): Promise<{ session_id?: string } | void>; // "New conversation"; the relay's { type: "new_thread" }
   decidePlan?(runId: string, decision: "approve" | "dismiss"): Promise<void>;
   getMode?(): Promise<ModeState>; // the permission mode; without it there is no switcher
   setMode?(mode: string): Promise<ModeState>; // rejects with igni's reason when the policy refuses

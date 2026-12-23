@@ -429,6 +429,43 @@
   margin: 0;
   padding: 0;
 }
+.igni-chat .thread-list-new {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 8 / 12);
+  background: var(--bg-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+.igni-chat .thread-list-new::before {
+  content: "+";
+  font-weight: 600;
+  color: var(--accent);
+}
+.igni-chat .thread-list-new:hover {
+  background: var(--bg-raised);
+}
+.igni-chat .thread-list-new:active {
+  transform: scale(0.97);
+}
+.igni-chat .thread-list-new:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .igni-chat .thread-list-new {
+    transition: none;
+  }
+}
 .igni-chat .thread-list--empty {
   color: var(--fg-muted);
   padding: 8px;

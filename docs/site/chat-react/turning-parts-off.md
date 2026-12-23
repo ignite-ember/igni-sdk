@@ -10,7 +10,7 @@ Every part is on by default. `features` turns parts off:
 
 | Switch | What it hides |
 |---|---|
-| `threads` | The thread list (shown only when the transport lists threads). |
+| `threads` | The thread list (shown only when the transport lists threads), read again when a run ends, with "New conversation" when the transport has `newThread`. |
 | `attachments` | The composer's attach button. |
 | `thinking` | The model's thinking blocks. |
 | `toolCards` | The default card of each tool call. A `renderTool` drawing still shows. |

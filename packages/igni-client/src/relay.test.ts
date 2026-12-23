@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { ApprovalRequested } from "./approvals.js";
 import { IgniClient } from "./client.js";
 import { relay, RelayRefused } from "./relay.js";
 import { Local } from "./targets.js";
@@ -166,5 +167,114 @@ describe("relay", () => {
     const { session, sink } = await start({ answers: { cancel_run: { cancelled: true } } });
     await relay(session, sink).apply({ type: "cancel" });
     expect(fake.frames.some((f) => f.type === "cancel_run" || (f.type === "rpc_request" && f.method === "cancel_run"))).toBe(true);
+  });
+});
+
+describe("relay against a run that ends its stream at the pause, as igni does", () => {
+  // igni ends a run's stream when it pauses; the answer opens the stream the run goes on in.
+  const script = () => [
+    { type: "run_started" },
+    { type: "content_delta", text: "asking" },
+    { type: "run_paused", requirements: [{ requirement_id: "q1", tool_name: "bash" }] },
+    { type: "tool_started", tool_name: "bash" },
+    { type: "tool_completed", summary: "ran" },
+    { type: "content_delta", text: " done" },
+    { type: "run_completed" },
+  ];
+
+  it("passes on what the run does after an approval the page answers later", async () => {
+    const { session, sent, sink } = await start({ runScript: script });
+    const chat = relay(session, sink, { mayApprove: () => true });
+    await chat.apply({ type: "send", text: "do it" });
+    await until(() => types(sent).includes("run_paused"));
+    // The person reads the card for a while: the stream that paused has long ended.
+    await new Promise((r) => setTimeout(r, 100));
+    const runId = sent.find((e) => e.type === "run_paused")!.run_id as string;
+    await chat.apply({ type: "approve", run_id: runId, decisions: [{ requirement_id: "q1", action: "confirm", choice: "once" }] });
+    await until(() => types(sent).includes("run_completed"));
+    expect(types(sent)).toEqual(expect.arrayContaining(["tool_started", "tool_completed", "run_completed"]));
+    expect(sent.filter((e) => e.type === "content_delta").map((e) => e.text)).toEqual(["asking", " done"]);
+  });
+
+  it("lets a held run go when the page sends a new prompt, retries, cancels or leaves instead of answering", async () => {
+    for (const next of [
+      { type: "send", text: "something else" },
+      { type: "retry", text: "again" },
+      { type: "cancel" },
+      { type: "new_thread" },
+    ] as const) {
+      // A run that pauses and then ends: its loop is held at the pause until something lets it go.
+      let ended = false;
+      const fakeSession = {
+        id: "s-held",
+        send: async function* () {
+          try {
+            yield new ApprovalRequested({ type: "run_paused", run_id: "r1", requirements: [] }, async () => {});
+          } finally {
+            ended = true;
+          }
+        },
+        cancel: () => ({ result: async () => ({}) }),
+        events: async function* () {},
+      };
+      const sessions = { create: async () => ({ ...fakeSession, id: "s-new" }) };
+      const chat = relay(fakeSession as never, { send: () => {} }, { sessions: sessions as never });
+      await chat.apply({ type: "send", text: "do it" });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(ended).toBe(false);
+      await chat.apply(next).catch(() => {});
+      await until(() => ended);
+    }
+  });
+});
+
+describe("relay: the session's broadcasts and its threads", () => {
+  it("passes on igni's requirement_resolved, with what an edit changed", async () => {
+    const { session, sent, sink } = await start({ run: { chunks: ["x"] } });
+    relay(session, sink);
+    await new Promise((r) => setTimeout(r, 20));
+    const resolved = {
+      type: "requirement_resolved",
+      session_id: session.id,
+      requirement_id: "q1",
+      edited: true,
+      original_args: { command: "touch a" },
+      edited_args: { command: "touch b" },
+    };
+    fake.broadcast(resolved);
+    await until(() => types(sent).includes("requirement_resolved"));
+    expect(sent.find((e) => e.type === "requirement_resolved")).toMatchObject(resolved);
+  });
+
+  it("does not pass on another session's requirement_resolved", async () => {
+    const { session, sent, sink } = await start({ run: { chunks: ["x"] } });
+    relay(session, sink);
+    await new Promise((r) => setTimeout(r, 20));
+    fake.broadcast({ type: "requirement_resolved", session_id: "someone-else", requirement_id: "q9" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(types(sent)).not.toContain("requirement_resolved");
+  });
+
+  it("starts a new thread on a session of its own, and refuses without sessions", async () => {
+    const { session, sink } = await start({ run: { chunks: ["x"] } });
+    await expect(relay(session, sink).apply({ type: "new_thread" })).rejects.toBeInstanceOf(RelayRefused);
+    const chat = relay(session, sink, { sessions: igni!.sessions });
+    const made = (await chat.apply({ type: "new_thread" })) as { session_id: string };
+    expect(made.session_id).toBeTruthy();
+    expect(made.session_id).not.toBe(session.id);
+    expect(chat.current.id).toBe(made.session_id);
+  });
+
+  it("drops the events of a run in a thread the page has left", async () => {
+    const { session, sent, sink } = await start({
+      runScript: () => [{ type: "run_started" }, { type: "delay", seconds: 0.1 }, { type: "content_delta", text: "late" }, { type: "run_completed" }],
+    });
+    const chat = relay(session, sink, { sessions: igni!.sessions });
+    await chat.apply({ type: "send", text: "go" });
+    await until(() => types(sent).includes("run_started"));
+    await chat.apply({ type: "new_thread" });
+    await new Promise((r) => setTimeout(r, 300));
+    // What the old run streams after the switch is not the new thread's.
+    expect(sent.filter((e) => e.type === "content_delta")).toEqual([]);
   });
 });

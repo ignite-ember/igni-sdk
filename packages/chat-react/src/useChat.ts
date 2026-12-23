@@ -8,13 +8,14 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 
 import type { ApprovalDecision, ChatEvent, HistoryTurn, Thread } from "./events.js";
 import type { Attachment } from "./model.js";
-import { answered, EMPTY, fromHistory, interrupted, reduce, sent, type ChatState } from "./reducer.js";
+import { answered, EMPTY, fromHistory, interrupted, reduce, sent, unanswered, type ChatState } from "./reducer.js";
 import type { ChatTransport } from "./transport.js";
 
 type Action =
   | { type: "event"; event: ChatEvent }
   | { type: "sent"; text: string; attachments: Attachment[] }
   | { type: "answered"; itemId: number; decisions: ApprovalDecision[] }
+  | { type: "unanswered"; itemId: number }
   | { type: "stopped" }
   | { type: "opened"; turns: HistoryTurn[] }
   | { type: "failed"; text: string }
@@ -34,6 +35,8 @@ function chatReducer(state: ChatState, action: Action, fold?: Fold): ChatState {
       return sent(state, action.text, action.attachments);
     case "answered":
       return answered(state, action.itemId, action.decisions);
+    case "unanswered":
+      return unanswered(state, action.itemId);
     case "stopped":
       return interrupted(state, "cancelled");
     case "opened":
@@ -67,6 +70,8 @@ export interface ChatController {
   upload(file: File): Promise<Attachment>;
   /** Open `threadId` and show its past turns. */
   openThread(threadId: string): Promise<void>;
+  /** Start a new, empty thread (when the transport can), and list the threads again. */
+  newThread(): Promise<void>;
   /** Read the thread list again. */
   refreshThreads(): Promise<void>;
   /** Approve or dismiss the plan run `runId` submitted. */
@@ -107,17 +112,24 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
     [transport],
   );
 
+  // A thread being opened or made: what is sent meanwhile goes to it, once the backend has switched.
+  const switching = useRef<Promise<unknown> | null>(null);
+  const switched = useCallback(async () => {
+    while (switching.current) await switching.current.catch(() => {});
+  }, []);
+
   const send = useCallback(
     async (text: string, attachments: Attachment[] = []) => {
       lastPrompt.current = text;
       dispatch({ type: "sent", text, attachments });
       try {
+        if (switching.current) await switched();
         await transport.send(text, attachments);
       } catch (error) {
         dispatch({ type: "failed", text: messageOf(error) });
       }
     },
-    [transport],
+    [transport, switched],
   );
 
   /** Runs a command; a refusal is said in the conversation. */
@@ -132,8 +144,15 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
   const approve = useCallback(
     (itemId: number, runId: string, decisions: ApprovalDecision[]) =>
       attempt(async () => {
-        await transport.approve(runId, decisions);
+        // Marked answered before the backend replies: igni may refuse an edit (and
+        // the card wait again) before this call returns, and that must not be undone.
         dispatch({ type: "answered", itemId, decisions });
+        try {
+          await transport.approve(runId, decisions);
+        } catch (error) {
+          dispatch({ type: "unanswered", itemId });
+          throw error;
+        }
       }),
     [transport, attempt],
   );
@@ -171,9 +190,36 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
     (id: string) =>
       attempt(async () => {
         if (!transport.openThread) return;
-        const turns = await transport.openThread(id);
-        setThreadId(id);
-        dispatch({ type: "opened", turns });
+        const opening = transport.openThread(id);
+        switching.current = opening;
+        try {
+          const turns = await opening;
+          setThreadId(id);
+          dispatch({ type: "opened", turns });
+        } finally {
+          if (switching.current === opening) switching.current = null;
+        }
+      }),
+    [transport, attempt],
+  );
+
+  const newThread = useCallback(
+    () =>
+      attempt(async () => {
+        if (!transport.newThread) return;
+        // Cleared now, not when the backend answers: a prompt typed meanwhile belongs to the new thread.
+        dispatch({ type: "opened", turns: [] });
+        setThreadId(null);
+        const making = transport.newThread();
+        switching.current = making;
+        let made: Awaited<typeof making>;
+        try {
+          made = await making;
+        } finally {
+          if (switching.current === making) switching.current = null;
+        }
+        if (made && made.session_id) setThreadId(made.session_id);
+        if (transport.listThreads) setThreads(await transport.listThreads());
       }),
     [transport, attempt],
   );
@@ -187,7 +233,7 @@ export function useChat(transport: ChatTransport, options: UseChatOptions = {}):
   );
 
   return useMemo(
-    () => ({ state, threads, threadId, send, approve, stop, retry, upload, openThread, refreshThreads, decidePlan, modeChanges }),
-    [state, threads, threadId, send, approve, stop, retry, upload, openThread, refreshThreads, decidePlan, modeChanges],
+    () => ({ state, threads, threadId, send, approve, stop, retry, upload, openThread, newThread, refreshThreads, decidePlan, modeChanges }),
+    [state, threads, threadId, send, approve, stop, retry, upload, openThread, newThread, refreshThreads, decidePlan, modeChanges],
   );
 }

@@ -34,6 +34,7 @@ interface ChatTransport {
   upload(file: File): Promise<Attachment>; // { name, path } igni reads
   listThreads?(): Promise<Thread[]>;
   openThread?(threadId: string): Promise<HistoryTurn[]>;
+  newThread?(): Promise<{ session_id?: string } | void>; // "New conversation"; the relay's { type: "new_thread" }
   decidePlan?(runId: string, decision: "approve" | "dismiss"): Promise<void>;
   getMode?(): Promise<ModeState>; // the permission mode; without it there is no switcher
   setMode?(mode: string): Promise<ModeState>; // rejects with igni's reason when the policy refuses
@@ -51,7 +52,7 @@ interface ChatTransport {
 `<Chat>` puts together parts that are also exported on their own:
 
 - `useChatFeatures()`. The parts the nearest `<Chat features>` turned on, for a host's own rows.
-- `useChat(transport, { fold? })`. Returns the `state` (`items`, `running`), `threads`, `threadId`, and `send`, `stop`, `retry`, `approve`, `upload`, `openThread`, `refreshThreads`, `decidePlan`.
+- `useChat(transport, { fold? })`. Returns the `state` (`items`, `running`), `threads`, `threadId`, and `send`, `stop`, `retry`, `approve`, `upload`, `openThread`, `newThread`, `refreshThreads`, `decidePlan`.
 - `reduce(state, event)`, `fromHistory(turns)`, `sent`, `answered`, `interrupted`. These are the pure reducer, adapted from the app's message reducer.
 - `ConversationList`, `Composer`, `ThreadList`, `ChatItemView`, and each row (`AssistantMessage`, `ToolCard`, `ApprovalCard`, `PlanCard`, …).
 
@@ -135,7 +136,7 @@ Every part is on by default. `features` turns parts off:
 
 | Switch | What it hides |
 |---|---|
-| `threads` | The thread list (shown only when the transport lists threads). |
+| `threads` | The thread list (shown only when the transport lists threads), read again when a run ends, with "New conversation" when the transport has `newThread`. |
 | `attachments` | The composer's attach button. |
 | `thinking` | The model's thinking blocks. |
 | `toolCards` | The default card of each tool call. A `renderTool` drawing still shows. |
@@ -201,7 +202,7 @@ On the backend, `relay` answers `{ type: "get_mode" }` and `{ type: "set_mode", 
 
 ## Workflows, schedules and files
 
-Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
+Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). A working backend for all three, over igni-client's own calls (`session.workflows`, `session.scheduler`, `session.files`, `session.secret_names()`), is `tests/e2e-real/host.ts` in this repository. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
 
 ```tsx
 import { Workflows } from "@ignite-ember/chat-react/workflows";

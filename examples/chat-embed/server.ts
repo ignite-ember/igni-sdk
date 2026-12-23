@@ -41,10 +41,15 @@ createServer(async (req, res) => {
     const chat = relay(
       session,
       { send: (event) => void res.write(`data: ${JSON.stringify(event)}\n\n`) },
-      { sessions: igni.sessions, mayApprove: () => PEOPLE_MAY_APPROVE },
+      { sessions: igni.sessions, mayApprove: () => PEOPLE_MAY_APPROVE, mayChangeMode: () => PEOPLE_MAY_APPROVE },
     );
     pages.set(page, { chat, stream: res });
-    req.on("close", () => pages.delete(page));
+    // The page waits for this before its first command: until now there was no session to carry it.
+    res.write(`event: ready\ndata: {}\n\n`);
+    req.on("close", () => {
+      chat.close();
+      pages.delete(page);
+    });
   } else if (req.method === "POST" && url.pathname === "/command") {
     const open = pages.get(page);
     try {

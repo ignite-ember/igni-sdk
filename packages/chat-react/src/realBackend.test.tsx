@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+/**
+ * What the end-to-end run against a real igni found, held here over a fake
+ * transport that answers in the orders a real backend does: an edit refused
+ * before the approve call returns, a thread switch still in flight when the
+ * person types, and a thread list that has to be read again after a run.
+ */
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("react-virtuoso", async () => {
+  const { forwardRef } = await import("react");
+  return {
+    Virtuoso: forwardRef(function Virtuoso(
+      { data, itemContent, components }: { data: unknown[]; itemContent: (i: number, item: unknown) => ReactNode; components?: { Footer?: () => ReactNode } },
+      _ref,
+    ) {
+      return (
+        <div>
+          {data.map((item, i) => (
+            <div key={i}>{itemContent(i, item)}</div>
+          ))}
+          {components?.Footer ? <components.Footer /> : null}
+        </div>
+      );
+    }),
+  };
+});
+
+import { Chat } from "./Chat.js";
+import type { ChatEvent } from "./events.js";
+import type { ChatTransport } from "./transport.js";
+
+afterEach(cleanup);
+
+class Backend implements ChatTransport {
+  listener: ((event: ChatEvent) => void) | null = null;
+  send = vi.fn(async () => {});
+  approve = vi.fn(async () => {});
+  cancel = vi.fn(async () => {});
+  retry = vi.fn(async () => {});
+  upload = vi.fn(async (file: File) => ({ name: file.name, path: file.name }));
+  listThreads = vi.fn(async () => [{ session_id: "s1", name: "First" }]);
+  openThread = vi.fn(async () => []);
+  newThread = vi.fn(async () => ({ session_id: "s-new" }));
+
+  subscribe(onEvent: (event: ChatEvent) => void) {
+    this.listener = onEvent;
+    return () => {
+      this.listener = null;
+    };
+  }
+
+  emit(...events: ChatEvent[]) {
+    act(() => events.forEach((e) => this.listener?.(e)));
+  }
+}
+
+const editable = {
+  type: "run_paused" as const,
+  run_id: "r1",
+  requirements: [{ requirement_id: "q1", tool_name: "run_shell_command", tool_args: { command: "touch a" }, editable: true }],
+};
+
+async function allowWithChanges(command: string) {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Edit the arguments/ }));
+  });
+  fireEvent.change(screen.getByRole("group", { name: "Change the arguments" }).querySelector("input, textarea")!, {
+    target: { value: command },
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Allow with changes" }));
+  });
+}
+
+describe("an approval answered against a real backend", () => {
+  it("waits again with igni's reason when the edit is refused before the approve call returns", async () => {
+    const t = new Backend();
+    // igni's refusal reaches the page while the page's own approve is still in flight.
+    t.approve.mockImplementation(async () => {
+      t.listener?.({ type: "error", code: "edit_refused", text: "deny rule 'Bash(curl *)' matched" });
+    });
+    render(<Chat transport={t} hideThreads />);
+    t.emit(editable);
+    await allowWithChanges("curl https://example.invalid");
+    expect(screen.getByText(/Your changes were not accepted: deny rule/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Allow once" })).toBeTruthy();
+    expect(screen.queryByText("Answered")).toBeNull();
+  });
+
+  it("shows the card answered as soon as the answer is sent", async () => {
+    const t = new Backend();
+    let reply!: () => void;
+    t.approve.mockImplementation(() => new Promise<void>((resolve) => (reply = resolve)));
+    render(<Chat transport={t} hideThreads />);
+    t.emit({ type: "run_paused", run_id: "r1", requirements: [{ requirement_id: "q1", tool_name: "bash" }] });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Allow once" }));
+    });
+    expect(screen.getByText("Answered")).toBeTruthy();
+    await act(async () => reply());
+    expect(screen.getByText("Answered")).toBeTruthy();
+  });
+
+  it("waits again when the backend refuses the answer", async () => {
+    const t = new Backend();
+    t.approve.mockRejectedValueOnce(new Error("You may not answer these tool calls."));
+    render(<Chat transport={t} hideThreads />);
+    t.emit({ type: "run_paused", run_id: "r1", requirements: [{ requirement_id: "q1", tool_name: "bash" }] });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Allow once" }));
+    });
+    expect(screen.getByRole("button", { name: "Allow once" })).toBeTruthy();
+    expect(screen.getByText("You may not answer these tool calls.")).toBeTruthy();
+  });
+});
+
+describe("a new conversation", () => {
+  it("is offered only when the transport can start one", async () => {
+    const t = new Backend();
+    const { unmount } = render(<Chat transport={t} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "New conversation" })).toBeTruthy());
+    unmount();
+    const plain = new Backend();
+    (plain as Partial<Backend>).newThread = undefined;
+    render(<Chat transport={plain} />);
+    await waitFor(() => expect(screen.getByText("First")).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "New conversation" })).toBeNull();
+  });
+
+  it("clears the conversation at once and lists the threads again", async () => {
+    const t = new Backend();
+    render(<Chat transport={t} />);
+    await waitFor(() => expect(screen.getByText("First")).toBeTruthy());
+    t.emit({ type: "content_delta", text: "an old answer" });
+    expect(screen.getByText("an old answer")).toBeTruthy();
+    t.listThreads.mockResolvedValue([
+      { session_id: "s-new", name: "Untitled" },
+      { session_id: "s1", name: "First" },
+    ]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    });
+    expect(t.newThread).toHaveBeenCalledOnce();
+    expect(screen.queryByText("an old answer")).toBeNull();
+    await waitFor(() => expect(screen.getByText("Untitled")).toBeTruthy());
+    expect(screen.getByText("Untitled").closest("button")?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("sends a prompt typed while the switch is in flight to the new thread, after it", async () => {
+    const t = new Backend();
+    const order: string[] = [];
+    let switched!: () => void;
+    t.newThread.mockImplementation(
+      () => new Promise((resolve) => (switched = () => (order.push("switched"), resolve({ session_id: "s-new" })))),
+    );
+    t.send.mockImplementation(async () => void order.push("sent"));
+    render(<Chat transport={t} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "New conversation" })).toBeTruthy());
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "hello" } });
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText("Send"));
+    });
+    expect(t.send).not.toHaveBeenCalled();
+    expect(screen.getByText("hello")).toBeTruthy();
+    await act(async () => switched());
+    await waitFor(() => expect(order).toEqual(["switched", "sent"]));
+    expect(screen.getByText("hello")).toBeTruthy();
+  });
+
+  it("sends a prompt typed while another thread is opening after it has opened", async () => {
+    const t = new Backend();
+    const order: string[] = [];
+    let opened!: () => void;
+    t.openThread.mockImplementation(() => new Promise((resolve) => (opened = () => (order.push("opened"), resolve([])))));
+    t.send.mockImplementation(async () => void order.push("sent"));
+    render(<Chat transport={t} />);
+    await waitFor(() => expect(screen.getByText("First")).toBeTruthy());
+    await act(async () => {
+      fireEvent.click(screen.getByText("First"));
+    });
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "there" } });
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText("Send"));
+    });
+    expect(t.send).not.toHaveBeenCalled();
+    await act(async () => opened());
+    await waitFor(() => expect(order).toEqual(["opened", "sent"]));
+  });
+});
+
+describe("the thread list", () => {
+  it("is read again when a run ends, so a first conversation appears", async () => {
+    const t = new Backend();
+    t.listThreads.mockResolvedValueOnce([]);
+    render(<Chat transport={t} />);
+    await waitFor(() => expect(screen.getByText("No conversations yet")).toBeTruthy());
+    expect(t.listThreads).toHaveBeenCalledTimes(1);
+    t.emit({ type: "run_started", run_id: "r1" });
+    t.emit({ type: "content_delta", text: "hi" });
+    expect(t.listThreads).toHaveBeenCalledTimes(1);
+    t.emit({ type: "run_completed", run_id: "r1" });
+    await waitFor(() => expect(screen.getByText("First")).toBeTruthy());
+    expect(t.listThreads).toHaveBeenCalledTimes(2);
+  });
+});

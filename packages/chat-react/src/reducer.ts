@@ -84,6 +84,14 @@ export function answered(state: ChatState, itemId: number, decisions: ApprovalDe
   return replaceAt(state, index, { ...rest, state: "answered", editsSent });
 }
 
+/** The answer never reached igni (the backend refused the call): the card waits again, as it was. */
+export function unanswered(state: ChatState, itemId: number): ChatState {
+  const index = state.items.findIndex((it) => it.id === itemId && it.kind === "approval");
+  const item = state.items[index];
+  if (!item || item.kind !== "approval" || item.state !== "answered") return state;
+  return replaceAt(state, index, { ...item, state: "pending", editsSent: [] });
+}
+
 /** igni refused changed arguments: nothing was answered, and the card that sent them waits again. */
 function onEditRefused(state: ChatState, text: string): ChatState | null {
   const index = lastIndex(state.items, (it) => it.kind === "approval" && !!it.editsSent?.length);
