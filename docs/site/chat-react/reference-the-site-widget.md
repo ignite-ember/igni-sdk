@@ -34,7 +34,7 @@ One more view in the panel, beside the chat: its name and what it shows.
 |---|---|---|---|
 | `id` | field | `string` | Stable id of the view, unique among the panel's views. |
 | `label` | field | `string` | The view's name, as the ⋯ menu and the header show it. |
-| `content` | field | `ReactNode` | What the view shows: the host's own element, such as `<Workflows layout="compact" … />`. |
+| `content` | field | `ReactNode` | What the view shows: the host's own element, such as `<Workflows … />`; its layout follows the panel's width. |
 
 ## CHAT_TAB
 
@@ -54,7 +54,7 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `chat` | field | `ChatProps` | The chat in the panel: every `<Chat>` prop; `layout` is `compact` unless given. |
+| `chat` | field | `ChatProps` | The chat in the panel: every `<Chat>` prop; `layout` follows the panel's width unless given. |
 | `title?` | field | `ReactNode` | The panel's heading; "igni" by default. |
 | `subtitle?` | field | `ReactNode` | A line under the title, such as "Replies in a minute". |
 | `avatar?` | field | `ReactNode` | Drawn before the title, and over the home page's greeting unless `chat.mark` is given; igni's mark by default. |
@@ -62,6 +62,7 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 | `offset?` | field | `number` | The distance from the page's edges, in px; 20 by default. |
 | `width?` | field | `number` | The panel's width in px, at most the window's less the margins; 400 by default. |
 | `height?` | field | `number` | The panel's height in px, at most the window's less the margins; 640 by default. |
+| `resizable?` | field | `boolean` | Whether the person can drag the panel to another size, kept in their browser, and have it fill the window; `true` by default. A phone's sheet always fills the window. |
 | `open?` | field | `boolean` | Open or not, when the host keeps the state (with `onOpenChange`). |
 | `defaultOpen?` | field | `boolean` | Open on first render, when the launcher keeps the state itself. |
 | `onOpenChange?` | field | `(open: boolean) => void` | Called with the new state when the person opens, minimises or closes the panel. |
@@ -78,7 +79,7 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 ## ChatLauncher
 
 ```typescript
-function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bottom-right", offset = 20, width = 400, height = 640, open: controlled, defaultOpen = false, onOpenChange, onClose, unread = false, launcherIcon, launcherLabel = "Open chat", closeLabel = "Hide chat", tabs, chatTabLabel = "Chat", defaultTab = CHAT_TAB, onTabChange, }: ChatLauncherProps)
+function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bottom-right", offset = 20, width = 400, height = 640, resizable = true, open: controlled, defaultOpen = false, onOpenChange, onClose, unread = false, launcherIcon, launcherLabel = "Open chat", closeLabel = "Hide chat", tabs, chatTabLabel = "Chat", defaultTab = CHAT_TAB, onTabChange, }: ChatLauncherProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -91,6 +92,7 @@ function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bott
 | `offset` | `number` | `20` | Not documented yet. |
 | `width` | `number` | `400` | Not documented yet. |
 | `height` | `number` | `640` | Not documented yet. |
+| `resizable` | `boolean` | `true` | Not documented yet. |
 | `open` | `boolean` | optional | Not documented yet. |
 | `defaultOpen` | `boolean` | `false` | Not documented yet. |
 | `onOpenChange` | `(open: boolean) => void` | optional | Not documented yet. |

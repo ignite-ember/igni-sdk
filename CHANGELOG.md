@@ -39,6 +39,7 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 - **An open scheduled task shows its new runs:** its runs were read once when it opened, so one that finished, or that Run now started, did not appear until the task was opened again.
 - **The terminal:** `<Terminal>` from `@ignite-ember/chat-react/terminal` (with `terminal.css` and xterm.js): the conversation's shells as tabs, which outlive a reload or a dropped connection, in a page or in `<ChatLauncher tabs>`.
 - **igni's file viewer in the files screen:** open files as tabs, highlighted code, rendered Markdown with working links, image zoom, PDFs, remembered scroll, word wrap, and a list that follows the disk. `classify` now answers `"pdf"` for a PDF.
+- **The corner widget can be made larger:** the person drags its top, free side or corner to any size (or uses the arrow keys on the corner), which their browser keeps, and a header button fills the window and back. The chat and the views take their wide forms once the panel is 640px wide, so a view no longer needs `layout="compact"`. `resizable={false}` leaves both out.
 - **Both follow the VM's profile while they are open** and say "Not available here" when it closes them.
 
 ### Examples

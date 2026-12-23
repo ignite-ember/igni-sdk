@@ -6,7 +6,7 @@
  * layout picked from the frame's own width, as `<Chat>` picks its own.
  */
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { tokenStyle, type ChatTokens } from "../tokens.js";
@@ -29,11 +29,15 @@ export interface ScreenLook {
   className?: string;
 }
 
-/** The element's width, kept current; 0 until measured (and where there is no `ResizeObserver`). */
+/** A layout effect in the browser; on a server, where React warns about one, an effect that never runs. */
+const useMeasure = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** The element's width, kept current and first read before it is painted; 0 until measured (and where there is no `ResizeObserver`). */
 export function useElementWidth(element: HTMLElement | null): number {
   const [width, setWidth] = useState(0);
-  useEffect(() => {
+  useMeasure(() => {
     if (!element || typeof ResizeObserver === "undefined") return;
+    setWidth(element.clientWidth);
     const observer = new ResizeObserver((entries) => setWidth(entries[0]?.contentRect.width ?? 0));
     observer.observe(element);
     return () => observer.disconnect();

@@ -11,7 +11,7 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`ScreenLayout`](#screenlayout) | type | `screens/ScreenFrame.tsx` | How a screen lays itself out: `auto` follows its own width, `compact` is the narrow form, `full` the wide one. |
 | [`SCREEN_COMPACT_BELOW`](#screen-compact-below) | const | `screens/ScreenFrame.tsx` | Below this width (px) an `auto` screen takes its compact form. |
 | [`ScreenLook`](#screenlook) | interface | `screens/ScreenFrame.tsx` | What every screen takes for its look: theme, tokens, layout and an extra class. |
-| [`useElementWidth`](#useelementwidth) | function | `screens/ScreenFrame.tsx` | The element's width, kept current; 0 until measured (and where there is no `ResizeObserver`). |
+| [`useElementWidth`](#useelementwidth) | function | `screens/ScreenFrame.tsx` | The element's width, kept current and first read before it is painted; 0 until measured (and where there is no `ResizeObserver`). |
 | [`isCompact`](#iscompact) | function | `screens/ScreenFrame.tsx` | Whether a screen of this layout and width takes its compact form. |
 | [`ScreenActionsContext`](#screenactionscontext) | const | `screens/ScreenFrame.tsx` | Where a host's own header takes a screen's actions (`<ChatLauncher>` provides its panel header's); `null` keeps them in the screen's header. |
 | [`ScreenFrameProps`](#screenframeprops) | interface | `screens/ScreenFrame.tsx` | The frame's props: its look, title, header tabs and actions, and what it holds. |
@@ -64,7 +64,7 @@ function useElementWidth(element: HTMLElement | null): number
 |---|---|---|---|
 | `element` | `HTMLElement \| null` | required | Not documented yet. |
 
-The element's width, kept current; 0 until measured (and where there is no `ResizeObserver`).
+The element's width, kept current and first read before it is painted; 0 until measured (and where there is no `ResizeObserver`).
 
 ## isCompact
 

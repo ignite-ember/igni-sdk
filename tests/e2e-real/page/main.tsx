@@ -29,10 +29,10 @@ function App() {
           defaultOpen
           chat={{ transport: t.chat, allowedModes: [...allowedModes], suggestions: ["say hello"], theme }}
           tabs={[
-            { id: "workflows", label: "Workflows", content: <Workflows transport={t.workflows} layout="compact" /> },
-            { id: "schedules", label: "Schedules", content: <Schedules transport={t.schedules} workflows={["control-review"]} layout="compact" /> },
-            { id: "files", label: "Files", content: <Files transport={t.files} layout="compact" /> },
-            { id: "terminal", label: "Terminal", content: <Terminal transport={t.terminal} layout="compact" /> },
+            { id: "workflows", label: "Workflows", content: <Workflows transport={t.workflows} /> },
+            { id: "schedules", label: "Schedules", content: <Schedules transport={t.schedules} workflows={["control-review"]} /> },
+            { id: "files", label: "Files", content: <Files transport={t.files} /> },
+            { id: "terminal", label: "Terminal", content: <Terminal transport={t.terminal} /> },
           ]}
         />
       </div>

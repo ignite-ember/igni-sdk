@@ -324,6 +324,24 @@ export function ExpandIcon({ size = 14 }: IconProps) {
   );
 }
 
+/** Arrows to two corners: fill the window. */
+export function MaximiseIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M9.5 3H13v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4" />
+    </Svg>
+  );
+}
+
+/** Arrows back from the corners: the size it had. */
+export function RestoreIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M12.5 7H9V3.5M9 7l4-4M3.5 9H7v3.5M7 9l-4 4" />
+    </Svg>
+  );
+}
+
 /** A plus: one more. */
 export function PlusIcon({ size = 15 }: IconProps) {
   return (
