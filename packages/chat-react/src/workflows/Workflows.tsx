@@ -2,7 +2,7 @@
 /**
  * The workflows screen: the workflows a session can run, its runs, and one
  * run live, with its approval questions answered in place. Side by side when
- * wide; one at a time, with Back, when compact.
+ * wide; one at a time, the open one named in the header, when compact.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";

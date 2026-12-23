@@ -31,6 +31,7 @@ function Svg({ size = 16, children }: IconProps & { children: ReactNode }) {
   );
 }
 
+/** A folder: the project's files. */
 export function FolderIcon({ size = 13 }: IconProps) {
   return (
     <Svg size={size}>

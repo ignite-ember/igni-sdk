@@ -101,7 +101,6 @@ A start form's props: the workflow, and what starting it does.
 | `workflow` | field | `WorkflowInfo` | The workflow to start, as `list_workflows` lists it. |
 | `onStart` | field | `(args: Record<string, unknown>, secrets?: string[] \| null) => Promise<void> \| void` | Start it with this input (and, with a secrets choice, the secrets it gets); a rejection is shown under the form. |
 | `secretNames?` | field | `readonly string[]` | The secret names the VM holds; left out, there is no secrets choice and the workflow's own default applies. |
-| `onBack?` | field | `() => void` | Leave the form; left out, there is no Back. |
 
 ## readArgs
 
@@ -118,14 +117,13 @@ The input as an object, or why it is not one.
 ## StartWorkflowForm
 
 ```typescript
-function StartWorkflowForm({ workflow, onStart, onBack, secretNames }: StartWorkflowFormProps)
+function StartWorkflowForm({ workflow, onStart, secretNames }: StartWorkflowFormProps)
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `workflow` | `WorkflowInfo` | required | Not documented yet. |
 | `onStart` | `(args: Record<string, unknown>, secrets?: string[] \| null) => Promise<void> \| void` | required | Not documented yet. |
-| `onBack` | `() => void` | optional | Not documented yet. |
 | `secretNames` | `readonly string[]` | optional | Not documented yet. |
 
 The form that starts a workflow.

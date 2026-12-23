@@ -2,7 +2,7 @@
 
 # Workflows, schedules and files
 
-Four more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). The files and the terminal go through `relay`, as the chat does; workflows and schedules through igni-client's own calls (`session.workflows`, `session.scheduler`, `session.secret_names()`). A working backend for all four is `tests/e2e-real/host.ts` in this repository, and the page's transports over it `tests/e2e-real/page/transports.ts`. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
+Four more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). The files and the terminal go through `relay`, as the chat does; workflows and schedules through igni-client's own calls (`session.workflows`, `session.scheduler`, `session.secret_names()`). A working backend for all four is `tests/e2e-real/host.ts` in this repository, and the page's transports over it `tests/e2e-real/page/transports.ts`. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list, then its detail with Back and its own name in the header, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
 
 ```tsx
 import { Workflows } from "@ignite-ember/chat-react/workflows";
@@ -24,7 +24,7 @@ import "@ignite-ember/chat-react/terminal.css"; // for the terminal only
 - **`<Files>`** is igni's file viewer. See [The files](/docs/sdk/chat-react/the-files).
 - **`<Terminal>`** is igni's terminal. See [The terminal](/docs/sdk/chat-react/the-terminal).
 
-A screen's actions sit in its header row beside the title (New and Upload as buttons, Refresh as an icon), never on a row of their own; inside `<ChatLauncher tabs>` they move into the panel's header, through `ScreenActionsContext`, which a host with its own header can provide too.
+A screen's actions sit in its header row beside the title (New as a button, Refresh as an icon), never on a row of their own; in the files, Refresh and Upload sit beside the folder they act on; inside `<ChatLauncher tabs>` they move into the panel's header, through `ScreenActionsContext`, which a host with its own header can provide too.
 
 **Motion.** The screens and the widget move as igni's app does: the ⋯ menu pops in, a view slides in (forward into a view, back to the chat) with its title fading anew, the tab fill slides and counts pop, rows rise in, a running status pulses, a run's progress fills, compact detail slides in from the right and the list back from the left, the workflow fields of a task open with their height, lists shimmer while loading, a preview fades in and an upload shows a running bar. Transform and opacity, 120–180ms, approvals arriving docked at the bottom so nothing above them moves; under `prefers-reduced-motion` every animation and transition stops.
 

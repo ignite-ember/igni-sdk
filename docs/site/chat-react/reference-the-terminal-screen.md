@@ -85,6 +85,7 @@ The terminal's text. Each left out keeps igni's.
 | `exited` | field | `string` | Beside the name of a tab whose shell ended. |
 | `empty` | field | `string` | No shell is open. |
 | `notAvailable` | field | `string` | igni opens no terminal here. |
+| `notAvailableHint` | field | `string` | Under it: who can change that. |
 | `opening` | field | `string` | While a shell opens. |
 | `reconnecting` | field | `string` | While the way to igni is broken. |
 | `restartHint` | field | `string` | Under a shell that ended. |
@@ -95,6 +96,7 @@ The terminal's text. Each left out keeps igni's.
 | `exitedLine` | field | `(exitCode: number \| null) => string` | Written into the screen when a shell ends. |
 | `replacedLine` | field | `string` | Written into the screen when igni lost the shell and a new one took its place. |
 | `keys` | field | `string` | The row of keys a touch keyboard lacks. |
+| `ctrl` | field | `string` | Its key held for the next letter typed. |
 | `paste` | field | `string` | Its paste button. |
 | `up` | field | `string` | Its arrow key up. |
 | `down` | field | `string` | Its arrow key down. |

@@ -8611,7 +8611,7 @@
       "package": "chat-react",
       "slug": "the-files",
       "title": "The files",
-      "description": "<Files> shows the project's files and changes none of them. It has a navigator by folder, a search over every path, and a tab for each open file.",
+      "description": "<Files> shows the project's files and changes none of them. It has a navigator by folder with the way back up over it, a search over every path, and a tab for each open file. Hidden files come last.",
       "category": "guide",
       "order": 10,
       "file": "chat-react/the-files.md",
@@ -8621,7 +8621,7 @@
       "package": "chat-react",
       "slug": "the-terminal",
       "title": "The terminal",
-      "description": "<Terminal> is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation.",
+      "description": "<Terminal> is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation; a narrow screen shows the tabs from the second shell on.",
       "category": "guide",
       "order": 11,
       "file": "chat-react/the-terminal.md",
@@ -8758,7 +8758,7 @@
       "package": "chat-react",
       "slug": "reference-the-site-widget",
       "title": "The site widget",
-      "description": "Reference: ChatLauncherPosition, ChatLauncherTab, CHAT_TAB, ChatLauncherProps, ChatLauncher — signatures and JSDoc, read from the source.",
+      "description": "Reference: ChatLauncherPosition, ChatLauncherTab, CHAT_TAB, ChatLauncherProps, ChatLauncher, FolderIcon… — signatures and JSDoc, read from the source.",
       "category": "reference",
       "order": 17,
       "file": "chat-react/reference-the-site-widget.md",
@@ -8787,6 +8787,26 @@
           "level": 2,
           "id": "chatlauncher",
           "title": "ChatLauncher"
+        },
+        {
+          "level": 2,
+          "id": "foldericon",
+          "title": "FolderIcon"
+        },
+        {
+          "level": 2,
+          "id": "terminalicon",
+          "title": "TerminalIcon"
+        },
+        {
+          "level": 2,
+          "id": "workflowicon",
+          "title": "WorkflowIcon"
+        },
+        {
+          "level": 2,
+          "id": "scheduleicon",
+          "title": "ScheduleIcon"
         }
       ]
     },
@@ -9232,6 +9252,21 @@
           "level": 2,
           "id": "screenactionscontext",
           "title": "ScreenActionsContext"
+        },
+        {
+          "level": 2,
+          "id": "screennested",
+          "title": "ScreenNested"
+        },
+        {
+          "level": 2,
+          "id": "screennestedcontext",
+          "title": "ScreenNestedContext"
+        },
+        {
+          "level": 2,
+          "id": "perlayout",
+          "title": "PerLayout"
         },
         {
           "level": 2,

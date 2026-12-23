@@ -112,7 +112,7 @@ import "@ignite-ember/chat-react/chat.css";
 - **On a phone.** Below 480px the panel is a full-screen sheet: the launcher hides under it, the page behind does not scroll, Tab stays inside it, and it respects the screen's safe areas.
 - **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble; `launcherLabel` and `closeLabel` are its accessible names while shut and open ("Open chat", "Hide chat"; an unread reply adds ", new messages"). `avatar` sits before the title, and over the home page's greeting unless `chat.mark` is given (igni's mark by default).
 
-- **More views, from a ⋯ menu.** `tabs` adds the host's own views beside the chat. A ⋯ button in the header, beside minimise and close, opens a small menu of them (the chat first, `chatTabLabel`, "Chat" by default; the current one checked). Picking one swaps the panel: the header then shows the view's name, with the panel's title under it and a chevron back to the chat on the left, and the thread-drawer toggle shows only on the chat. The menu is an ARIA menu of `menuitemradio`s: Enter or Space (or an arrow) opens it, the arrows, Home and End move, Escape closes it alone and gives the focus back to ⋯, and a press outside closes it. Each view mounts on first visit and keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` there is no ⋯ and the panel is the chat alone.
+- **More views, from a ⋯ menu.** `tabs` adds the host's own views beside the chat. A ⋯ button in the header, beside minimise and close, opens a small menu of them (the chat first, `chatTabLabel`, "Chat" by default; the current one checked). Picking one swaps the panel: the header then shows the view's name, with the panel's title under it and a chevron back to the chat on the left, and the thread-drawer toggle shows only on the chat. The menu is an ARIA menu of `menuitemradio`s: Enter or Space (or an arrow) opens it, the arrows, Home and End move, Escape closes it alone and gives the focus back to ⋯, and a press outside closes it. A view may have an `icon`. A file, run or task opened in one of the screens below takes over the header: its name, the view's title under it, and a chevron back to the list. Each view mounts on first visit and keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` there is no ⋯ and the panel is the chat alone.
 
 ```tsx
 <ChatLauncher
@@ -204,7 +204,7 @@ On the backend, `relay` answers `{ type: "get_mode" }` and `{ type: "set_mode", 
 
 ## Workflows, schedules and files
 
-Four more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). The files and the terminal go through `relay`, as the chat does; workflows and schedules through igni-client's own calls (`session.workflows`, `session.scheduler`, `session.secret_names()`). A working backend for all four is `tests/e2e-real/host.ts` in this repository, and the page's transports over it `tests/e2e-real/page/transports.ts`. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list then its detail with Back, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
+Four more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with `@ignite-ember/igni-client`). The files and the terminal go through `relay`, as the chat does; workflows and schedules through igni-client's own calls (`session.workflows`, `session.scheduler`, `session.secret_names()`). A working backend for all four is `tests/e2e-real/host.ts` in this repository, and the page's transports over it `tests/e2e-real/page/transports.ts`. They share the chat's theme tokens, light and dark. They are drawn first for a corner panel or a phone (a view of `<ChatLauncher tabs>`, about 400 × 640): below 640px of their own width (or with `layout="compact"`) they are one column, a list, then its detail with Back and its own name in the header, fields full width and tap targets at least 36px; wider, list and detail sit side by side. Load `screens.css` after `chat.css`.
 
 ```tsx
 import { Workflows } from "@ignite-ember/chat-react/workflows";
@@ -226,7 +226,7 @@ import "@ignite-ember/chat-react/terminal.css"; // for the terminal only
 - **`<Files>`** is igni's file viewer. See [The files](#the-files).
 - **`<Terminal>`** is igni's terminal. See [The terminal](#the-terminal).
 
-A screen's actions sit in its header row beside the title (New and Upload as buttons, Refresh as an icon), never on a row of their own; inside `<ChatLauncher tabs>` they move into the panel's header, through `ScreenActionsContext`, which a host with its own header can provide too.
+A screen's actions sit in its header row beside the title (New as a button, Refresh as an icon), never on a row of their own; in the files, Refresh and Upload sit beside the folder they act on; inside `<ChatLauncher tabs>` they move into the panel's header, through `ScreenActionsContext`, which a host with its own header can provide too.
 
 **Motion.** The screens and the widget move as igni's app does: the ⋯ menu pops in, a view slides in (forward into a view, back to the chat) with its title fading anew, the tab fill slides and counts pop, rows rise in, a running status pulses, a run's progress fills, compact detail slides in from the right and the list back from the left, the workflow fields of a task open with their height, lists shimmer while loading, a preview fades in and an upload shows a running bar. Transform and opacity, 120–180ms, approvals arriving docked at the bottom so nothing above them moves; under `prefers-reduced-motion` every animation and transition stops.
 
@@ -234,20 +234,20 @@ Each transport method names the RPC it stands for; a method marked optional can 
 
 ## The files
 
-`<Files>` shows the project's files and changes none of them. It has a navigator by folder, a search over every path, and a tab for each open file.
+`<Files>` shows the project's files and changes none of them. It has a navigator by folder with the way back up over it, a search over every path, and a tab for each open file. Hidden files come last.
 
 - **What it shows.** Code with highlighting and line numbers. Markdown rendered, with links that open the project's own files and headings, or as written (Source). Images, with zoom. PDFs, where the browser has a viewer. Any other file gets a card with Download.
 - **What it remembers.** Each tab keeps its place in the file. Word wrap, and the side the navigator is on, are kept in the browser's `localStorage` (`igni-chat-react:files`).
 - **What it follows.** The list changes by itself when a file comes, goes or moves. A change inside an open file shows on Refresh.
-- **Upload** hands files to the session (`upload_attachment`), not into the project. `readOnly` hides it.
+- **Upload,** by the button or by dropping files on the screen, hands them to the session (`upload_attachment`), not into the project: they are not in the list, and the note after an upload says so. `readOnly` hides it.
 - **Parts and words.** `features={{ tabs, search, download, upload, refresh, options }}` turns parts off, and `labels` replaces any text.
-- **Keys,** with the focus in the screen: ⌘P or Ctrl+P searches, ⇧⌘Y or Ctrl+Shift+Y shows or hides the navigator.
+- **Keys,** with the focus in the screen: ⌘P or Ctrl+P searches, ⇧⌘Y or Ctrl+Shift+Y shows or hides the navigator. In the list the arrows, Home and End move, Enter opens, and Backspace goes up a folder.
 
 igni sends at most 256 KB of a text file and 10 MB of any other, and the list stops at 4,000 files and says so.
 
 ## The terminal
 
-`<Terminal>` is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation.
+`<Terminal>` is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation; a narrow screen shows the tabs from the second shell on.
 
 ```bash
 npm install @xterm/xterm @xterm/addon-fit @xterm/addon-web-links
@@ -255,7 +255,7 @@ npm install @xterm/xterm @xterm/addon-fit @xterm/addon-web-links
 
 - **Shells belong to the conversation and outlive the page.** After a reload or a dropped connection the screen attaches to the same shells and draws what they printed. Another conversation has its own. Closing a tab ends its shell.
 - **Who the shell runs as.** In a Fleet VM (0.2.0 and later) it is `igni-agent`, an unprivileged account; on older Fleet images it is root. Anywhere else it is whoever started igni.
-- **Keyboard and touch.** Escape, then Tab, leaves the terminal, and a hint says so. A touch screen gets a row with the keys its keyboard lacks (`features={{ keys: false }}` hides it). `features={{ tabs: false }}` keeps to one shell. `screenReader` reads the output aloud. The terminal takes the focus only when the person acts, or with `autoFocus`.
+- **Keyboard and touch.** Escape, then Tab, leaves the terminal, and a hint says so. A phone or a tablet gets a row with the keys its on-screen keyboard lacks: Esc, Tab, Ctrl (held for the next key), Ctrl C, the arrows and Paste. A computer never shows it, and `features={{ keys: false }}` leaves it out everywhere. `features={{ tabs: false }}` keeps to one shell. `screenReader` reads the output aloud. The terminal takes the focus only when the person acts, or with `autoFocus`.
 - **Colours** come from the theme tokens, light and dark, kept readable against the background. `labels` replaces any text.
 
 Keep `transport` the same object between renders: a new one starts the screen over.

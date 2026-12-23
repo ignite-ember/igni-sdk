@@ -2,7 +2,7 @@
 
 # The terminal
 
-`<Terminal>` is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation.
+`<Terminal>` is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation; a narrow screen shows the tabs from the second shell on.
 
 ```bash
 npm install @xterm/xterm @xterm/addon-fit @xterm/addon-web-links
@@ -10,7 +10,7 @@ npm install @xterm/xterm @xterm/addon-fit @xterm/addon-web-links
 
 - **Shells belong to the conversation and outlive the page.** After a reload or a dropped connection the screen attaches to the same shells and draws what they printed. Another conversation has its own. Closing a tab ends its shell.
 - **Who the shell runs as.** In a Fleet VM (0.2.0 and later) it is `igni-agent`, an unprivileged account; on older Fleet images it is root. Anywhere else it is whoever started igni.
-- **Keyboard and touch.** Escape, then Tab, leaves the terminal, and a hint says so. A touch screen gets a row with the keys its keyboard lacks (`features={{ keys: false }}` hides it). `features={{ tabs: false }}` keeps to one shell. `screenReader` reads the output aloud. The terminal takes the focus only when the person acts, or with `autoFocus`.
+- **Keyboard and touch.** Escape, then Tab, leaves the terminal, and a hint says so. A phone or a tablet gets a row with the keys its on-screen keyboard lacks: Esc, Tab, Ctrl (held for the next key), Ctrl C, the arrows and Paste. A computer never shows it, and `features={{ keys: false }}` leaves it out everywhere. `features={{ tabs: false }}` keeps to one shell. `screenReader` reads the output aloud. The terminal takes the focus only when the person acts, or with `autoFocus`.
 - **Colours** come from the theme tokens, light and dark, kept readable against the background. `labels` replaces any text.
 
 Keep `transport` the same object between renders: a new one starts the screen over.

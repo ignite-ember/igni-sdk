@@ -40,6 +40,9 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 - **The terminal:** `<Terminal>` from `@ignite-ember/chat-react/terminal` (with `terminal.css` and xterm.js): the conversation's shells as tabs, which outlive a reload or a dropped connection, in a page or in `<ChatLauncher tabs>`.
 - **igni's file viewer in the files screen:** open files as tabs, highlighted code, rendered Markdown with working links, image zoom, PDFs, remembered scroll, word wrap, and a list that follows the disk. `classify` now answers `"pdf"` for a PDF.
 - **The corner widget can be made larger:** the person drags its top, free side or corner to any size (or uses the arrow keys on the corner), which their browser keeps, and a header button fills the window and back. The chat and the views take their wide forms once the panel is 640px wide, so a view no longer needs `layout="compact"`. `resizable={false}` leaves both out.
+- **Easier to find your way in the files:** the folders above the list are a breadcrumb, the arrow keys, Home, End and Backspace work in it, hidden files come last, files can be dropped on the screen to upload them, and the note after an upload says it belongs to the session and is not in the project's list.
+- **An open file, run or task names the header** of a narrow screen and of the corner panel, with Back to its list; the panel's views can have an `icon`.
+- **One shape for empty, closed and failed screens,** each with what to do about it.
 - **Both follow the VM's profile while they are open** and say "Not available here" when it closes them.
 
 ### Examples

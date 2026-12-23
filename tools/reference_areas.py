@@ -203,10 +203,10 @@ NPM_AREAS: Mapping[str, list[Area]] = {
         Area(
             "the-site-widget",
             "The site widget",
-            ("ChatLauncher.tsx",),
+            ("ChatLauncher.tsx", "Icons.tsx"),
             "`<ChatLauncher>`: a corner button that opens `<Chat>` in a "
             "small panel on the host's site, with the host's own views beside "
-            "it in a ⋯ menu.",
+            "it in a ⋯ menu, and igni's icons for them.",
         ),
         Area(
             "the-workflows-screen",

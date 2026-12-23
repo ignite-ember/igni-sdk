@@ -14,6 +14,9 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`useElementWidth`](#useelementwidth) | function | `screens/ScreenFrame.tsx` | The element's width, kept current and first read before it is painted; 0 until measured (and where there is no `ResizeObserver`). |
 | [`isCompact`](#iscompact) | function | `screens/ScreenFrame.tsx` | Whether a screen of this layout and width takes its compact form. |
 | [`ScreenActionsContext`](#screenactionscontext) | const | `screens/ScreenFrame.tsx` | Where a host's own header takes a screen's actions (`<ChatLauncher>` provides its panel header's); `null` keeps them in the screen's header. |
+| [`ScreenNested`](#screennested) | interface | `screens/ScreenFrame.tsx` | A view opened from a screen's list, in the compact form: what the header calls it, and the way back. |
+| [`ScreenNestedContext`](#screennestedcontext) | const | `screens/ScreenFrame.tsx` | Where a host's own header takes a screen's nested view (`<ChatLauncher>`'s does), so a panel never shows two ways back. |
+| [`PerLayout`](#perlayout) | type | `screens/ScreenFrame.tsx` | A part of the frame, or how to draw it for the compact or the full form. |
 | [`ScreenFrameProps`](#screenframeprops) | interface | `screens/ScreenFrame.tsx` | The frame's props: its look, title, header tabs and actions, and what it holds. |
 | [`ScreenFrame`](#screenframe) | function | `screens/ScreenFrame.tsx` | A screen's root: the chat's tokens and theme, a header, and a body that knows its layout. |
 | [`ScreenTab`](#screentab) | interface | `screens/ScreenTabs.tsx` | One tab: its value, its name, and an optional count. |
@@ -89,6 +92,39 @@ const ScreenActionsContext = createContext<HTMLElement | null>(null)
 
 Where a host's own header takes a screen's actions (`<ChatLauncher>` provides its panel header's); `null` keeps them in the screen's header.
 
+## ScreenNested
+
+```typescript
+interface ScreenNested
+```
+
+A view opened from a screen's list, in the compact form: what the header calls it, and the way back.
+
+| Member | Kind | Type | What it is |
+|---|---|---|---|
+| `title` | field | `string` | What is open, such as a file's name; the header shows it in place of the screen's title. |
+| `subtitle?` | field | `string` | A second line under it, such as the file's folder. |
+| `backLabel` | field | `string` | The back button's accessible name. |
+| `onBack` | field | `() => void` | Goes back to the list. |
+
+## ScreenNestedContext
+
+```typescript
+const ScreenNestedContext = createContext<((nested: ScreenNested | null) => void) | null>(null)
+```
+
+Where a host's own header takes a screen's nested view (`<ChatLauncher>`'s does), so a panel never shows two ways back.
+
+**Also** [`ScreenNested`](/docs/sdk/chat-react/reference-the-screen-frame#screennested).
+
+## PerLayout
+
+```typescript
+type PerLayout<T> = T | ((compact: boolean) => T)
+```
+
+A part of the frame, or how to draw it for the compact or the full form.
+
 ## ScreenFrameProps
 
 ```typescript
@@ -102,21 +138,25 @@ The frame's props: its look, title, header tabs and actions, and what it holds.
 | Member | Kind | Type | What it is |
 |---|---|---|---|
 | `title` | field | `string` | The screen's heading, also its accessible name. |
-| `actions?` | field | `ReactNode` | Controls drawn at the right of the header (or in the host's header, through `ScreenActionsContext`). |
-| `tabs?` | field | `ReactNode` | Tabs drawn beside the title, as the portal places them. |
+| `actions?` | field | `PerLayout<ReactNode>` | Controls drawn at the right of the header (or in the host's header, through `ScreenActionsContext`). |
+| `tabs?` | field | `PerLayout<ReactNode>` | Tabs drawn beside the title, as the portal places them; a nested view hides them. |
+| `nested?` | field | `PerLayout<ScreenNested \| null \| undefined>` | The view opened from the list, which the header then names with one button back; `null` or left out for none. |
+| `onKeyDown?` | field | `(event: KeyboardEvent, compact: boolean) => void` | Hears the keys pressed in the screen, its header and its actions, wherever a host draws those. |
 | `children` | field | `(compact: boolean) => ReactNode` | The screen's body, given whether the frame is compact. |
 
 ## ScreenFrame
 
 ```typescript
-function ScreenFrame({ title, actions, tabs, children, theme, tokens, layout = "auto", className }: ScreenFrameProps)
+function ScreenFrame({ title, actions, tabs, nested, onKeyDown, children, theme, tokens, layout = "auto", className }: ScreenFrameProps)
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `title` | `string` | required | Not documented yet. |
-| `actions` | `ReactNode` | optional | Not documented yet. |
-| `tabs` | `ReactNode` | optional | Not documented yet. |
+| `actions` | `PerLayout<ReactNode>` | optional | Not documented yet. |
+| `tabs` | `PerLayout<ReactNode>` | optional | Not documented yet. |
+| `nested` | `PerLayout<ScreenNested \| null \| undefined>` | optional | Not documented yet. |
+| `onKeyDown` | `(event: KeyboardEvent, compact: boolean) => void` | optional | Not documented yet. |
 | `children` | `(compact: boolean) => ReactNode` | required | Not documented yet. |
 | `theme` | — | optional | Not documented yet. |
 | `tokens` | — | optional | Not documented yet. |

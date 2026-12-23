@@ -95,6 +95,7 @@ The files screen's text. Each left out keeps igni's.
 |---|---|---|---|
 | `title` | field | `string` | The screen's heading and its accessible name. |
 | `notAvailable` | field | `string` | igni opens no files here. |
+| `notAvailableHint` | field | `string` | What a person can do about it. |
 | `tryAgain` | field | `string` | The button after a failure. |
 | `refresh` | field | `string` | Read the list and the open file again. |
 | `upload` | field | `string` | The button that picks files to send. |
@@ -104,21 +105,27 @@ The files screen's text. Each left out keeps igni's.
 | `search` | field | `string` | The search box: its placeholder and accessible name. |
 | `clearSearch` | field | `string` | Empties the search box. |
 | `navigator` | field | `string` | The navigator's accessible name. |
-| `goUp` | field | `string` | The row that leads to the folder above. |
-| `top` | field | `string` | Shown as a found file's folder when it is at the top. |
+| `folderPath` | field | `string` | The way from the top folder to the listed one: its accessible name. |
+| `top` | field | `string` | The top folder: the first step of that way, and a found file's folder when it is there. |
 | `listing` | field | `string` | While the list is read. |
 | `noFiles` | field | `string` | There are no files at all. |
 | `emptyFolder` | field | `string` | The folder holds nothing. |
 | `noMatch` | field | `string` | Nothing answers the search. |
 | `listCut` | field | `(shown: number, total: number) => string` | igni sent only part of the list. |
+| `found` | field | `(count: number, more: boolean) => string` | How many files answer the search; `more` when there are others beyond the rows shown. |
 | `narrow` | field | `string` | More answer than are shown. |
+| `folderCut` | field | `string` | A folder holds more than is shown. |
 | `pickFile` | field | `string` | No file is open. |
 | `openFiles` | field | `string` | The open files' tabs' accessible name. |
 | `closeTab` | field | `(name: string) => string` | A tab's × , given the file's name. |
-| `back` | field | `string` | From a file back to the navigator, in the narrow form. |
-| `readOnly` | field | `string` | Beside the open file's name. |
+| `back` | field | `(title: string) => string` | From a file back to the navigator, in the narrow form; given the screen's heading. |
+| `drop` | field | `string` | Over the screen while files are dragged onto it. |
+| `dismiss` | field | `string` | Puts a message about a failure away. |
 | `source` | field | `string` | Show a Markdown file as written. |
 | `preview` | field | `string` | Show it rendered. |
+| `copyContents` | field | `string` | Put the open file's text on the clipboard. |
+| `copyPath` | field | `string` | Put its path there. |
+| `copied` | field | `string` | Once either was. |
 | `download` | field | `string` | Save the open file. |
 | `reading` | field | `(name: string) => string` | While a file is read. |
 | `noPreview` | field | `string` | The heading over a file that cannot be shown. |
