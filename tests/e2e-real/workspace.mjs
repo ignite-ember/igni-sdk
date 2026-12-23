@@ -320,6 +320,7 @@ async function followsTheProfile(term, area, browser) {
 
   await scenario("profile: a person in no group follows the signed values too", async () => {
     await sign({ grouped: false, workspace: { terminal: false, files: false } });
+    await effective(term, false, false);
     await notAvailable(terminal(term));
     await terminalRefused(term);
     await filesRefused(term);
