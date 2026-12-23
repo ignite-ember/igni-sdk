@@ -4,6 +4,7 @@
 import type { Attachment, ChatEvent, ChatTransport, HistoryTurn, ModeState, Thread } from "@ignite-ember/chat-react";
 import type { FilesTransport } from "@ignite-ember/chat-react/files";
 import type { SchedulesTransport } from "@ignite-ember/chat-react/schedules";
+import type { TerminalInfo, TerminalTransport, WorkspaceAccess } from "@ignite-ember/chat-react/terminal";
 import type { WorkflowApprovalEvent, WorkflowEventRecord, WorkflowsTransport } from "@ignite-ember/chat-react/workflows";
 
 export interface Transports {
@@ -11,7 +12,17 @@ export interface Transports {
   workflows: WorkflowsTransport;
   schedules: SchedulesTransport;
   files: FilesTransport;
+  terminal: TerminalTransport;
 }
+
+/** A terminal as the relay answers it. */
+interface OpenedTerminal {
+  terminal_id: string;
+  shell: string;
+  cwd: string;
+}
+
+const shell = (t: OpenedTerminal): TerminalInfo => ({ id: t.terminal_id, shell: t.shell, cwd: t.cwd });
 
 async function base64(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -31,18 +42,24 @@ export function transports(base: string): Transports {
   let screenSource: EventSource | null = null;
   let workflowRuns = new Set<string>();
 
+  const tell = (event: object) => chatListeners.forEach((l) => l(event as ChatEvent));
   chatSource.onmessage = (message) => {
     const event = JSON.parse(message.data) as ChatEvent & { channel?: string };
-    chatListeners.forEach((l) => l(event));
+    tell(event);
     if (event.type === "push_notification" && event.channel === "permission_mode_changed") {
       void getMode().then((state) => modeListeners.forEach((l) => l(state)));
     }
   };
   // Commands wait until the host holds this page's session; the screens' stream opens then.
+  // The browser opens a dropped stream again by itself: the terminal is told both times,
+  // since nothing it printed in between arrived.
+  chatSource.onerror = () => tell({ type: "workspace_connection", connected: false });
   let ready!: () => void;
   const connected = new Promise<void>((resolve) => (ready = resolve));
   chatSource.addEventListener("ready", () => {
     ready();
+    tell({ type: "workspace_connection", connected: true });
+    screenSource?.close();
     screenSource = new EventSource(`${base}/screen-events?page=${page}`);
     screenSource.onmessage = (message) => {
       const event = JSON.parse(message.data) as Record<string, any>;
@@ -66,23 +83,29 @@ export function transports(base: string): Transports {
       body: JSON.stringify(body),
     });
     const answer = await res.json();
-    if (!res.ok) throw new Error(answer.error ?? res.statusText);
+    // `code` is what the terminal reads to tell a shell that is gone from one it could not reach.
+    if (!res.ok) throw Object.assign(new Error(answer.error ?? res.statusText), { code: answer.code ?? undefined });
     return answer as T;
   }
   const command = <T>(body: Record<string, unknown>) => post<T>("/command", body);
   const screen = <T>(body: Record<string, unknown>) => post<T>("/screen", body);
   const getMode = () => command<ModeState>({ type: "get_mode" });
 
+  const subscribe = (onEvent: (event: any) => void) => {
+    chatListeners.add(onEvent);
+    return () => chatListeners.delete(onEvent);
+  };
+  const upload = async (file: File) =>
+    command<Attachment>({ type: "upload", filename: file.name, content_base64: await base64(file) });
+  const access = () => command<WorkspaceAccess>({ type: "get_workspace_access" });
+
   const chat: ChatTransport = {
-    subscribe(onEvent) {
-      chatListeners.add(onEvent);
-      return () => chatListeners.delete(onEvent);
-    },
+    subscribe,
     send: (text, attachments) => command({ type: "send", text, attachments }),
     retry: (text) => command({ type: "retry", text }),
     approve: (runId, decisions) => command({ type: "approve", run_id: runId, decisions }),
     cancel: () => command({ type: "cancel" }),
-    upload: async (file) => command<Attachment>({ type: "upload", filename: file.name, content_base64: await base64(file) }),
+    upload,
     listThreads: () => command<Thread[]>({ type: "list_threads" }),
     openThread: (threadId) => command<HistoryTurn[]>({ type: "open_thread", session_id: threadId }),
     newThread: () => command<{ session_id: string }>({ type: "new_thread" }),
@@ -125,12 +148,34 @@ export function transports(base: string): Transports {
   };
 
   const files: FilesTransport = {
-    list: () => screen({ op: "files.list" }),
-    readText: (path) => screen({ op: "files.read", path }),
-    readBytes: (path) => screen({ op: "files.read_bytes", path }),
-    upload: async (file) => screen({ op: "files.upload", filename: file.name, content_base64: await base64(file) }),
+    subscribe,
+    access,
+    async list() {
+      const found = await command<{ matches: string[]; total: number; directories?: string[] }>({ type: "list_files" });
+      return { paths: found.matches, total: found.total, folders: found.directories };
+    },
+    readText: (path) => command({ type: "read_file", path }),
+    async readBytes(path) {
+      const file = await command<{ data: string; media_type: string | null; size: number }>({ type: "read_file_bytes", path });
+      return { data: file.data, mediaType: file.media_type ?? "", size: file.size };
+    },
+    upload: async (file) => ({ path: (await upload(file)).path, size: file.size }),
+  };
+
+  const terminal: TerminalTransport = {
+    subscribe,
+    access,
+    open: async (cols, rows) => shell(await command<OpenedTerminal>({ type: "terminal_open", cols, rows })),
+    list: async () => (await command<{ terminals: OpenedTerminal[] }>({ type: "terminal_list" })).terminals.map(shell),
+    async attach(id) {
+      const attached = await command<OpenedTerminal & { scrollback: string }>({ type: "terminal_attach", terminal_id: id });
+      return { ...shell(attached), scrollback: attached.scrollback };
+    },
+    input: async (id, data) => void (await command({ type: "terminal_input", terminal_id: id, data })),
+    resize: async (id, cols, rows) => void (await command({ type: "terminal_resize", terminal_id: id, cols, rows })),
+    close: async (id) => void (await command({ type: "terminal_close", terminal_id: id })),
   };
 
   void workflowRuns;
-  return { chat, workflows, schedules, files };
+  return { chat, workflows, schedules, files, terminal };
 }

@@ -18,6 +18,16 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 - **`relay` drops the events of a run in a thread the page has left** (they went on drawing in the thread opened next).
 - **`{ type: "new_thread" }`:** `relay` starts a new, empty thread for the page on a session of its own (needs `sessions`).
 
+- **A page's terminals and the project's files through `relay`:** the commands `get_workspace_access`, `terminal_open`, `terminal_list`, `terminal_attach`, `terminal_input`, `terminal_resize`, `terminal_close`, `list_files`, `read_file` and `read_file_bytes`. A page is sent only the output of the terminals it opened or attached itself, though one connection may serve many people. In a cloud VM igni decides both by the VM's profile; `mayUseTerminal` and `mayReadFiles` narrow it per person. **Outside a cloud VM both are off until the host answers `true` in them**, so no page gets a shell on the host's own machine by default. A page reads the project's files only: igni also serves its own data folder, credentials included, so `relay` refuses any path that is not relative to the project.
+- **`RelayRefused.code`** is igni's error code. Send it to the page beside the message: the terminal screen reads from it whether to reattach.
+
+### `igni-client` (Python and TypeScript)
+
+- **Terminals:** `session.terminal.open/list/attach/input/resize/close`, a person's login shells in the chat's folder.
+- **What the workspace opens:** `session.workspace.access()` says whether the terminal and the project's files are open to this connection, and `workspace_access_changed` that it moved (igni-core 1.0.31).
+- **Security: in a cloud VM igni refuses `session.run_shell()` and the terminal where the VM's profile has the terminal off**, and `session.files.read/read_bytes/search_code` where it has files off. An app's VM has the terminal off until an admin assigns that app a profile with it on. An app that runs `session.run_shell()` today needs such a profile after the upgrade.
+- **`RpcError.code`:** the word igni sent beside its sentence (`refused`, `not_found`, …).
+
 ### `@ignite-ember/chat-react`
 
 - **New conversation:** a transport with `newThread()` gets a "New conversation" button over the thread list.

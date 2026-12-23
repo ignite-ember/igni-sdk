@@ -301,6 +301,32 @@ async with session.workspace.set_trust("trust") as trusting:
         print(event.payload.state)
     print((await trusting.result()).state)
 """,
+    "terminal_open": """
+terminal = await session.terminal.open(cols=80, rows=24)
+await session.terminal.input(data="git status\\n", terminal_id=terminal.terminal_id)
+print(terminal.shell, terminal.cwd)
+""",
+    "terminal_list": """
+for terminal in (await session.terminal.list()).terminals:
+    print(terminal.terminal_id, terminal.shell)
+""",
+    "terminal_attach": """
+attached = await session.terminal.attach("t-1")
+print(attached.scrollback)  # what it printed before; the pushes go on from here
+""",
+    "terminal_input": """
+await session.terminal.input(data="ls\\n", terminal_id="t-1")
+""",
+    "terminal_resize": """
+await session.terminal.resize(cols=120, rows=40, terminal_id="t-1")
+""",
+    "terminal_close": """
+await session.terminal.close("t-1")
+""",
+    "get_workspace_access": """
+access = await session.workspace.access()
+print(access.terminal, access.files)
+""",
     "complete_files": """
 completion = await session.files.complete(query="src/app", limit=10)
 print(completion.total, completion.matches)
@@ -780,6 +806,33 @@ for await (const event of trusting) {
   console.log(event.payload.state);
 }
 console.log((await trusting.result()).state);
+""",
+    "terminal_open": """
+const terminal = await session.terminal.open(80, 24);
+await session.terminal.input("git status\\n", terminal.terminal_id);
+console.log(terminal.shell, terminal.cwd);
+""",
+    "terminal_list": """
+for (const terminal of (await session.terminal.list()).terminals ?? []) {
+  console.log(terminal.terminal_id, terminal.shell);
+}
+""",
+    "terminal_attach": """
+const attached = await session.terminal.attach("t-1");
+console.log(attached.scrollback);  // what it printed before; the pushes go on from here
+""",
+    "terminal_input": """
+await session.terminal.input("ls\\n", "t-1");
+""",
+    "terminal_resize": """
+await session.terminal.resize(120, 40, "t-1");
+""",
+    "terminal_close": """
+await session.terminal.close("t-1");
+""",
+    "get_workspace_access": """
+const access = await session.workspace.access();
+console.log(access.terminal, access.files);
 """,
     "complete_files": """
 const completion = await session.files.complete(10, "src/app");

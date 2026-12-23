@@ -119,6 +119,16 @@
   --rail-width: calc(24rem + 46px);
   
   --doc-air: 2px;
+
+  /* Highlighted code in an opened file, after GitHub's dark and light themes. */
+  --code-fg: #adbac7;
+  --code-keyword: #f47067;
+  --code-title: #dcbdfb;
+  --code-value: #6cb6ff;
+  --code-string: #96d0ff;
+  --code-builtin: #f69d50;
+  --code-comment: #909dab;
+  --code-name: #8ddb8c;
 }
 
 .igni-chat[data-theme="light"],
@@ -156,6 +166,15 @@
   --notify-hue-update: #2a7d73;
   --notify-hue-extension: #85755a;
   --notify-hue-notice: #6e6d68;
+
+  --code-fg: #24292e;
+  --code-keyword: #cf222e;
+  --code-title: #6f42c1;
+  --code-value: #005cc5;
+  --code-string: #032f62;
+  --code-builtin: #b04a00;
+  --code-comment: #636c76;
+  --code-name: #1f7a34;
 }
 
 /* The styled default's own layout. */
@@ -2179,7 +2198,6 @@
   }
 }
 
-.igni-chat .files-md-body .code-block-wrap { margin: 0.9em 0; }
 
 /* components/markdown/CodeBlock.css */
 .igni-chat .code-block-wrap .code-block-tools {

@@ -158,3 +158,9 @@ def test_every_code_the_contract_defines_is_classified_on_purpose() -> None:
     codes = set(contract["defs"]["RpcErrorCode"]["enum"])
 
     assert set(_BY_CODE) <= codes
+
+
+def test_an_error_keeps_the_code_igni_sent() -> None:
+    assert RpcError.of("terminal_open", "not available here", "refused").code == "refused"
+    assert RpcError.of("m", "only igni's window", "forbidden").code == "forbidden"
+    assert RpcError.of("m", "went wrong").code is None

@@ -45,10 +45,10 @@ export class Caller {
     return this.conn.router.newId(prefix);
   }
 
-  /** Call `method` with `values` and read its answer. */
-  async rpc<R>(method: string, values: Record<string, unknown>): Promise<R> {
+  /** Call `method` with `values` and read its answer; `requestId` sends it under an id of the caller's (`newId`). */
+  async rpc<R>(method: string, values: Record<string, unknown>, requestId = ""): Promise<R> {
     access.check(method, METHODS[method]?.access ?? "client", this.conn.target.standing);
-    return this.answer<R>(method, values);
+    return this.answer<R>(method, values, requestId);
   }
 
   /** A `Call` of `method`: await it for the result, or iterate it to follow its events too. */

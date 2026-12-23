@@ -19,6 +19,14 @@ const target = new Local({ projectDir: process.env.IGNI_PROJECT_DIR ?? "." });
 // host's own rule for the signed-in person. Here, an environment switch.
 const PEOPLE_MAY_APPROVE = process.env.CHAT_MAY_APPROVE === "1";
 
+// Whether that person may open a terminal and the project's files. In a Fleet VM
+// leave both out: the VM's profile decides. Here igni runs on this machine, so the
+// host must say yes itself: a terminal is a shell as whoever started igni. Beside the
+// desktop app igni gives a program none; one started by hand with
+// IGNI_DEV_NO_WS_TOKEN=1 does.
+const PEOPLE_MAY_USE_TERMINAL = process.env.CHAT_MAY_USE_TERMINAL === "1";
+const PEOPLE_MAY_READ_FILES = process.env.CHAT_MAY_READ_FILES === "1";
+
 const igni = await new IgniClient(target).connect();
 const pages = new Map<string, { chat: ChatRelay; stream: ServerResponse }>();
 
@@ -41,7 +49,13 @@ createServer(async (req, res) => {
     const chat = relay(
       session,
       { send: (event) => void res.write(`data: ${JSON.stringify(event)}\n\n`) },
-      { sessions: igni.sessions, mayApprove: () => PEOPLE_MAY_APPROVE, mayChangeMode: () => PEOPLE_MAY_APPROVE },
+      {
+        sessions: igni.sessions,
+        mayApprove: () => PEOPLE_MAY_APPROVE,
+        mayChangeMode: () => PEOPLE_MAY_APPROVE,
+        mayUseTerminal: () => PEOPLE_MAY_USE_TERMINAL,
+        mayReadFiles: () => PEOPLE_MAY_READ_FILES,
+      },
     );
     pages.set(page, { chat, stream: res });
     // The page waits for this before its first command: until now there was no session to carry it.
@@ -60,7 +74,12 @@ createServer(async (req, res) => {
       const refused = error instanceof RelayRefused;
       res
         .writeHead(refused ? 403 : 500, { "content-type": "application/json" })
-        .end(JSON.stringify({ error: error instanceof Error ? error.message : String(error) }));
+        .end(
+          JSON.stringify({
+            error: error instanceof Error ? error.message : String(error),
+            code: refused ? error.code : null,
+          }),
+        );
     }
   } else {
     res.writeHead(404).end();

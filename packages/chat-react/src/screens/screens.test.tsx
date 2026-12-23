@@ -103,6 +103,14 @@ describe("the modules and the stylesheet", () => {
       "../schedules/Schedules.tsx",
       "../schedules/ScheduleForm.tsx",
       "../files/Files.tsx",
+      "../files/FileNavigator.tsx",
+      "../files/FileViewer.tsx",
+      "../files/ImageZoomView.tsx",
+      "../files/PdfFrame.tsx",
+      "../files/ViewOptions.tsx",
+      "../files/useFilesPrefs.ts",
+      "../files/useProject.ts",
+      "../markdown/FileMarkdown.tsx",
       "ScreenFrame.tsx",
       "parts.tsx",
       "TimeZonePicker.tsx",
@@ -124,11 +132,12 @@ describe("the modules and the stylesheet", () => {
       '.igni-screen[data-layout="compact"] .igni-wf-phase-head',
       '.igni-screen[data-layout="compact"] .igni-screen-item',
       '.igni-screen[data-layout="compact"] .igni-screen-input',
+      '.igni-screen[data-layout="compact"] .igni-files-row',
+      ".igni-files-menu-item",
     ]) {
       const min = Number(/min-height: (\d+)px/.exec(rule(selector))?.[1]);
       expect(min, selector).toBeGreaterThanOrEqual(36);
     }
-    expect(css).toMatch(/\.igni-screen\[data-layout="compact"\] \.igni-files-crumb \{\s*min-height: 36px/);
     for (const selector of [".igni-screen select.igni-screen-input", ".igni-tz-input"]) {
       const body = rule(selector);
       const inset = Math.min(...[...body.matchAll(/calc\(100% - (\d+)px\)/g)].map((m) => Number(m[1])));

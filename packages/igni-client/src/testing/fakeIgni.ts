@@ -361,6 +361,13 @@ export class FakeIgni {
     this.broadcast({ type: "welcome", client_id: clientId });
   }
 
+  /** Drop every open socket, as a network that fails does; the server stays up. */
+  dropSockets(): void {
+    for (const ws of this.sockets) {
+      ws.terminate();
+    }
+  }
+
   async close(): Promise<void> {
     for (const timer of this.expiries.values()) {
       clearTimeout(timer);

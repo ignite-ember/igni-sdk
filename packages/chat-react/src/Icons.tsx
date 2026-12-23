@@ -275,6 +275,64 @@ export function UploadIcon({ size = 15 }: IconProps) {
   );
 }
 
+/** An arrow down into a tray: save a file. */
+export function DownloadIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 2.5v8M5 7.5l3 3 3-3" />
+      <path d="M2.5 10.5v2.5h11v-2.5" />
+    </Svg>
+  );
+}
+
+/** A magnifier: find something. */
+export function SearchIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <circle cx="7" cy="7" r="4.4" />
+      <path d="M10.3 10.3 14 14" />
+    </Svg>
+  );
+}
+
+/** Two sliders: how something is shown. */
+export function SlidersIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M2.5 5h5M11.5 5h2M2.5 11h2M8.5 11h5" />
+      <circle cx="9.5" cy="5" r="1.9" />
+      <circle cx="6.5" cy="11" r="1.9" />
+    </Svg>
+  );
+}
+
+/** A small up arrow: up one folder. */
+export function LevelUpIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 12.5V4M4.5 7.5 8 4l3.5 3.5" />
+    </Svg>
+  );
+}
+
+/** Four corners: fit a picture to its panel. */
+export function ExpandIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M4 7V4h3M12 7V4H9M4 9v3h3M12 9v3H9" />
+    </Svg>
+  );
+}
+
+/** A plus: one more. */
+export function PlusIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 3v10M3 8h10" />
+    </Svg>
+  );
+}
+
 /** Three dots: more choices. */
 export function MoreIcon({ size = 15 }: IconProps) {
   return (

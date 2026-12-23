@@ -668,12 +668,17 @@
     {
       "package": "igni-client",
       "slug": "workspace",
-      "title": "Workspace trust",
-      "description": "Whether this session's project folder is trusted.",
+      "title": "Workspace trust and access",
+      "description": "Whether this session's project folder is trusted, and whether its terminal and files may be opened.",
       "category": "reference",
       "order": 17,
       "file": "igni-client/workspace.md",
       "sections": [
+        {
+          "level": 2,
+          "id": "session-workspace-access",
+          "title": "session.workspace.access()"
+        },
         {
           "level": 2,
           "id": "session-workspace-set-trust",
@@ -731,7 +736,7 @@
       "package": "igni-client",
       "slug": "shell-and-processes",
       "title": "Shell and background processes",
-      "description": "The methods igni answers for one session; Session is one. Background processes igni tracks, in every session.",
+      "description": "The methods igni answers for one session; Session is one. Interactive terminals in this session's project folder. Background processes igni tracks, in every session.",
       "category": "reference",
       "order": 19,
       "file": "igni-client/shell-and-processes.md",
@@ -740,6 +745,36 @@
           "level": 2,
           "id": "session-run-shell",
           "title": "session.run_shell()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-attach",
+          "title": "session.terminal.attach()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-close",
+          "title": "session.terminal.close()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-input",
+          "title": "session.terminal.input()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-list",
+          "title": "session.terminal.list()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-open",
+          "title": "session.terminal.open()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-resize",
+          "title": "session.terminal.resize()"
         },
         {
           "level": 2,
@@ -1492,8 +1527,13 @@
         },
         {
           "level": 2,
-          "id": "workspace-trust",
-          "title": "Workspace trust"
+          "id": "workspace-trust-and-access",
+          "title": "Workspace trust and access"
+        },
+        {
+          "level": 3,
+          "id": "workspaceaccessanswer",
+          "title": "WorkspaceAccessAnswer"
         },
         {
           "level": 3,
@@ -1569,6 +1609,31 @@
           "level": 3,
           "id": "stopprocessresult",
           "title": "StopProcessResult"
+        },
+        {
+          "level": 3,
+          "id": "terminalack",
+          "title": "TerminalAck"
+        },
+        {
+          "level": 3,
+          "id": "terminalattached",
+          "title": "TerminalAttached"
+        },
+        {
+          "level": 3,
+          "id": "terminalinfo",
+          "title": "TerminalInfo"
+        },
+        {
+          "level": 3,
+          "id": "terminallist",
+          "title": "TerminalList"
+        },
+        {
+          "level": 3,
+          "id": "terminalopened",
+          "title": "TerminalOpened"
         },
         {
           "level": 2,
@@ -2281,6 +2346,11 @@
           "title": "WindowChange"
         },
         {
+          "level": 3,
+          "id": "workspaceaccesschangedpayload",
+          "title": "WorkspaceAccessChangedPayload"
+        },
+        {
           "level": 2,
           "id": "in-arguments",
           "title": "In arguments"
@@ -2720,6 +2790,11 @@
           "level": 3,
           "id": "workfloweventpush",
           "title": "WorkflowEventPush"
+        },
+        {
+          "level": 3,
+          "id": "workspaceaccesschangedpush",
+          "title": "WorkspaceAccessChangedPush"
         },
         {
           "level": 3,

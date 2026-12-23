@@ -21,9 +21,13 @@ import type { JsonValue } from "./models.generated.js";
 import { ModeRefused } from "./errors.js";
 import type { Event } from "./events.js";
 import type { ChatTurn, Requirement, SessionListEntry } from "./models.generated.js";
+import { RelayRefused } from "./relayRefused.js";
+import { RelayWorkspace, type RelayWorkspaceCommand, type RelayWorkspaceOptions } from "./relayWorkspace.js";
 import { RestElsewhere } from "./restElsewhere.js";
 import { EDIT_REFUSED, namesAGoneApproval, type RunItem } from "./runs.js";
 import type { Session, Sessions } from "./sessions.js";
+
+export { RelayRefused } from "./relayRefused.js";
 
 /** Where the relay puts each event for the page: a JSON-safe object. */
 export interface RelaySink {
@@ -59,9 +63,10 @@ export type RelayCommand =
   | { type: "set_mode"; mode: string }
   | { type: "list_threads" }
   | { type: "open_thread"; session_id: string }
-  | { type: "new_thread" };
+  | { type: "new_thread" }
+  | RelayWorkspaceCommand;
 
-export interface RelayOptions {
+export interface RelayOptions extends RelayWorkspaceOptions {
   /** Lists and opens the person's other threads (`IgniClient.sessions`). Left out, the
    *  page has the one thread it was given. */
   sessions?: Sessions;
@@ -71,9 +76,6 @@ export interface RelayOptions {
    *  Left out: never; the page may still read the mode (`get_mode`). */
   mayChangeMode?: (mode: string) => boolean | Promise<boolean>;
 }
-
-/** The command was refused, with the sentence to show. */
-export class RelayRefused extends Error {}
 
 const NOTHING_WAITS = "Nothing of this run is waiting for an answer.";
 
@@ -97,18 +99,23 @@ export class ChatRelay {
   /** The session's own broadcasts the page needs beside its runs (see `watch`). */
   private watching: AsyncGenerator<unknown> | null = null;
 
+  /** The page's terminals and the project's files. */
+  private readonly workspace: RelayWorkspace;
+
   constructor(
     private session: Session,
     private readonly sink: RelaySink,
     private readonly options: RelayOptions = {},
   ) {
+    this.workspace = new RelayWorkspace(session, (event) => sink.send(event), options);
     this.watch();
   }
 
-  /** Stop following the session's broadcasts; the runs going on are left alone. */
+  /** Stop following the session; its runs and its terminals go on in igni. */
   close(): void {
     void this.watching?.return(undefined);
     this.watching = null;
+    this.workspace.close();
     this.release();
   }
 
@@ -210,6 +217,9 @@ export class ChatRelay {
 
   /** Carry out one command from the page; resolves with what the page reads back. */
   async apply(command: RelayCommand): Promise<unknown> {
+    if (RelayWorkspace.takes(command)) {
+      return this.workspace.apply(command);
+    }
     switch (command.type) {
       case "send":
         this.prompt(this.session.send(mentioned(command.text, command.attachments ?? [])));
@@ -387,6 +397,7 @@ export class ChatRelay {
   /** Move the page to another session; one that could not be opened leaves the page where it was. */
   private enter(session: Session): void {
     this.session = session;
+    this.workspace.enter(session);
     this.release();
     this.queued = false;
     this.going = null;

@@ -75,7 +75,7 @@ export function EmptyNote({ children }: { children: ReactNode }) {
 }
 
 /** The compact layout's way back from a detail to its list: small, at the start, with a chevron. */
-export function BackButton({ onClick }: { onClick: () => void }) {
+export function BackButton({ onClick, label = "Back" }: { onClick: () => void; label?: string }) {
   return (
     <Button
       variant="secondary"
@@ -88,14 +88,14 @@ export function BackButton({ onClick }: { onClick: () => void }) {
       }
       onClick={onClick}
     >
-      Back
+      {label}
     </Button>
   );
 }
 
-/** Read the screen again: an icon button, named and titled "Refresh". */
-export function RefreshButton({ onClick }: { onClick: () => void }) {
-  return <Button variant="icon" label="Refresh" className="igni-screen-icon-button" icon={<RefreshIcon />} onClick={onClick} />;
+/** Read the screen again: an icon button, named and titled "Refresh" unless told otherwise. */
+export function RefreshButton({ onClick, label = "Refresh" }: { onClick: () => void; label?: string }) {
+  return <Button variant="icon" label={label} className="igni-screen-icon-button" icon={<RefreshIcon />} onClick={onClick} />;
 }
 
 /** A list still loading: shimmering placeholder rows, read out as `label`. */
