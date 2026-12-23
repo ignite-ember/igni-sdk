@@ -73,6 +73,7 @@ describe("whether a part of the workspace is open", () => {
 describe("readWorkspaceEvent", () => {
   it("reads a push and the state of the way to igni, and nothing else", () => {
     expect(readWorkspaceEvent(CHANGED)).toEqual({ kind: "push", channel: "workspace_access_changed", payload: {} });
+    expect(readWorkspaceEvent({ type: "workspace_entered" })).toEqual({ kind: "entered" });
     expect(readWorkspaceEvent({ type: "workspace_connection" })).toEqual({ kind: "connection", connected: false });
     expect(readWorkspaceEvent({ type: "push_notification" })).toBeNull();
     expect(readWorkspaceEvent({ type: "run_completed" })).toBeNull();

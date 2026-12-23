@@ -277,6 +277,9 @@ describe("live", () => {
     say({ type: "workspace_connection", connected: true } as WorkspaceEvent);
     await settle();
     expect(transport.list).toHaveBeenCalledTimes(2);
+    say({ type: "workspace_entered" });
+    await settle();
+    expect(transport.list).toHaveBeenCalledTimes(3);
   });
 
   it("keeps what is shown when reading it again fails, and says the list did", async () => {

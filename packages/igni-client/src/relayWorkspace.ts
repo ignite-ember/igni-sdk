@@ -85,6 +85,8 @@ export class RelayWorkspace {
   /** Stops listening to igni; `null` until the page first asks for the workspace. */
   private stop: (() => void) | null = null;
   private closed = false;
+  /** The page asked for the workspace before: only then is it told of a change of thread. */
+  private used = false;
 
   constructor(
     private session: Session,
@@ -97,6 +99,16 @@ export class RelayWorkspace {
     this.session = session;
     this.forget();
     this.access = null;
+    if (this.used) void this.tell({ type: "workspace_entered", session_id: session.id });
+  }
+
+  /** Send the page an event nothing waits for; a page that is gone is told by its own stream. */
+  private async tell(event: Record<string, unknown>): Promise<void> {
+    try {
+      await this.send(event);
+    } catch {
+      // The page reads everything again when it is back.
+    }
   }
 
   /** Stop listening; the shells stay with their chat. */
@@ -113,6 +125,7 @@ export class RelayWorkspace {
 
   /** Carry out one command from the page. */
   async apply(command: RelayWorkspaceCommand): Promise<unknown> {
+    this.used = true;
     this.listen();
     try {
       return await this.carryOut(command);
@@ -125,7 +138,8 @@ export class RelayWorkspace {
     if (command.type === "get_workspace_access") {
       return { terminal: await this.opens("terminal"), files: await this.opens("files") };
     }
-    const { terminal } = this.session;
+    const { session } = this;
+    const { terminal } = session;
     // Closing one is always allowed: it only takes away.
     if (command.type === "terminal_close") {
       return terminal.close(command.terminal_id);
@@ -133,6 +147,10 @@ export class RelayWorkspace {
     const part = command.type.startsWith("terminal_") ? "terminal" : "files";
     if (!(await this.opens(part))) {
       throw new RelayRefused("Not available here.", "refused");
+    }
+    if (part === "terminal" && this.session !== session) {
+      // Asked in the thread the page has left meanwhile: no shell of it, and none in the new one.
+      throw new RelayRefused("The chat is in another thread now.", "not_found");
     }
     switch (command.type) {
       case "terminal_open":

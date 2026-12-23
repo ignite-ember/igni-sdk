@@ -38,25 +38,25 @@ export function ThreadList({ threads, current, onOpen, onNew }: ThreadListProps)
     );
   return (
     <>
-    {fresh}
-    <ul className="thread-list" aria-label="Conversations">
-      {threads.map((thread) => {
-        const id = thread.session_id ?? "";
-        return (
-          <li key={id}>
-            <button
-              type="button"
-              className={`thread-list-item${id === current ? " is-current" : ""}${thread.unread ? " is-unread" : ""}`}
-              aria-current={id === current ? "true" : undefined}
-              onClick={() => onOpen(id)}
-            >
-              <span className="thread-list-name">{label(thread)}</span>
-              {thread.has_paused_run && <span className="thread-list-waiting">Waiting on you</span>}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+      {fresh}
+      <ul className="thread-list" aria-label="Conversations">
+        {threads.map((thread) => {
+          const id = thread.session_id ?? "";
+          return (
+            <li key={id}>
+              <button
+                type="button"
+                className={`thread-list-item${id === current ? " is-current" : ""}${thread.unread ? " is-unread" : ""}`}
+                aria-current={id === current ? "true" : undefined}
+                onClick={() => onOpen(id)}
+              >
+                <span className="thread-list-name">{label(thread)}</span>
+                {thread.has_paused_run && <span className="thread-list-waiting">Waiting on you</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }

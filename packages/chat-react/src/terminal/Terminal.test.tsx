@@ -176,6 +176,11 @@ function fakeIgni(access: WorkspaceAccess = { terminal: true, files: true }) {
       }
       await send({ type: "push_notification", channel, payload } as WorkspaceEvent);
     },
+    /** The chat is in another thread, with shells of its own. */
+    entered: (own: TerminalInfo[]) => {
+      running = own;
+      return send({ type: "workspace_entered", session_id: "s2" } as WorkspaceEvent);
+    },
     connection: (connected: boolean) => send({ type: "workspace_connection", connected } as WorkspaceEvent),
   };
 }
@@ -465,6 +470,25 @@ describe("a shell the list finds while its own open is still being answered", ()
     await act(async () => answer(opened));
     expect(tabs()).toHaveLength(2);
     expect(calls.close).not.toHaveBeenCalled();
+  });
+});
+
+describe("the chat going to another thread", () => {
+  it("shows that thread's shells, and leaves the others running without a word to them", async () => {
+    const { calls, entered, push, term } = await mount({ autoFocus: true });
+    await newTab();
+    const before = calls.input.mock.calls.length;
+    await entered([{ id: "z1", shell: "/bin/bash", cwd: "/repo" }]);
+    await settle();
+    expect(tabs().map((t) => t.textContent)).toEqual(["bash"]);
+    expect(calls.attach).toHaveBeenLastCalledWith("z1");
+    expect(calls.close).not.toHaveBeenCalled();
+    expect(calls.input).toHaveBeenCalledTimes(before);
+    // Its keyboard is the chat's now: the switch was made there.
+    expect(term().focused).toBe(0);
+    await push("terminal_output", { terminal_id: "t1", data: "left behind" });
+    await push("terminal_output", { terminal_id: "z1", data: "here" });
+    expect(term().screen).toBe("here");
   });
 });
 

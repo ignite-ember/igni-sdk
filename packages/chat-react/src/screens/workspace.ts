@@ -17,7 +17,7 @@ export interface WorkspaceAccess {
 
 /** Any event the host's backend passes on; the screens pick out the ones they know. */
 export interface WorkspaceEvent {
-  /** igni's `push_notification`, or the relay's `workspace_connection`. */
+  /** igni's `push_notification`, or the relay's `workspace_connection` and `workspace_entered`. */
   type?: string;
 }
 
@@ -29,15 +29,17 @@ export interface WorkspaceTransport {
   subscribe?(onEvent: (event: WorkspaceEvent) => void): Unsubscribe;
 }
 
-/** An event read at the boundary: the push's channel and payload, or the state of the way to igni. */
+/** An event read at the boundary: the push's channel and payload, the state of the way to igni, or that the chat is in another thread. */
 export type WorkspaceSignal =
   | { kind: "push"; channel: string; payload: Record<string, unknown> }
-  | { kind: "connection"; connected: boolean };
+  | { kind: "connection"; connected: boolean }
+  | { kind: "entered" };
 
 /** What `event` says to a workspace screen; `null` for any other event. */
 export function readWorkspaceEvent(event: WorkspaceEvent): WorkspaceSignal | null {
   const e = event as { type?: unknown; channel?: unknown; payload?: unknown; connected?: unknown } | null;
   if (e?.type === "workspace_connection") return { kind: "connection", connected: e.connected === true };
+  if (e?.type === "workspace_entered") return { kind: "entered" };
   if (e?.type !== "push_notification" || typeof e.channel !== "string") return null;
   const payload = e.payload && typeof e.payload === "object" ? (e.payload as Record<string, unknown>) : {};
   return { kind: "push", channel: e.channel, payload };

@@ -126,6 +126,8 @@ export function reduce(state: ChatState, event: ChatEvent): ChatState {
       return event.parent_run_id ? state : { ...state, running: false };
     case "run_error":
       return { ...interrupted(append(state, { kind: "error", text: event.error ?? "" }), "errored"), running: false };
+    case "run_stopped":
+      return state.running ? interrupted(state, "cancelled") : state;
     case "run_paused":
       return onRunPaused(state, event);
     case "requirement_details":

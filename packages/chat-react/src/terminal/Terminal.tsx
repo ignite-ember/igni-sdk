@@ -12,6 +12,7 @@ import { Button } from "../page/Button.js";
 import { ErrorNote, Skeleton } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { useWorkspaceAccess } from "../screens/useWorkspaceAccess.js";
+import { readWorkspaceEvent } from "../screens/workspace.js";
 import { TERMINAL_LABELS, type TerminalLabels } from "./labels.js";
 import { TerminalManager } from "./terminalManager.js";
 import { TerminalPane } from "./TerminalPane.js";
@@ -48,6 +49,8 @@ export function Terminal({ transport, autoFocus = false, screenReader = false, f
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const [xterm, setXterm] = useState<Xterm | "failed" | null>(null);
   const [manager, setManager] = useState<TerminalManager | null>(null);
+  // How often the chat went to another thread: each has its own shells.
+  const [entered, setEntered] = useState(0);
   const open = access.state === "open";
   const tabs = features?.tabs !== false;
 
@@ -63,8 +66,11 @@ export function Terminal({ transport, autoFocus = false, screenReader = false, f
   // The shells are igni's: the manager lives while they may be shown, and leaves them running.
   useEffect(() => {
     if (!open || !root || !xterm || xterm === "failed") return;
-    const made = new TerminalManager(transport, { xterm, labels: words, look: readXtermLook(root), screenReader, autoFocus, tabs });
-    const stop = transport.subscribe((event) => made.message(event));
+    const made = new TerminalManager(transport, { xterm, labels: words, look: readXtermLook(root), screenReader, autoFocus: autoFocus && entered === 0, tabs });
+    const stop = transport.subscribe((event) => {
+      if (readWorkspaceEvent(event)?.kind === "entered") setEntered((n) => n + 1);
+      else made.message(event);
+    });
     const unwatch = watchTheme(root, () => made.retheme(readXtermLook(root)));
     made.connected();
     setManager(made);
@@ -74,7 +80,7 @@ export function Terminal({ transport, autoFocus = false, screenReader = false, f
       made.dispose();
       setManager(null);
     };
-  }, [open, root, xterm, transport, screenReader, tabs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, root, xterm, transport, screenReader, tabs, entered]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const body = () => {
     if (access.state === "closed") return <p className="igni-terminal-empty">{words.notAvailable}</p>;

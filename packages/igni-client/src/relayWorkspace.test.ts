@@ -177,6 +177,42 @@ describe("the relay's terminals", () => {
     expect(printed(sent)).toEqual(["here"]);
   });
 
+  it("says the chat is in another thread, once it is, to a page that used the workspace", async () => {
+    const { session, sent } = await start();
+    const entered = () => sent.filter((e) => e.type === "workspace_entered").map((e) => e.session_id);
+    const chat = relay(session, { send: (event) => void sent.push(event) }, { sessions: igni!.sessions });
+    await chat.apply({ type: "new_thread" });
+    expect(entered()).toEqual([]);
+    await chat.apply({ type: "get_workspace_access" });
+    await chat.apply({ type: "new_thread" });
+    expect(entered()).toEqual([chat.current.id]);
+    await chat.apply({ type: "open_thread", session_id: "s-9" });
+    expect(entered()).toEqual([expect.any(String), "s-9"]);
+  });
+
+  it("keeps the terminals of a thread the page could not leave", async () => {
+    const { session, sent } = await start();
+    const sessions = { open: async () => Promise.reject(new Error("no such thread")) };
+    const chat = relay(session, { send: (event) => void sent.push(event) }, { sessions: sessions as never });
+    await chat.apply({ type: "terminal_open", cols: 80, rows: 24 });
+    await expect(chat.apply({ type: "open_thread", session_id: "gone" })).rejects.toThrow("no such thread");
+    print("t1", "still here");
+    await until(() => printed(sent).length === 1);
+    expect(sent.some((e) => e.type === "workspace_entered")).toBe(false);
+  });
+
+  it("opens no shell for a page that went to another thread while the host was asked", async () => {
+    const { session } = await start();
+    let allow: (yes: boolean) => void = () => undefined;
+    const mayUseTerminal = () => new Promise<boolean>((resolve) => (allow = resolve));
+    const chat = relay(session, { send: () => undefined }, { sessions: igni!.sessions, mayUseTerminal });
+    const opening = refusal(chat.apply({ type: "terminal_open", cols: 80, rows: 24 }));
+    await chat.apply({ type: "new_thread" });
+    allow(true);
+    expect((await opening).code).toBe("not_found");
+    expect(asked("terminal_open")).toEqual([]);
+  });
+
   it("sends nothing after it was closed, and leaves the shell running", async () => {
     const { chat, sent } = await start();
     await chat.apply({ type: "terminal_open", cols: 80, rows: 24 });

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { messageOf } from "../screens/parts.js";
-import { readWorkspaceEvent } from "../screens/workspace.js";
+import { readWorkspaceEvent, type WorkspaceSignal } from "../screens/workspace.js";
 import { classify, looksBinary } from "./fileModel.js";
 import type { FileBytes, FilesTransport, TextFile, WorkspaceFiles } from "./transport.js";
 
@@ -110,6 +110,12 @@ export function useShownFile(transport: FilesTransport, path: string): [ShownFil
   return [path ? current : { state: "none" }, reread];
 }
 
+/** igni said files changed, the way to it is back, or the chat is in another thread. */
+function speaksOfFiles(signal: WorkspaceSignal): boolean {
+  if (signal.kind === "push") return signal.channel === "files_changed";
+  return signal.kind === "entered" || signal.connected;
+}
+
 /** Call `fresh` when the files may have changed: igni said so, the way to igni came back, or the person did. */
 export function useFreshSignals(transport: FilesTransport, on: boolean, fresh: () => void): void {
   const latest = useRef(fresh);
@@ -123,7 +129,7 @@ export function useFreshSignals(transport: FilesTransport, on: boolean, fresh: (
     };
     const stop = transport.subscribe?.((event) => {
       const signal = readWorkspaceEvent(event);
-      if (signal?.kind === "push" ? signal.channel === "files_changed" : signal?.connected) soon();
+      if (signal && speaksOfFiles(signal)) soon();
     });
     const seen = () => {
       if (document.visibilityState === "visible") soon();

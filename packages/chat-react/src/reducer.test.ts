@@ -15,6 +15,15 @@ function play(events: ChatEvent[], from: ChatState = EMPTY): ChatState {
 const kinds = (s: ChatState) => s.items.map((it) => it.kind);
 
 describe("a run", () => {
+  it("ends as stopped when igni says no last word, and only while it goes", () => {
+    const going = play([{ type: "run_started", run_id: "r1" }, { type: "content_delta", text: "half" }], sent(EMPTY, "hi"));
+    const stopped = reduce(going, { type: "run_stopped" });
+    expect(stopped.running).toBe(false);
+    expect(stopped.items.at(-1)).toMatchObject({ kind: "assistant", interrupted: "cancelled" });
+    const done = reduce(going, { type: "run_completed", run_id: "r1" });
+    expect(reduce(done, { type: "run_stopped" })).toBe(done);
+  });
+
   it("streams the reply and its thinking each into one item", () => {
     const s = play(
       [

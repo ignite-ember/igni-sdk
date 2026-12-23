@@ -11,7 +11,9 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 
 ### `igni-client` (TypeScript)
 
-- **`relay` passes on what a run does after an approval.** igni ends a run's stream when it pauses and the answer opens the stream the run goes on in; the relay read on before the page answered, so the tool ran but its card, its result and the reply never reached the page. A run's loop now waits at its approval until the page answers (a new prompt, a retry, a cancel or another thread lets it go).
+- **`relay` passes on what a run does after an approval.** igni ends a run's stream when it pauses and the answer opens the stream the run goes on in; the relay read on before the page answered, so the tool ran but its card, its result and the reply never reached the page. A run's loop now waits at its approval until the page answers (a new prompt, a retry, a cancel or another thread lets it go). A cancel igni refuses leaves the approval answerable.
+- **`relay` passes on a run answered on another client**, and a prompt sent while a run works, which igni runs next: neither is on a stream the relay opened, so the page saw nothing of them.
+- **`{ type: "run_stopped" }`**, the relay's own event: igni ends a cancelled run without a last word, and the page went on showing it as running.
 - **`relay` passes on igni's `requirement_resolved`**, which igni broadcasts to the session rather than sending on the run's stream: an edited approval now shows what ran and what changed, and an approval answered on another client shows answered.
 - **`relay` drops the events of a run in a thread the page has left** (they went on drawing in the thread opened next).
 - **`{ type: "new_thread" }`:** `relay` starts a new, empty thread for the page on a session of its own (needs `sessions`).
@@ -31,7 +33,8 @@ Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make
 - **New conversation:** a transport with `newThread()` gets a "New conversation" button over the thread list.
 - **The thread list is read again when a run ends**, so a person's first conversation, and a thread igni named, appear without a reload.
 - **An approval card shows answered as soon as the answer is sent**, and waits again if the backend refuses it. Before, igni's `edit_refused` could arrive before the approve call returned and the card then said "Answered" for a run still waiting.
-- **A prompt typed while a thread is opening or being made goes to that thread**, once the backend has switched; before, it could land in the thread being left.
+- **A prompt typed while a thread is opening or being made goes to that thread**, once the backend has switched; before, it could land in the thread being left. It stays on screen while the thread opens, and says it was not sent if the thread does not open; the page then goes back to the thread it was in. Threads open one at a time, in the order asked for, and a retry waits for them too.
+- **`run_stopped`** ends a run as stopped.
 
 ### Examples
 
