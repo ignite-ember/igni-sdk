@@ -266,10 +266,10 @@ describe("the secrets a run may use", () => {
     expect(onChange).toHaveBeenLastCalledWith(["GONE"]);
   });
 
-  it("say so when the VM holds none, and Only these is not offered", () => {
+  it("say so when the VM holds none, and offer no choice", () => {
     render(<SecretsPicker names={[]} value={null} onChange={() => {}} />);
     expect(screen.getByText("This VM holds no secrets.")).toBeTruthy();
-    expect((screen.getByLabelText("Only these") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
   });
 
   it("go with a scheduled task only when the form offers the choice", async () => {

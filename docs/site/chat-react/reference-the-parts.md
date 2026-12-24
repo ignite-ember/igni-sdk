@@ -123,11 +123,12 @@ What the thread list draws and what a click opens.
 | `threads` | field | `readonly Thread[]` | The threads to list, as the transport returned them. |
 | `current` | field | `string \| null` | The open thread's id, marked in the list; `null` for a new one. |
 | `onOpen` | field | `(threadId: string) => void` | Opens the thread clicked. |
+| `onNew?` | field | `() => void` | Starts a new, empty thread; left out, the list has no "New conversation". |
 
 ## ThreadList
 
 ```typescript
-function ThreadList({ threads, current, onOpen }: ThreadListProps)
+function ThreadList({ threads, current, onOpen, onNew }: ThreadListProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -135,6 +136,7 @@ function ThreadList({ threads, current, onOpen }: ThreadListProps)
 | `threads` | `readonly Thread[]` | required | Not documented yet. |
 | `current` | `string \| null` | required | Not documented yet. |
 | `onOpen` | `(threadId: string) => void` | required | Not documented yet. |
+| `onNew` | `() => void` | optional | Not documented yet. |
 
 The threads the transport lists; a click opens one.
 

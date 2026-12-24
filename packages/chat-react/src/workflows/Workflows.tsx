@@ -2,7 +2,7 @@
 /**
  * The workflows screen: the workflows a session can run, its runs, and one
  * run live, with its approval questions answered in place. Side by side when
- * wide; one at a time, with Back, when compact.
+ * wide; one at a time, the open one named in the header, when compact.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,7 +11,8 @@ import { ApprovalCard } from "../items/ApprovalCard.js";
 import type { ApprovalDecision } from "../events.js";
 import type { ApprovalItem } from "../model.js";
 import { Button } from "../page/Button.js";
-import { BackButton, EmptyNote, RefreshButton, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
+import { WorkflowIcon } from "../Icons.js";
+import { EmptyNote, RefreshButton, ScreenState, Skeleton, ErrorNote, formatWhen, messageOf, StatusPill } from "../screens/parts.js";
 import { ScreenFrame, type ScreenLook } from "../screens/ScreenFrame.js";
 import { foldApproval, markAnswered } from "./approvals.js";
 import { applyEvent, fromDetail, type RunState } from "./runModel.js";
@@ -218,7 +219,7 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
                 onClick={() => go({ kind: "run", id: r.workflow_run_id })}
               >
                 <span className="igni-screen-item-title">
-                  {r.name} <StatusPill status={r.state} />
+                  <span>{r.name}</span> <StatusPill status={r.state} />
                 </span>
                 <span className="igni-screen-item-sub">{formatWhen(r.started_at)}</span>
               </button>
@@ -230,11 +231,23 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
   );
 
   const back = () => go(NONE);
+  const opened =
+    view.kind === "start" ? startWorkflow?.name : view.kind === "run" ? (run?.name ?? runs?.find((r) => r.workflow_run_id === view.id)?.name) : undefined;
+  const nested =
+    view.kind === "none"
+      ? null
+      : {
+          title: opened ?? title,
+          subtitle: view.kind === "start" ? "Start a workflow" : undefined,
+          backLabel: `Back to ${title}`,
+          onBack: back,
+        };
 
   return (
     <ScreenFrame
       title={title}
       {...look}
+      nested={(compact) => (compact ? nested : null)}
       actions={<RefreshButton onClick={() => void refreshRuns()} />}
     >
       {(compact) => {
@@ -244,26 +257,20 @@ export function Workflows({ transport, title = "Workflows", ...look }: Workflows
               workflow={startWorkflow}
               onStart={(args, secrets) => start(startWorkflow.name, args, secrets)}
               secretNames={secretNames}
-              onBack={compact ? back : undefined}
             />
           ) : view.kind === "run" ? (
-            <>
-              {compact && (
-                <BackButton onClick={back} />
-              )}
-              {run ? (
-                <WorkflowRunView
-                  run={run}
-                  now={now}
-                  onCancel={() => void act(() => transport.cancel(run.id))}
-                  onRetry={retry}
-                />
-              ) : (
-                <Skeleton label="Reading the run" rows={4} />
-              )}
-            </>
+            run ? (
+              <WorkflowRunView
+                run={run}
+                now={now}
+                onCancel={() => void act(() => transport.cancel(run.id))}
+                onRetry={retry}
+              />
+            ) : (
+              <Skeleton label="Reading the run" rows={4} />
+            )
           ) : (
-            <EmptyNote>Pick a workflow to start, or a run to follow.</EmptyNote>
+            <ScreenState icon={<WorkflowIcon size={28} />}>Pick a workflow to start, or a run to follow.</ScreenState>
           );
         return (
           <>

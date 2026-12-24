@@ -5,6 +5,6 @@
 `<Chat>` puts together parts that are also exported on their own:
 
 - `useChatFeatures()`. The parts the nearest `<Chat features>` turned on, for a host's own rows.
-- `useChat(transport, { fold? })`. Returns the `state` (`items`, `running`), `threads`, `threadId`, and `send`, `stop`, `retry`, `approve`, `upload`, `openThread`, `refreshThreads`, `decidePlan`.
+- `useChat(transport, { fold? })`. Returns the `state` (`items`, `running`), `threads`, `threadId`, and `send`, `stop`, `retry`, `approve`, `upload`, `openThread`, `newThread`, `refreshThreads`, `decidePlan`.
 - `reduce(state, event)`, `fromHistory(turns)`, `sent`, `answered`, `interrupted`. These are the pure reducer, adapted from the app's message reducer.
 - `ConversationList`, `Composer`, `ThreadList`, `ChatItemView`, and each row (`AssistantMessage`, `ToolCard`, `ApprovalCard`, `PlanCard`, …).

@@ -199,6 +199,7 @@ clients (the reason is in the row)
 | 64a | `create_scheduled_task` | `await session.scheduler.create(…)` | client | ✅ CreateScheduledTaskArgs | ✅ `ScheduledTask` |  | ✅ done | `when` or `cron`, a `workflow` instead of a prompt, `retries`; Ask or Strict only |
 | 64b | `update_scheduled_task` | `await session.scheduler.update(…)` | client | ✅ UpdateScheduledTaskArgs | ✅ `ScheduledTask` |  | ✅ done | a pending task, given in full; keeps its mode unless given |
 | 64c | `delete_scheduled_task` | `await session.scheduler.delete(…)` | client | ✅ ScheduledTaskArgs | ✅ `DeletedScheduledTask` |  | ✅ done | the whole series; a running occurrence is cancelled |
+| 64d | `run_scheduled_task` | `await session.scheduler.run(…)` | client | ✅ ScheduledTaskArgs | ✅ `ScheduledTask` |  | ✅ done | runs the stored task now, in its series, with its mode, workflow and secrets; `scheduler_*` carry the new occurrence's id |
 | 65 | `get_scheduled_tasks` | `await session.scheduler.list(…)` | client | ✅ ScheduledTasksArgs | ✅ `list[ScheduledTask]` |  | ✅ done |  |
 
 ### Workflows

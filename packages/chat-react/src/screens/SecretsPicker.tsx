@@ -34,6 +34,16 @@ export function SecretsPicker({ names, value, onChange }: SecretsPickerProps) {
   // A name the task keeps that the VM no longer holds is still shown, so it can be taken off.
   const shown = [...new Set([...names, ...chosen])].sort();
 
+  // With nothing to choose from, the choices would say nothing.
+  if (shown.length === 0) {
+    return (
+      <div className="igni-screen-field igni-secrets">
+        <span className="igni-screen-label">Secrets this run may use</span>
+        <p className="igni-screen-note">This VM holds no secrets.</p>
+      </div>
+    );
+  }
+
   const toggle = (name: string, on: boolean) => {
     const next = new Set(chosen);
     if (on) next.add(name);
@@ -62,7 +72,6 @@ export function SecretsPicker({ names, value, onChange }: SecretsPickerProps) {
             type="radio"
             name={`${id}-mode`}
             checked={mode === "some"}
-            disabled={shown.length === 0}
             onChange={() => {
               setPicking(true);
               onChange([]);
@@ -96,9 +105,7 @@ export function SecretsPicker({ names, value, onChange }: SecretsPickerProps) {
         </fieldset>
       )}
       <p id={`${id}-note`} className="igni-screen-note">
-        {shown.length === 0
-          ? "This VM holds no secrets."
-          : "Only the run's shell commands see them; values are never shown here."}
+        Only the run's shell commands see them; values are never shown here.
       </p>
     </div>
   );

@@ -34,6 +34,8 @@ export interface ChatTransport {
   listThreads?(): Promise<Thread[]>;
   /** Make `threadId` the open thread, and answer its past turns. */
   openThread?(threadId: string): Promise<HistoryTurn[]>;
+  /** Start a new, empty thread and make it the open one (the relay's `new_thread`). Optional: left out, the chat has no "New conversation". */
+  newThread?(): Promise<{ session_id?: string } | void>;
   /** Approve or refine a submitted plan. Optional. */
   decidePlan?(runId: string, decision: "approve" | "dismiss"): Promise<void>;
   /** The open thread's permission mode and what the policy allows (`get_permission_mode`).

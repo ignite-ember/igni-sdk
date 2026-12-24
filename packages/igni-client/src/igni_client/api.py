@@ -169,6 +169,16 @@ from igni_client.models import (
     TaskRunMode,
     TaskStateUpdated,
     TaskUpdated,
+    TerminalAck,
+    TerminalAttachArgs,
+    TerminalAttached,
+    TerminalCloseArgs,
+    TerminalInputArgs,
+    TerminalList,
+    TerminalListArgs,
+    TerminalOpenArgs,
+    TerminalOpened,
+    TerminalResizeArgs,
     TimeZoneArgs,
     TimeZoneResult,
     TodoItem,
@@ -208,6 +218,7 @@ from igni_client.models import (
     WorkflowRunRequest,
     WorkflowRunResponse,
     WorkflowRunSummary,
+    WorkspaceAccessAnswer,
     WorkspaceTrustRequiredPush,
     WorkspaceTrustStatus,
 )
@@ -279,6 +290,7 @@ _GET_SLASH_COMMANDS: TypeAdapter[list[SlashCommand]] = TypeAdapter(list[SlashCom
 _GET_STATUS: TypeAdapter[StatusUpdate] = TypeAdapter(StatusUpdate)
 _GET_TODOS: TypeAdapter[list[TodoItem]] = TypeAdapter(list[TodoItem])
 _GET_WORKFLOW_RUN: TypeAdapter[WorkflowRunDetail] = TypeAdapter(WorkflowRunDetail)
+_GET_WORKSPACE_ACCESS: TypeAdapter[WorkspaceAccessAnswer] = TypeAdapter(WorkspaceAccessAnswer)
 _GET_WORKSPACE_TRUST: TypeAdapter[WorkspaceTrustStatus] = TypeAdapter(WorkspaceTrustStatus)
 _INSTALL_PLUGIN: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
 _LIST_BACKGROUND_PROCESSES: TypeAdapter[list[ProcessRow]] = TypeAdapter(list[ProcessRow])
@@ -321,6 +333,7 @@ _REPORT_VISUALIZATION_VERDICT: TypeAdapter[VisualizationVerdictResult] = TypeAda
 )
 _RETRY_WORKFLOW_RUN: TypeAdapter[WorkflowRunResponse] = TypeAdapter(WorkflowRunResponse)
 _REVOKE_APPROVER_TOKENS: TypeAdapter[ApproverTokensRevoked] = TypeAdapter(ApproverTokensRevoked)
+_RUN_SCHEDULED_TASK: TypeAdapter[ScheduledTask] = TypeAdapter(ScheduledTask)
 _RUN_SHELL: TypeAdapter[RunShellResult] = TypeAdapter(RunShellResult)
 _RUN_WORKFLOW: TypeAdapter[WorkflowRunResponse] = TypeAdapter(WorkflowRunResponse)
 _SAVE_PERMISSION_RULE: TypeAdapter[None] = TypeAdapter(None)
@@ -341,6 +354,12 @@ _START_SCHEDULER: TypeAdapter[None] = TypeAdapter(None)
 _STOP_BACKGROUND_PROCESS: TypeAdapter[StopProcessResult] = TypeAdapter(StopProcessResult)
 _SWITCH_MODEL: TypeAdapter[ModelSwitched] = TypeAdapter(ModelSwitched)
 _SWITCH_SESSION: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
+_TERMINAL_ATTACH: TypeAdapter[TerminalAttached] = TypeAdapter(TerminalAttached)
+_TERMINAL_CLOSE: TypeAdapter[TerminalAck] = TypeAdapter(TerminalAck)
+_TERMINAL_INPUT: TypeAdapter[TerminalAck] = TypeAdapter(TerminalAck)
+_TERMINAL_LIST: TypeAdapter[TerminalList] = TypeAdapter(TerminalList)
+_TERMINAL_OPEN: TypeAdapter[TerminalOpened] = TypeAdapter(TerminalOpened)
+_TERMINAL_RESIZE: TypeAdapter[TerminalAck] = TypeAdapter(TerminalAck)
 _TOGGLE_VERBOSE: TypeAdapter[bool] = TypeAdapter(bool)
 _TRUNCATE_HISTORY: TypeAdapter[TruncateHistoryResult] = TypeAdapter(TruncateHistoryResult)
 _UPDATE_PLUGIN: TypeAdapter[InfoMessage] = TypeAdapter(InfoMessage)
@@ -1237,6 +1256,19 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "get_workspace_access": MethodSpec(
+        wire="get_workspace_access",
+        python="session.workspace.access",
+        scope="igni",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
     "get_workspace_trust": MethodSpec(
         wire="get_workspace_trust",
         python="session.workspace.trust",
@@ -1735,6 +1767,19 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "run_scheduled_task": MethodSpec(
+        wire="run_scheduled_task",
+        python="session.scheduler.run",
+        scope="session",
+        access="client",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
+        correlate=None,
+        followed=False,
+    ),
     "run_shell": MethodSpec(
         wire="run_shell",
         python="session.run_shell",
@@ -2019,6 +2064,90 @@ METHODS: dict[str, MethodSpec] = {
         correlate=None,
         followed=False,
     ),
+    "terminal_attach": MethodSpec(
+        wire="terminal_attach",
+        python="session.terminal.attach",
+        scope="igni",
+        access="window",
+        reply="rpc_response",
+        streams=(
+            "push_notification:terminal_exited",
+            "push_notification:terminal_output",
+        ),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=Correlation(by="payload.terminal_id", source="args.terminal_id"),
+        followed=False,
+    ),
+    "terminal_close": MethodSpec(
+        wire="terminal_close",
+        python="session.terminal.close",
+        scope="igni",
+        access="window",
+        reply="rpc_response",
+        streams=("push_notification:terminal_exited",),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
+        correlate=Correlation(by="payload.terminal_id", source="args.terminal_id"),
+        followed=False,
+    ),
+    "terminal_input": MethodSpec(
+        wire="terminal_input",
+        python="session.terminal.input",
+        scope="igni",
+        access="window",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
+    "terminal_list": MethodSpec(
+        wire="terminal_list",
+        python="session.terminal.list",
+        scope="igni",
+        access="window",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
+    "terminal_open": MethodSpec(
+        wire="terminal_open",
+        python="session.terminal.open",
+        scope="igni",
+        access="window",
+        reply="rpc_response",
+        streams=(
+            "push_notification:terminal_exited",
+            "push_notification:terminal_output",
+        ),
+        may_stream=(),
+        duration="io",
+        timeout_seconds=30,
+        correlate=Correlation(by="payload.terminal_id", source="result.terminal_id"),
+        followed=False,
+    ),
+    "terminal_resize": MethodSpec(
+        wire="terminal_resize",
+        python="session.terminal.resize",
+        scope="igni",
+        access="window",
+        reply="rpc_response",
+        streams=(),
+        may_stream=(),
+        duration="instant",
+        timeout_seconds=10,
+        correlate=None,
+        followed=False,
+    ),
     "toggle_verbose": MethodSpec(
         wire="toggle_verbose",
         python="session.toggle_verbose",
@@ -2106,18 +2235,16 @@ NOT_FOR_CLIENTS: dict[str, str] = {
     "host_model": "an extension page's call: igni's window makes it for the page it hosts, setting `caller`, which igni honours from no other connection",
     "set_scheduled_task_mode": "igni's window's call: Auto runs without asking, which is the person's decision, so neither the agent nor a program reaches it",
     "telemetry_export": "igni's window's call: it forwards the window's own spans to the organisation's collector",
-    "terminal_attach": "igni's window's call: it reattaches the window to its chat's terminal and replays that terminal's output",
-    "terminal_close": "igni's window's call: a terminal belongs to the person's chat",
-    "terminal_input": "igni's window's call: a terminal belongs to the person's chat",
-    "terminal_list": "igni's window's call: it lists the person's chat's own terminals",
-    "terminal_open": "igni's window's call: a terminal belongs to the person's chat in igni's window, and its output reaches the window showing that chat alone",
-    "terminal_resize": "igni's window's call: a terminal belongs to the person's chat",
     "vm_sign_in": "the platform's call: Fleet signs a VM's igni in on its control connection",
 }
 
 #: Methods that stream, but whose events igni gives a client nothing to
 #: tell apart from another call's: they return their result only.
-UNFOLLOWED: dict[str, str] = {}
+UNFOLLOWED: dict[str, str] = {
+    "terminal_attach": "a shell outlives the call and the connection. Read its `terminal_output` and `terminal_exited` pushes from the connection's messages by `terminal_id`.",
+    "terminal_close": "its one `terminal_exited` push goes out before the answer.",
+    "terminal_open": "a shell outlives the call and the connection. Read its `terminal_output` and `terminal_exited` pushes from the connection's messages by the `terminal_id` answered; what it printed first may arrive before the answer.",
+}
 
 
 class IgniAgents:
@@ -3531,9 +3658,10 @@ class SessionScheduler:
         it waits for a turn already running, `get_processing` reports
         it, and `cancel_run` stops it. Returns the agent's answer as
         text with the run's `run_id` — the one given, or one made — which
-        every push the run's tools make carries too. Fails when the
-        organisation's group policy refuses the run, the run is cancelled,
-        or the run fails.
+        every push the run's tools make carries too. Only the text runs: to
+        run a stored task with its workflow, secrets and mode, call
+        `run_scheduled_task`. Fails when the organisation's group policy
+        refuses the run, the run is cancelled, or the run fails.
 
         ``async with`` the call to follow it: it yields the pushes of the run it starts — what its tools do while it works — as they come, and ends with the answer, which is the agent's own words. The run's id is the one given; igni-client makes one when the caller does not, so the pushes can be told from another run's.
         """
@@ -3558,6 +3686,22 @@ class SessionScheduler:
             ScheduledTasksArgs,
             {"include_done": include_done},
             _GET_SCHEDULED_TASKS,
+        )
+
+    async def run(self, task_id: str) -> ScheduledTask:
+        """Run a stored scheduled task now, once, as the scheduler would run it.
+
+        `task_id` is any occurrence's `id`, a finished one's too. The run
+        gets a session of its own and the task's workflow and its input,
+        secrets, mode and retries, and is listed with the task's other runs
+        (`get_scheduled_task_runs`). The task's own times do not change.
+        Returns the occurrence added for it at once, without waiting for the
+        run: `scheduler_started` and `scheduler_completed` carry its
+        `id`. Fails for an id the project has no task for, and while an
+        occurrence of the task is running or due.
+        """
+        return await self._caller.rpc(
+            "run_scheduled_task", ScheduledTaskArgs, {"task_id": task_id}, _RUN_SCHEDULED_TASK
         )
 
     async def runs(self, task_id: str) -> builtins.list[ScheduledRun]:
@@ -3663,6 +3807,114 @@ class SessionSkills:
         Takes no arguments. Returns the names, each usable as `/<name>`.
         """
         return await self._caller.rpc("get_skill_names", NoArgs, {}, _GET_SKILL_NAMES)
+
+
+class SessionTerminal:
+    """Interactive terminals in this session's project folder."""
+
+    def __init__(self, caller: Caller) -> None:
+        self._caller = caller
+
+    async def attach(self, terminal_id: str) -> TerminalAttached:
+        """Reattach this window to a terminal of the call's chat.
+
+        Returns what it printed most recently (`scrollback`, bounded),
+        to draw before the `terminal_output` pushes that follow, which
+        now reach this window too, until its connection ends. Attaching
+        again replays it again. Not found when the chat has no running
+        terminal by that id.
+
+        Not followed: a shell outlives the call and the connection. Read its `terminal_output` and `terminal_exited` pushes from the connection's messages by `terminal_id`.
+
+        Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+        """
+        return await self._caller.rpc(
+            "terminal_attach", TerminalAttachArgs, {"terminal_id": terminal_id}, _TERMINAL_ATTACH
+        )
+
+    async def close(self, terminal_id: str) -> TerminalAck:
+        """Close a terminal of the call's chat, ending its shell and what it started.
+
+        The shell is hung up, and killed if it is still there a moment later.
+        Its `terminal_exited` push goes out before the answer. Not found when
+        the chat has no open terminal by that id, or it has already ended.
+
+        Not followed: its one `terminal_exited` push goes out before the answer.
+
+        Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+        """
+        return await self._caller.rpc(
+            "terminal_close", TerminalCloseArgs, {"terminal_id": terminal_id}, _TERMINAL_CLOSE
+        )
+
+    async def input(self, *, data: str, terminal_id: str) -> TerminalAck:
+        """Type into a terminal of the call's chat.
+
+        `data` is sent to the shell as the keyboard sends it. What it
+        prints back comes on `terminal_output`. Not found when the chat
+        has no open terminal by that id.
+
+        Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+        """
+        return await self._caller.rpc(
+            "terminal_input",
+            TerminalInputArgs,
+            {"data": data, "terminal_id": terminal_id},
+            _TERMINAL_INPUT,
+        )
+
+    async def list(self) -> TerminalList:
+        """List the terminals running in the call's chat, in the order they were opened.
+
+        A window coming back to a chat, or a window that just connected,
+        lists them and reattaches to each with `terminal_attach`. A chat
+        with none lists none.
+
+        Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+        """
+        return await self._caller.rpc("terminal_list", TerminalListArgs, {}, _TERMINAL_LIST)
+
+    async def open(self, *, cols: int, rows: int) -> TerminalOpened:
+        """Open an interactive terminal for the call's chat: the person's login shell, in the chat's folder.
+
+        `cols` and `rows` are its size (1 to 1000 each). Returns the
+        `terminal_id` every later call names, the `shell` it runs and the
+        `cwd` it started in. What the shell prints comes as
+        `terminal_output` pushes, and its end once as `terminal_exited`,
+        to the windows watching it: this one, and each that reattaches with
+        `terminal_attach`. It keeps running while the window shows another
+        chat or its connection drops, and ends when it is closed, when its
+        chat is deleted, when a cloud VM's profile turns the terminal off, or
+        when igni stops. A chat may have eight open at once.
+
+        Refused when the organisation turned the terminal off
+        (`permissions.allow_terminal: false`), when a cloud VM's profile
+        does not grant it, or when the chat already has eight; unavailable
+        when this machine has no terminal support.
+
+        Not followed: a shell outlives the call and the connection. Read its `terminal_output` and `terminal_exited` pushes from the connection's messages by the `terminal_id` answered; what it printed first may arrive before the answer.
+
+        Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+        """
+        return await self._caller.rpc(
+            "terminal_open", TerminalOpenArgs, {"cols": cols, "rows": rows}, _TERMINAL_OPEN
+        )
+
+    async def resize(self, *, cols: int, rows: int, terminal_id: str) -> TerminalAck:
+        """Resize a terminal of the call's chat.
+
+        `cols` and `rows` are its new size (1 to 1000 each); the shell and
+        the program in the foreground are told. Not found when the chat has
+        no open terminal by that id.
+
+        Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+        """
+        return await self._caller.rpc(
+            "terminal_resize",
+            TerminalResizeArgs,
+            {"cols": cols, "rows": rows, "terminal_id": terminal_id},
+            _TERMINAL_RESIZE,
+        )
 
 
 class SessionWorkflows:
@@ -3818,10 +4070,20 @@ class SessionWorkflows:
 
 
 class SessionWorkspace:
-    """Whether this session's project folder is trusted."""
+    """Whether this session's project folder is trusted, and whether its terminal and files may be opened."""
 
     def __init__(self, caller: Caller) -> None:
         self._caller = caller
+
+    async def access(self) -> WorkspaceAccessAnswer:
+        """Tell whether this connection may open a terminal and read the project's files.
+
+        Takes no arguments. Returns `terminal` and `files`, which igni
+        enforces on every call whether or not a client asks here first, and
+        `vm`. `workspace_access_changed` is pushed when they move: ask
+        again then.
+        """
+        return await self._caller.rpc("get_workspace_access", NoArgs, {}, _GET_WORKSPACE_ACCESS)
 
     def set_trust(
         self, decision: Literal["trust", "distrust", "once"]
@@ -3950,10 +4212,12 @@ class SessionApi:
     """Scheduled tasks of this session's project."""
     skills: SessionSkills
     """The skills this session's agent can use."""
+    terminal: SessionTerminal
+    """Interactive terminals in this session's project folder."""
     workflows: SessionWorkflows
     """Workflows: scripted runs this session starts and follows."""
     workspace: SessionWorkspace
-    """Whether this session's project folder is trusted."""
+    """Whether this session's project folder is trusted, and whether its terminal and files may be opened."""
 
     def __init__(self, caller: Caller) -> None:
         self._caller = caller
@@ -3973,6 +4237,7 @@ class SessionApi:
         self.runs = SessionRuns(caller)
         self.scheduler = SessionScheduler(caller)
         self.skills = SessionSkills(caller)
+        self.terminal = SessionTerminal(caller)
         self.workflows = SessionWorkflows(caller)
         self.workspace = SessionWorkspace(caller)
 

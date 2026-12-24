@@ -179,13 +179,14 @@ class RpcError(IgniClientError):
     error with a sentence and, on a call's reply, a `code` word;
     `RpcError.of` reads which kind it is from the code, and each kind is a
     subclass a caller can catch on its own. A reply with no code is read from
-    its sentence instead.
+    its sentence instead. `code` is that word, `None` when igni sent none.
     """
 
     def __init__(self, method: str, message: str) -> None:
         super().__init__(f"{method}: {message}")
         self.method = method
         self.message = message
+        self.code: str | None = None
 
     @staticmethod
     def of(method: str, message: str, code: str | None = None) -> RpcError:
@@ -196,6 +197,13 @@ class RpcError(IgniClientError):
         one. Without it, as with an `error` message or an igni that sends no
         code, the kind is read from the sentence.
         """
+        error = RpcError._kind_of(method, message, code)
+        error.code = code
+        return error
+
+    @staticmethod
+    def _kind_of(method: str, message: str, code: str | None) -> RpcError:
+        """The kind of error `code` names, or igni's words when it names none."""
         if code in _BY_CODE:
             return _BY_CODE[code](method, message)
         if code is None:

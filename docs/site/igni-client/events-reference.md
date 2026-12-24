@@ -234,7 +234,7 @@ Wire type `error`.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `code` | `str` | `''` | A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran). Empty for every other error; other values may appear, treat them as unknown. |
+| `code` | `str` | `''` | A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran); `edit_refused` when an answer's `edited_args` were refused (the request is not editable, the arguments do not fit the tool, or the rules refuse the edited call; nothing was answered and the request keeps waiting). Empty for every other error; other values may appear, treat them as unknown. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
@@ -891,6 +891,8 @@ Channel `terminal_exited`; `payload` is [`TerminalExitedPayload`](/docs/sdk/igni
 | `exit_code` | `int \| None` | required | The shell's exit code; negative when a signal ended it, `null` when unknown. |
 | `terminal_id` | `str` | required | The terminal whose shell ended. |
 
+**Streamed by** [`session.terminal.attach()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-attach), [`session.terminal.close()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-close), [`session.terminal.open()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-open).
+
 ### TerminalOutputPush
 
 What a terminal's shell printed; sent only to the window that opened it.
@@ -901,6 +903,8 @@ Channel `terminal_output`; `payload` is [`TerminalOutputPayload`](/docs/sdk/igni
 |---|---|---|---|
 | `data` | `str` | required | The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push. |
 | `terminal_id` | `str` | required | The terminal that printed it. |
+
+**Streamed by** [`session.terminal.attach()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-attach), [`session.terminal.open()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-open).
 
 ### TodosUpdatedPush
 
@@ -989,6 +993,12 @@ Channel `workflow_event`; `payload` is [`WorkflowEventRecord`](/docs/sdk/igni-cl
 | `workflow_run_id` | `str` | required | Id of the workflow run the event belongs to. |
 
 **Streamed by** [`session.workflows.cancel()`](/docs/sdk/igni-client/workflows#session-workflows-cancel), [`session.workflows.retry()`](/docs/sdk/igni-client/workflows#session-workflows-retry), [`session.workflows.run()`](/docs/sdk/igni-client/workflows#session-workflows-run).
+
+### WorkspaceAccessChangedPush
+
+Whether the terminal or the project's files may be opened moved; ask `get_workspace_access` again.
+
+Channel `workspace_access_changed`; `payload` is [`WorkspaceAccessChangedPayload`](/docs/sdk/igni-client/models-reference#workspaceaccesschangedpayload).
 
 ### WorkspaceTrustRequiredPush
 

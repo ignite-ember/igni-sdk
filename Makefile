@@ -85,6 +85,11 @@ packages-check: ## Lint, type-check and test the Python SDKs
 		uv run --directory $$pkg pytest -q || exit 1; \
 	done
 
+e2e-real: ## Opt-in, not in CI: chat-react driven against a real igni backend (IGNI_CORE_DIR=<igni-core checkout>)
+	@test -n "$(IGNI_CORE_DIR)" || { echo "IGNI_CORE_DIR names an igni-core checkout (uv sync done)"; exit 2; }
+	cd tests/e2e-real && test -d node_modules || (cd tests/e2e-real && npm install --no-audit --no-fund)
+	cd tests/e2e-real && IGNI_CORE_DIR="$(IGNI_CORE_DIR)" npm test --silent
+
 clean: ## Remove build artifacts and caches
 	rm -rf dist/
 	find . -type d -name __pycache__ -not -path "*/node_modules/*" -exec rm -rf {} + 2>/dev/null || true

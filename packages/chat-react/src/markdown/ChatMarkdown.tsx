@@ -24,7 +24,7 @@ const FENCE_RENDERERS: Readonly<Record<FenceKind, FenceRenderer>> = {
 };
 
 /** ``components.pre``: the fence inside, by its kind. */
-function MarkdownPre({ children }: { children?: ReactNode }) {
+export function MarkdownPre({ children }: { children?: ReactNode }) {
   const block = FencedBlock.fromChildren(children);
   if (!block) return <CodeBlock>{children}</CodeBlock>;
   const Render = FENCE_RENDERERS[block.kind];

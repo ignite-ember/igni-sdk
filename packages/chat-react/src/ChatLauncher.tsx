@@ -2,14 +2,34 @@
 /**
  * igni's chat as a site widget: a round button in a corner of the page that
  * opens the chat in a small panel above it, a full-screen sheet on a phone.
- * The panel holds an ordinary `<Chat>` in its compact layout; the theme
+ * The panel can be dragged to any size or made to fill the window, and holds an
+ * ordinary `<Chat>`, compact until the panel is wide enough; the theme
  * tokens and `theme` given to it dress the button and the panel too.
  */
 
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 
-import { Chat, ChatBarContext, type ChatProps } from "./Chat.js";
-import { ScreenActionsContext } from "./screens/ScreenFrame.js";
+import { Chat, ChatBarContext, COMPACT_BELOW, type ChatProps } from "./Chat.js";
+import {
+  clampPanel,
+  keepPanelSize,
+  movedEdge,
+  panelLimit,
+  readPanelSize,
+  RESIZE_STEP,
+  type PanelEdge,
+  type PanelSize,
+} from "./panelSize.js";
+import { ScreenActionsContext, ScreenNestedContext, useElementWidth, type ScreenNested } from "./screens/ScreenFrame.js";
 import {
   ChatBubbleIcon,
   CheckIcon,
@@ -17,8 +37,10 @@ import {
   ChevronLeftIcon,
   CloseIcon,
   IgniMark,
+  MaximiseIcon,
   MinimiseIcon,
   MoreIcon,
+  RestoreIcon,
 } from "./Icons.js";
 import { tokenStyle } from "./tokens.js";
 
@@ -37,7 +59,9 @@ export interface ChatLauncherTab {
   id: string;
   /** The view's name, as the ⋯ menu and the header show it. */
   label: string;
-  /** What the view shows: the host's own element, such as `<Workflows layout="compact" … />`. */
+  /** Drawn before the name in the ⋯ menu, such as `<FolderIcon />`. */
+  icon?: ReactNode;
+  /** What the view shows: the host's own element, such as `<Workflows … />`; its layout follows the panel's width. */
   content: ReactNode;
 }
 
@@ -46,7 +70,7 @@ export const CHAT_TAB = "chat";
 
 /** The widget's chat, its corner, its panel's size and header, and whether it is open. */
 export interface ChatLauncherProps {
-  /** The chat in the panel: every `<Chat>` prop; `layout` is `compact` unless given. */
+  /** The chat in the panel: every `<Chat>` prop; `layout` follows the panel's width unless given. */
   chat: ChatProps;
   /** The panel's heading; "igni" by default. */
   title?: ReactNode;
@@ -62,6 +86,8 @@ export interface ChatLauncherProps {
   width?: number;
   /** The panel's height in px, at most the window's less the margins; 640 by default. */
   height?: number;
+  /** Whether the person can drag the panel to another size, kept in their browser, and have it fill the window; `true` by default. A phone's sheet always fills the window. */
+  resizable?: boolean;
   /** Open or not, when the host keeps the state (with `onOpenChange`). */
   open?: boolean;
   /** Open on first render, when the launcher keeps the state itself. */
@@ -122,6 +148,7 @@ export function ChatLauncher({
   offset = 20,
   width = 400,
   height = 640,
+  resizable = true,
   open: controlled,
   defaultOpen = false,
   onOpenChange,
@@ -148,6 +175,18 @@ export function ChatLauncher({
   const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [bar, setBar] = useState<HTMLSpanElement | null>(null);
   const sheet = useSheet();
+  // The size the person dragged the panel to; read after the first render, so a server draws the same page.
+  const [size, setSize] = useState<PanelSize | null>(null);
+  const [filling, setFilling] = useState(false);
+  const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
+  const takePanel = useCallback((el: HTMLDivElement | null) => {
+    panel.current = el;
+    setPanelElement(el);
+  }, []);
+  const roomy = useElementWidth(panelElement) >= COMPACT_BELOW;
+  const canResize = resizable && !sheet;
+  const filled = canResize && filling;
+  const shown = (resizable && size) || { width, height };
   const mark = avatar ?? <IgniMark />;
   const panelId = useId();
   const titleId = useId();
@@ -181,7 +220,21 @@ export function ChatLauncher({
     }
     return ref;
   };
+  // What each view has opened from its list; the header then names that, with the one way back.
+  const [nested, setNested] = useState<Readonly<Record<string, ScreenNested | null>>>({});
+  const nestedSetters = useRef(new Map<string, (view: ScreenNested | null) => void>());
+  const nestedSetter = (id: string) => {
+    let set = nestedSetters.current.get(id);
+    if (!set) {
+      set = (view) => setNested((known) => ({ ...known, [id]: view }));
+      nestedSetters.current.set(id, set);
+    }
+    return set;
+  };
   const labelOf = (id: string) => (id === CHAT_TAB ? chatTabLabel : (tabs?.find((t) => t.id === id)?.label ?? id));
+
+  const hasIcons = Boolean(tabs?.some((t) => t.icon));
+  const iconOf = (id: string) => (id === CHAT_TAB ? <ChatBubbleIcon size={15} /> : tabs?.find((t) => t.id === id)?.icon);
 
   // Which way the last switch went: into a view, or back to the chat; it picks the panel body's entrance.
   const [nav, setNav] = useState<"forward" | "back" | undefined>(undefined);
@@ -258,6 +311,55 @@ export function ChatLauncher({
     },
     [controlled, onOpenChange],
   );
+
+  useEffect(() => setSize(readPanelSize()), []);
+
+  const settle = (next: PanelSize | null) => {
+    setSize(next);
+    keepPanelSize(next);
+  };
+  const limit = () => panelLimit(window.innerWidth, window.innerHeight, offset);
+
+  // A drag writes the size straight to the root, so the chat is not drawn again at every move; letting go keeps it.
+  const startResize = (edge: PanelEdge) => (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.button !== 0 || !root.current) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    const { style } = root.current;
+    const from = clampPanel(shown, limit());
+    const outward = position === "bottom-left" ? 1 : -1;
+    let next = from;
+    const write = (at: PanelSize) => {
+      style.setProperty("--launcher-w", `${at.width}px`);
+      style.setProperty("--launcher-h", `${at.height}px`);
+    };
+    const move = (at: PointerEvent) => {
+      next = clampPanel(movedEdge(from, edge, (at.clientX - e.clientX) * outward, e.clientY - at.clientY), limit());
+      write(next);
+    };
+    const end = (at: PointerEvent) => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      delete root.current?.dataset.resizing;
+      if (at.type === "pointercancel") write(shown);
+      else if (next.width !== from.width || next.height !== from.height) settle(next);
+    };
+    handle.setPointerCapture?.(e.pointerId);
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+    root.current.dataset.resizing = edge;
+  };
+
+  const onResizeKey = (e: ReactKeyboardEvent<HTMLElement>) => {
+    const outward = position === "bottom-left" ? 1 : -1;
+    const x = e.key === "ArrowRight" ? outward : e.key === "ArrowLeft" ? -outward : 0;
+    const y = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+    if (!x && !y) return;
+    e.preventDefault();
+    settle(clampPanel(movedEdge(clampPanel(shown, limit()), "corner", x * RESIZE_STEP, y * RESIZE_STEP), limit()));
+  };
 
   const close = () => {
     change(false);
@@ -342,23 +444,26 @@ export function ChatLauncher({
     };
   }, [open, sheet]);
 
+  const inner = current === CHAT_TAB ? null : (nested[current] ?? null);
+  const under = inner ? (inner.subtitle ?? labelOf(current)) : current === CHAT_TAB ? subtitle : title;
+
   const name = open ? closeLabel : unread ? `${launcherLabel}, new messages` : launcherLabel;
 
   return (
     <div
       ref={root}
-      className={`igni-chat-launcher igni-chat-launcher--${position}${open ? " igni-chat-launcher--open" : ""}`}
+      className={`igni-chat-launcher igni-chat-launcher--${position}${open ? " igni-chat-launcher--open" : ""}${filled ? " igni-chat-launcher--filled" : ""}`}
       data-theme={chat.theme}
       style={{
         ...tokenStyle(chat.tokens),
         ["--launcher-offset" as string]: `${offset}px`,
-        ["--launcher-w" as string]: `${width}px`,
-        ["--launcher-h" as string]: `${height}px`,
+        ["--launcher-w" as string]: `${shown.width}px`,
+        ["--launcher-h" as string]: `${shown.height}px`,
       }}
     >
       {(open || mounted) && (
         <div
-          ref={panel}
+          ref={takePanel}
           id={panelId}
           className="igni-chat-launcher-panel"
           role="dialog"
@@ -375,21 +480,17 @@ export function ChatLauncher({
               <button
                 type="button"
                 className="igni-chat-launcher-action igni-chat-launcher-back"
-                aria-label={`Back to ${chatTabLabel}`}
-                onClick={() => showTab(CHAT_TAB)}
+                aria-label={inner ? inner.backLabel : `Back to ${chatTabLabel}`}
+                onClick={() => (inner ? inner.onBack() : showTab(CHAT_TAB))}
               >
                 <ChevronLeftIcon />
               </button>
             )}
-            <div key={current} className="igni-chat-launcher-titles">
+            <div key={`${current}/${inner?.title ?? ""}`} className="igni-chat-launcher-titles">
               <div id={titleId} className="igni-chat-launcher-title">
-                {current === CHAT_TAB ? title : labelOf(current)}
+                {inner ? inner.title : current === CHAT_TAB ? title : labelOf(current)}
               </div>
-              {current === CHAT_TAB ? (
-                subtitle && <div className="igni-chat-launcher-subtitle">{subtitle}</div>
-              ) : (
-                <div className="igni-chat-launcher-subtitle">{title}</div>
-              )}
+              {under && <div className="igni-chat-launcher-subtitle">{under}</div>}
             </div>
             {tabs?.map((t) => (
               <span key={t.id} ref={slotRef(t.id)} className="igni-chat-launcher-view-actions" hidden={current !== t.id} />
@@ -425,15 +526,30 @@ export function ChatLauncher({
                         className="igni-chat-launcher-menu-item"
                         onClick={() => pickView(id)}
                       >
+                        {hasIcons && (
+                          <span className="igni-chat-launcher-menu-icon" aria-hidden="true">
+                            {iconOf(id)}
+                          </span>
+                        )}
+                        <span className="igni-chat-launcher-menu-name">{labelOf(id)}</span>
                         <span className="igni-chat-launcher-menu-check" aria-hidden="true">
                           {id === current && <CheckIcon />}
                         </span>
-                        {labelOf(id)}
                       </button>
                     ))}
                   </div>
                 )}
               </span>
+            )}
+            {canResize && (
+              <button
+                type="button"
+                className="igni-chat-launcher-action"
+                aria-label={filled ? "Restore chat size" : "Expand chat"}
+                onClick={() => setFilling(!filled)}
+              >
+                {filled ? <RestoreIcon /> : <MaximiseIcon />}
+              </button>
             )}
             <button type="button" className="igni-chat-launcher-action" aria-label="Minimise chat" onClick={() => change(false)}>
               <MinimiseIcon />
@@ -447,7 +563,7 @@ export function ChatLauncher({
             hidden={current !== CHAT_TAB}
           >
             <ChatBarContext.Provider value={bar}>
-              <Chat key={generation} layout="compact" mark={<span className="chat-home-mark-disc">{mark}</span>} {...chat} />
+              <Chat key={generation} layout={roomy ? "auto" : "compact"} mark={<span className="chat-home-mark-disc">{mark}</span>} {...chat} />
             </ChatBarContext.Provider>
           </div>
           {tabs?.map(
@@ -458,9 +574,26 @@ export function ChatLauncher({
                   className="igni-chat-launcher-body igni-chat-launcher-screen"
                   hidden={current !== t.id}
                 >
-                  <ScreenActionsContext.Provider value={slots[t.id] ?? null}>{t.content}</ScreenActionsContext.Provider>
+                  <ScreenActionsContext.Provider value={slots[t.id] ?? null}>
+                    <ScreenNestedContext.Provider value={nestedSetter(t.id)}>{t.content}</ScreenNestedContext.Provider>
+                  </ScreenActionsContext.Provider>
                 </div>
               ),
+          )}
+          {canResize && !filled && (
+            <>
+              <div className="igni-chat-launcher-resize" data-edge="top" onPointerDown={startResize("top")} onDoubleClick={() => settle(null)} />
+              <div className="igni-chat-launcher-resize" data-edge="side" onPointerDown={startResize("side")} onDoubleClick={() => settle(null)} />
+              <button
+                type="button"
+                className="igni-chat-launcher-resize"
+                data-edge="corner"
+                aria-label="Resize chat with the arrow keys"
+                onPointerDown={startResize("corner")}
+                onDoubleClick={() => settle(null)}
+                onKeyDown={onResizeKey}
+              />
+            </>
           )}
         </div>
       )}

@@ -5,6 +5,55 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## 0.12.0 — 2026-12-24
+
+A minor release for igni-core 1.0.31 (host schema 1.19.0): a page's terminals and the project's files through chat-react and `relay`, enforced by the VM's profile; a stored task run now; and the relay and chat bugs found by driving chat-react against a real igni backend (`tests/e2e-real`, `make e2e-real`), which the fakes could not show.
+
+Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make e2e-real`), which the fakes could not show.
+
+### `igni-client` (TypeScript)
+
+- **`relay` passes on what a run does after an approval.** igni ends a run's stream when it pauses and the answer opens the stream the run goes on in; the relay read on before the page answered, so the tool ran but its card, its result and the reply never reached the page. A run's loop now waits at its approval until the page answers (a new prompt, a retry, a cancel or another thread lets it go). A cancel igni refuses leaves the approval answerable.
+- **`relay` passes on a run answered on another client**, and a prompt sent while a run works, which igni runs next: neither is on a stream the relay opened, so the page saw nothing of them.
+- **`{ type: "run_stopped" }`**, the relay's own event: igni ends a cancelled run without a last word, and the page went on showing it as running.
+- **`relay` passes on igni's `requirement_resolved`**, which igni broadcasts to the session rather than sending on the run's stream: an edited approval now shows what ran and what changed, and an approval answered on another client shows answered.
+- **`relay` drops the events of a run in a thread the page has left** (they went on drawing in the thread opened next).
+- **`{ type: "new_thread" }`:** `relay` starts a new, empty thread for the page on a session of its own (needs `sessions`).
+
+- **A page's terminals and the project's files through `relay`:** the commands `get_workspace_access`, `terminal_open`, `terminal_list`, `terminal_attach`, `terminal_input`, `terminal_resize`, `terminal_close`, `list_files`, `read_file` and `read_file_bytes`. A page is sent only the output of the terminals it opened or attached itself, though one connection may serve many people. In a cloud VM igni decides both by the VM's profile; `mayUseTerminal` and `mayReadFiles` narrow it per person. `workspace_connection` tells the page that the way to igni broke or returned, and `workspace_entered` that its conversation changed. **Outside a cloud VM both are off until the host answers `true` in them**, so no page gets a shell on the host's own machine by default. A page reads the project's files only: igni also serves its own data folder, credentials included, so `relay` refuses any path that is not relative to the project.
+- **`RelayRefused.code`** is igni's error code. Send it to the page beside the message: the terminal screen reads from it whether to reattach.
+
+### `igni-client` (Python and TypeScript)
+
+- **Run a stored task now:** `session.scheduler.run(id)` (igni-core 1.0.31), with the task's own mode, workflow and secrets, and a run record in its series.
+- **Terminals:** `session.terminal.open/list/attach/input/resize/close`, a person's login shells in the chat's folder.
+- **What the workspace opens:** `session.workspace.access()` says whether the terminal and the project's files are open to this connection, and `workspace_access_changed` that it moved (igni-core 1.0.31).
+- **Security: in a cloud VM igni refuses `session.run_shell()` and the terminal where the VM's profile has the terminal off**, and `session.files.read/read_bytes/search_code` where it has files off. An app's VM has the terminal off until an admin assigns that app a profile with it on. An app that runs `session.run_shell()` today needs such a profile after the upgrade.
+- **`RpcError.code`:** the word igni sent beside its sentence (`forbidden`, `not_found`, …).
+
+### `@ignite-ember/chat-react`
+
+- **New conversation:** a transport with `newThread()` gets a "New conversation" button over the thread list.
+- **The thread list is read again when a run ends**, so a person's first conversation, and a thread igni named, appear without a reload.
+- **An approval card shows answered as soon as the answer is sent**, and waits again if the backend refuses it. Before, igni's `edit_refused` could arrive before the approve call returned and the card then said "Answered" for a run still waiting.
+- **A prompt typed while a thread is opening or being made goes to that thread**, once the backend has switched; before, it could land in the thread being left. It stays on screen while the thread opens, and says it was not sent if the thread does not open; the page then goes back to the thread it was in. Threads open one at a time, in the order asked for, and a retry waits for them too.
+- **`run_stopped`** ends a run as stopped.
+- **An open scheduled task shows its new runs:** its runs were read once when it opened, so one that finished, or that Run now started, did not appear until the task was opened again.
+- **The terminal:** `<Terminal>` from `@ignite-ember/chat-react/terminal` (with `terminal.css` and xterm.js): the conversation's shells as tabs, which outlive a reload or a dropped connection, in a page or in `<ChatLauncher tabs>`.
+- **Schedules is easier to scan:** a task reads `every day` instead of `every 1 days`, its status sits at the right of its row, and `pending` is no longer coloured as a warning. The bar above a narrow `<Chat>` is as tall as a screen's header, so the two line up side by side.
+- **igni's file viewer in the files screen:** open files as tabs, highlighted code, rendered Markdown with working links, image zoom, PDFs, remembered scroll, word wrap, and a list that follows the disk. `classify` now answers `"pdf"` for a PDF.
+- **The corner widget can be made larger:** the person drags its top, free side or corner to any size (or uses the arrow keys on the corner), which their browser keeps, and a header button fills the window and back. The chat and the views take their wide forms once the panel is 640px wide, so a view no longer needs `layout="compact"`. `resizable={false}` leaves both out.
+- **Easier to find your way in the files:** the folders above the list are a breadcrumb, the arrow keys, Home, End and Backspace work in it, hidden files come last, files can be dropped on the screen to upload them, and the note after an upload says it belongs to the session and is not in the project's list.
+- **An open file, run or task names the header** of a narrow screen and of the corner panel, with Back to its list; the panel's views can have an `icon`.
+- **One shape for empty, closed and failed screens,** each with what to do about it.
+- **Both follow the VM's profile while they are open** and say "Not available here" when it closes them.
+
+### Examples
+
+- `examples/chat-embed` shows the files and the terminal beside the chat where they are open, and a page whose stream drops comes back to the same conversation.
+- `examples/chat-embed`: `npx vite examples/chat-embed` serves the page; the documented command could not find its script.
+- `examples/chat-embed`: the page's first commands waited for nothing and could reach the backend before it held the page's session ("This page is not connected."); the server now says `ready`, and the transport waits for it.
+
 ## 0.11.1 — 2026-12-23
 
 No functional change. The first release of `@ignite-ember/chat-react` through npm trusted publishing; every npm package now publishes through it alone.

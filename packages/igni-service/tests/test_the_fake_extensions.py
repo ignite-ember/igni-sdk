@@ -6,6 +6,7 @@ seen as igni's own words and not through the SDK that signs correctly.
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import io
 import json
@@ -105,7 +106,11 @@ def archive(manifest: object = None, *, name: str = "manifest.json", **fields: o
         else json.dumps({"id": "tickets", "version": "1.0.0", **fields})
     )
     out = io.BytesIO()
-    with tarfile.open(fileobj=out, mode="w:gz") as tar:
+    # No timestamp, so the same manifest is the same bytes a second later.
+    with (
+        gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as gz,
+        tarfile.open(fileobj=gz, mode="w") as tar,
+    ):
         info = tarfile.TarInfo(name)
         data = body.encode()
         info.size = len(data)

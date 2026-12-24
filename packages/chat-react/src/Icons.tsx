@@ -31,6 +31,7 @@ function Svg({ size = 16, children }: IconProps & { children: ReactNode }) {
   );
 }
 
+/** A folder: the project's files. */
 export function FolderIcon({ size = 13 }: IconProps) {
   return (
     <Svg size={size}>
@@ -275,6 +276,82 @@ export function UploadIcon({ size = 15 }: IconProps) {
   );
 }
 
+/** An arrow down into a tray: save a file. */
+export function DownloadIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 2.5v8M5 7.5l3 3 3-3" />
+      <path d="M2.5 10.5v2.5h11v-2.5" />
+    </Svg>
+  );
+}
+
+/** A magnifier: find something. */
+export function SearchIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <circle cx="7" cy="7" r="4.4" />
+      <path d="M10.3 10.3 14 14" />
+    </Svg>
+  );
+}
+
+/** Two sliders: how something is shown. */
+export function SlidersIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M2.5 5h5M11.5 5h2M2.5 11h2M8.5 11h5" />
+      <circle cx="9.5" cy="5" r="1.9" />
+      <circle cx="6.5" cy="11" r="1.9" />
+    </Svg>
+  );
+}
+
+/** A small up arrow: up one folder. */
+export function LevelUpIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 12.5V4M4.5 7.5 8 4l3.5 3.5" />
+    </Svg>
+  );
+}
+
+/** Four corners: fit a picture to its panel. */
+export function ExpandIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M4 7V4h3M12 7V4H9M4 9v3h3M12 9v3H9" />
+    </Svg>
+  );
+}
+
+/** Arrows to two corners: fill the window. */
+export function MaximiseIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M9.5 3H13v3.5M13 3 9 7M6.5 13H3V9.5M3 13l4-4" />
+    </Svg>
+  );
+}
+
+/** Arrows back from the corners: the size it had. */
+export function RestoreIcon({ size = 14 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M12.5 7H9V3.5M9 7l4-4M3.5 9H7v3.5M7 9l-4 4" />
+    </Svg>
+  );
+}
+
+/** A plus: one more. */
+export function PlusIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M8 3v10M3 8h10" />
+    </Svg>
+  );
+}
+
 /** Three dots: more choices. */
 export function MoreIcon({ size = 15 }: IconProps) {
   return (
@@ -332,6 +409,48 @@ export function ArrowRightIcon({ size = 14 }: IconProps) {
   return (
     <Svg size={size}>
       <path d="M3.5 8h9M9 4.5L12.5 8 9 11.5" />
+    </Svg>
+  );
+}
+
+/** A prompt in a window: a terminal. */
+export function TerminalIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8" />
+      <path d="M4.6 6l2.1 2-2.1 2M8.4 10.2h2.8" />
+    </Svg>
+  );
+}
+
+/** Three joined steps: a workflow. */
+export function WorkflowIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <circle cx="4" cy="3.8" r="1.7" />
+      <circle cx="4" cy="12.2" r="1.7" />
+      <circle cx="12" cy="8" r="1.7" />
+      <path d="M4 5.5v5M5.7 3.8h1.6c1 0 1.7.5 2.1 1.3l.9 1.5M5.7 12.2h1.6c1 0 1.7-.5 2.1-1.3l.9-1.5" />
+    </Svg>
+  );
+}
+
+/** A clock face: a schedule. */
+export function ScheduleIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 4.7V8l2.3 1.5" />
+    </Svg>
+  );
+}
+
+/** A plain sheet: a file. */
+export function FileIcon({ size = 15 }: IconProps) {
+  return (
+    <Svg size={size}>
+      <path d="M4.5 1.8h4.7l3.3 3.3v7.6c0 .8-.6 1.4-1.4 1.4H4.5c-.8 0-1.4-.6-1.4-1.4V3.2c0-.8.6-1.4 1.4-1.4z" />
+      <path d="M9 2v3.3h3.3" />
     </Svg>
   );
 }

@@ -1,4 +1,4 @@
-"""GENERATED from the igni host schema 1.18.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
+"""GENERATED from the igni host schema 1.19.0 by igni-sdk's tools/host_codegen.py — do not edit. Run `make host-sdks` after refreshing contracts/host-schema.json.
 
 `ext.host` as an extension's process sees it. Read
 igni-core's `docs/HOST_OBJECT_MODEL.md` (https://github.com/ignite-ember/igni-core/blob/main/docs/HOST_OBJECT_MODEL.md) for what each object is.
@@ -22,7 +22,7 @@ from igni_extension.members import (
 )
 from igni_extension.notifications import LocalNotification, Target
 
-SCHEMA_VERSION = "1.18.0"
+SCHEMA_VERSION = "1.19.0"
 """The version of igni's host object model this SDK was generated from."""
 
 NotificationTarget = Target
@@ -2951,12 +2951,20 @@ class HostScheduler(HostObject):
         await self._call("start", {}, NO_RESULT)
 
     async def run_now(self, task_id: str) -> str:
-        """Run a scheduled task now.
+        """Run a scheduled task's prompt in this session and wait for the answer; refused for a task with a workflow or named secrets, which `run` starts.
 
         Args:
             task_id: The scheduled task to run.
         """
         return cast(str, await self._call("run_now", {"task_id": task_id}, str))
+
+    async def run(self, task_id: str) -> ScheduledTask:
+        """Run a scheduled task now, once, in a session of its own with its workflow, secrets and mode; the occurrence added for it.
+
+        Args:
+            task_id: The scheduled task to run.
+        """
+        return cast(ScheduledTask, await self._call("run", {"task_id": task_id}, ScheduledTask))
 
     async def cancel(self, task_id: str) -> None:
         """Cancel a scheduled task.

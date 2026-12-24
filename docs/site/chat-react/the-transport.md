@@ -14,6 +14,7 @@ interface ChatTransport {
   upload(file: File): Promise<Attachment>; // { name, path } igni reads
   listThreads?(): Promise<Thread[]>;
   openThread?(threadId: string): Promise<HistoryTurn[]>;
+  newThread?(): Promise<{ session_id?: string } | void>; // "New conversation"; the relay's { type: "new_thread" }
   decidePlan?(runId: string, decision: "approve" | "dismiss"): Promise<void>;
   getMode?(): Promise<ModeState>; // the permission mode; without it there is no switcher
   setMode?(mode: string): Promise<ModeState>; // rejects with igni's reason when the policy refuses
@@ -21,7 +22,7 @@ interface ChatTransport {
 }
 ```
 
-- **Events in.** These are igni's `ServerEvent` shapes from `@ignite-ember/igni-client`, as JSON: `content_delta`, `tool_started` / `tool_completed` / `tool_error`, `run_started` / `run_completed` / `run_error`, `run_paused`, `requirement_details` / `requirement_resolved`, `info` / `error`, and `push_notification` (plans, todos, Visualize). Any other type is ignored. `events.ts` writes them out so the browser needs no Node package, and a type test keeps them assignable from igni-client's own types.
+- **Events in.** These are igni's `ServerEvent` shapes from `@ignite-ember/igni-client`, as JSON: `content_delta`, `tool_started` / `tool_completed` / `tool_error`, `run_started` / `run_completed` / `run_error`, `run_paused`, `requirement_details` / `requirement_resolved`, `info` / `error`, and `push_notification` (plans, todos, Visualize). The relay adds one of its own, `run_stopped`, for a run that ends without a last word, as a cancelled one does. Any other type is ignored. `events.ts` writes them out so the browser needs no Node package, and a type test keeps them assignable from igni-client's own types.
 - **Commands out.** Each one is a promise. A rejected `send` shows its message in the conversation. The relay in igni-client takes these commands as JSON (`RelayCommand`) and carries them out on the session.
 
 `relay(session, sink, { sessions, mayApprove, mayChangeMode })` forwards every run item to `sink.send(event)`. `chat.apply(command)` carries out one command and resolves with what the page reads back. Approvals answer only when `mayApprove` says the person may. Left out, the relay never answers one. That is on top of igni's own rule: through Fleet every connection may answer, while a program on the desktop needs an approver token from igni's window (`/programs`). See igni-client's README, "Who may call what".

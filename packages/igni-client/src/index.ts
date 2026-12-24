@@ -61,6 +61,7 @@ export { ApprovalRequested, ApprovalWithdrawn, Approver, Decision, EditRefused }
 
 // An embedded chat's backend half (@ignite-ember/chat-react draws the page)
 export { ChatRelay, RelayRefused, relay } from "./relay.js";
+export type { RelayWorkspaceAccess, RelayWorkspaceCommand, RelayWorkspaceOptions } from "./relayWorkspace.js";
 export type { RelayAttachment, RelayCommand, RelayDecision, RelayOptions, RelaySink } from "./relay.js";
 export type { Policy, Answer, Choice, Scope } from "./approvals.js";
 export { Reply } from "./replies.js";

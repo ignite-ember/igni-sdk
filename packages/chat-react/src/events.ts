@@ -75,6 +75,12 @@ export interface RunError extends Envelope {
   code?: string;
 }
 
+/** The run ended without a last word of igni's, as a cancelled one does. The relay
+ *  in `@ignite-ember/igni-client` says so; igni itself has no such event. */
+export interface RunStopped extends Envelope {
+  type?: "run_stopped";
+}
+
 /** One tool call waiting for a person's answer. */
 export interface Requirement extends Envelope {
   type?: "hitl_request";
@@ -144,6 +150,7 @@ export type ChatEvent =
   | RunCompleted
   | StreamingDone
   | RunError
+  | RunStopped
   | RunPaused
   | RequirementDetails
   | RequirementResolved

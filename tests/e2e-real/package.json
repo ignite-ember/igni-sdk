@@ -1,0 +1,13 @@
+{
+  "name": "igni-sdk-e2e-real",
+  "private": true,
+  "description": "chat-react driven against a real igni backend (opt-in, not in CI)",
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs && node workspace.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.60.0",
+    "tsx": "4.21.0"
+  }
+}

@@ -16,6 +16,7 @@ Every method here is generated from igni-core's RPC contract; its documentation 
 | [`session.scheduler.delete()`](/docs/sdk/igni-client/scheduler#session-scheduler-delete) | Delete a scheduled task and every occurrence of its series. |
 | [`session.scheduler.execute()`](/docs/sdk/igni-client/scheduler#session-scheduler-execute) | Run a scheduled task's work now, in this session, and wait for the answer. |
 | [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list) | List the scheduled tasks of this session's project. |
+| [`session.scheduler.run()`](/docs/sdk/igni-client/scheduler#session-scheduler-run) | Run a stored scheduled task now, once, as the scheduler would run it. |
 | [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs) | List the runs of a scheduled task of this session's project, newest first. |
 | [`session.scheduler.start()`](/docs/sdk/igni-client/scheduler#session-scheduler-start) | Start running this project's scheduled tasks as they fall due. |
 | [`session.scheduler.update()`](/docs/sdk/igni-client/scheduler#session-scheduler-update) | Change a pending scheduled task: what it runs and when, given in full. |
@@ -239,9 +240,10 @@ they work still goes out. It is the session's run while it goes:
 it waits for a turn already running, `session.is_processing()` reports
 it, and `session.cancel()` stops it. Returns the agent's answer as
 text with the run's `run_id` — the one given, or one made — which
-every push the run's tools make carries too. Fails when the
-organisation's group policy refuses the run, the run is cancelled,
-or the run fails.
+every push the run's tools make carries too. Only the text runs: to
+run a stored task with its workflow, secrets and mode, call
+`session.scheduler.run()`. Fails when the organisation's group policy
+refuses the run, the run is cancelled, or the run fails.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
@@ -325,6 +327,57 @@ for scheduled_task in await session.scheduler.list():
 ```typescript
 for (const scheduled_task of await session.scheduler.list()) {
   console.log(scheduled_task.id, scheduled_task.status);
+}
+```
+
+## session.scheduler.run()
+
+Run a stored scheduled task now, once, as the scheduler would run it.
+
+```python
+async def run(self, task_id: str) -> ScheduledTask
+```
+
+```typescript
+run(task_id: string): Promise<ScheduledTask>
+```
+
+`task_id` is any occurrence's `id`, a finished one's too. The run
+gets a session of its own and the task's workflow and its input,
+secrets, mode and retries, and is listed with the task's other runs
+(`session.scheduler.runs()`). The task's own times do not change.
+Returns the occurrence added for it at once, without waiting for the
+run: `scheduler_started` and `scheduler_completed` carry its
+`id`. Fails for an id the project has no task for, and while an
+occurrence of the task is running or due.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `task_id` | `str` | required | The task's `id`, as `session.scheduler.list()` lists it. |
+
+**Returns** [`ScheduledTask`](/docs/sdk/igni-client/models-reference#scheduledtask).
+
+**How long** `io` — Reads or writes the project, the session's database or the disk; a few seconds at most.
+The client waits up to 30 seconds.
+
+**Access** [`client`](/docs/sdk/igni-client/access) — any connection igni admitted.
+
+**Raises** [`InvalidArguments`](/docs/sdk/igni-client/errors-reference#invalidarguments) · [`MethodFailed`](/docs/sdk/igni-client/errors-reference#methodfailed) · [`UnknownMethod`](/docs/sdk/igni-client/errors-reference#unknownmethod) · [`UnexpectedAnswer`](/docs/sdk/igni-client/errors-reference#unexpectedanswer) · [`Unavailable`](/docs/sdk/igni-client/errors-reference#unavailable) ([when each is raised](/docs/sdk/igni-client/errors-reference))
+
+**On the wire** RPC method `run_scheduled_task`, scope `session`, area `scheduler`; igni answers with `rpc_response`.
+
+**Example**
+
+```python
+for task in await session.scheduler.list(include_done=False):
+    started = await session.scheduler.run(task.id)
+    print(started.id, started.status)
+```
+
+```typescript
+for (const task of await session.scheduler.list(false)) {
+  const started = await session.scheduler.run(task.id);
+  console.log(started.id, started.status);
 }
 ```
 

@@ -224,12 +224,12 @@ describe("loading, collapsing and progress", () => {
       upload: (f: File) => new Promise((r) => (finish = () => r({ path: f.name, size: 1 }))),
     };
     render(<Files transport={transport} layout="full" />);
-    expect(screen.getByRole("status", { name: "Reading the workspace" })).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Reading the project's files…" })).toBeTruthy();
     await screen.findByRole("button", { name: "a.txt" });
     fireEvent.change(screen.getByLabelText("Files to upload"), { target: { files: [new File(["x"], "x.txt")] } });
-    expect(await screen.findByRole("progressbar", { name: "Uploading x.txt" })).toBeTruthy();
+    expect(await screen.findByRole("progressbar", { name: "Uploading x.txt…" })).toBeTruthy();
     await act(async () => finish());
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect((await screen.findByText("Uploaded x.txt.")).getAttribute("role")).toBe("status");
+    expect((await screen.findByText(/^Uploaded x\.txt for this session/)).getAttribute("role")).toBe("status");
   });
 });

@@ -69,6 +69,12 @@ METHODS: dict[str, str] = {
     "toggle_verbose": "session.toggle_verbose",
     "extract_learnings": "session.extract_learnings",
     "run_shell": "session.run_shell",
+    "terminal_open": "session.terminal.open",
+    "terminal_list": "session.terminal.list",
+    "terminal_attach": "session.terminal.attach",
+    "terminal_input": "session.terminal.input",
+    "terminal_resize": "session.terminal.resize",
+    "terminal_close": "session.terminal.close",
     "dispatch_visualization_action": "session.visualization_action",
     "report_visualization_verdict": "session.visualization_verdict",
     "get_pending_messages": "session.runs.pending_messages",
@@ -96,6 +102,7 @@ METHODS: dict[str, str] = {
     "save_permission_rule": "session.permissions.save_rule",
     "get_workspace_trust": "session.workspace.trust",
     "set_workspace_trust": "session.workspace.set_trust",
+    "get_workspace_access": "session.workspace.access",
     "complete_files": "session.files.complete",
     "read_file": "session.files.read",
     "read_file_bytes": "session.files.read_bytes",
@@ -117,6 +124,7 @@ METHODS: dict[str, str] = {
     "create_scheduled_task": "session.scheduler.create",
     "update_scheduled_task": "session.scheduler.update",
     "delete_scheduled_task": "session.scheduler.delete",
+    "run_scheduled_task": "session.scheduler.run",
     "list_workflows": "session.workflows.list",
     "run_workflow": "session.workflows.run",
     "cancel_workflow": "session.workflows.cancel",
@@ -155,6 +163,21 @@ SCOPE_EXCEPTIONS: dict[str, str] = {
         "a session is attached before there is a `Session` to call it on; "
         "`igni.sessions.create()` and `.open()` are built on it"
     ),
+    "get_workspace_access": (
+        "igni answers for the connection, and whoever shows a chat its terminal and files "
+        "holds that chat's `Session`"
+    ),
+    **dict.fromkeys(
+        (
+            "terminal_open",
+            "terminal_list",
+            "terminal_attach",
+            "terminal_input",
+            "terminal_resize",
+            "terminal_close",
+        ),
+        "igni keeps every chat's terminals itself, but each belongs to the chat the call names",
+    ),
 }
 
 #: Methods a client cannot call, and why. They are not generated.
@@ -176,20 +199,8 @@ NOT_FOR_CLIENTS: dict[str, str] = {
         "igni's window's call: Auto runs without asking, which is the person's decision, so "
         "neither the agent nor a program reaches it"
     ),
-    "terminal_open": (
-        "igni's window's call: a terminal belongs to the person's chat in igni's window, "
-        "and its output reaches the window showing that chat alone"
-    ),
-    "terminal_input": "igni's window's call: a terminal belongs to the person's chat",
-    "terminal_resize": "igni's window's call: a terminal belongs to the person's chat",
-    "terminal_close": "igni's window's call: a terminal belongs to the person's chat",
-    "terminal_list": "igni's window's call: it lists the person's chat's own terminals",
     "telemetry_export": (
         "igni's window's call: it forwards the window's own spans to the organisation's collector"
-    ),
-    "terminal_attach": (
-        "igni's window's call: it reattaches the window to its chat's terminal and replays "
-        "that terminal's output"
     ),
 }
 
@@ -231,7 +242,11 @@ NAMESPACES: dict[str, str] = {
     "session.models": "The models this session can use, and switching between them.",
     "session.permissions": "Saved permission rules for tool calls.",
     "session.mode": "This session's permission mode: Ask, Plan, Auto or Strict, within what the policy allows.",
-    "session.workspace": "Whether this session's project folder is trusted.",
+    "session.workspace": (
+        "Whether this session's project folder is trusted, and whether its terminal and "
+        "files may be opened."
+    ),
+    "session.terminal": "Interactive terminals in this session's project folder.",
     "session.files": "Files in this session's project folder.",
     "session.agents": "The agents this session can hand work to.",
     "session.skills": "The skills this session's agent can use.",
@@ -280,12 +295,12 @@ REFERENCE_PAGES: list[tuple[str, str, tuple[str, ...]]] = [
     ("plans", "Plans", ("session.plan",)),
     ("models", "Choosing a model", ("session.models",)),
     ("permissions", "Permissions", ("session.permissions", "session.mode")),
-    ("workspace", "Workspace trust", ("session.workspace",)),
+    ("workspace", "Workspace trust and access", ("session.workspace",)),
     ("files", "Files and folders", ("session.files", "igni.files")),
     (
         "shell-and-processes",
         "Shell and background processes",
-        ("session.run_shell", "session.secret_names", "igni.processes"),
+        ("session.run_shell", "session.terminal", "session.secret_names", "igni.processes"),
     ),
     ("agents", "Agents", ("session.agents", "igni.agents")),
     (
@@ -427,7 +442,18 @@ FOLLOWED: dict[str, str] = {
 #: Methods that stream whose events igni gives a client nothing to tell apart
 #: from another call's. They return their result only; the reason says why
 #: and where the events can be watched instead.
-UNFOLLOWED: dict[str, str] = {}
+UNFOLLOWED: dict[str, str] = {
+    "terminal_open": (
+        "a shell outlives the call and the connection. Read its `terminal_output` and "
+        "`terminal_exited` pushes from the connection's messages by the `terminal_id` "
+        "answered; what it printed first may arrive before the answer."
+    ),
+    "terminal_attach": (
+        "a shell outlives the call and the connection. Read its `terminal_output` and "
+        "`terminal_exited` pushes from the connection's messages by `terminal_id`."
+    ),
+    "terminal_close": "its one `terminal_exited` push goes out before the answer.",
+}
 
 #: Arguments igni-client fills in when the caller leaves them out, and how.
 #: Each is a value igni echoes on the call's own events, so that they can be

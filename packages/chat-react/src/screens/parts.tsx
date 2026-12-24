@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { ChevronIcon, RefreshIcon } from "../Icons.js";
+import { RefreshIcon } from "../Icons.js";
 import { Button } from "../page/Button.js";
 
 /** How a status reads at a glance: working, good, a warning, bad, or quiet. */
@@ -12,7 +12,7 @@ export type Tone = "running" | "good" | "warn" | "bad" | "muted";
 const TONES: Readonly<Record<string, Tone>> = {
   running: "running",
   cancelling: "warn",
-  pending: "warn",
+  pending: "muted",
   waiting: "warn",
   completed: "good",
   succeeded: "good",
@@ -55,6 +55,14 @@ export function formatWhen(when: number | string | null | undefined): string {
   return date.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+/** How often a task repeats, as people say it: `every 1 days` reads `every day`; a cron line stays as it is. */
+export function formatRepeat(recurrence: string): string {
+  const [, count, unit] = /^every (\d+) (minute|hour|day|week)s?$/.exec(recurrence) ?? [];
+  if (!unit) return recurrence;
+  if (unit === "day" && count === "7") return "every week";
+  return count === "1" ? `every ${unit}` : `every ${count} ${unit}s`;
+}
+
 /** The message of whatever was thrown. */
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -74,28 +82,20 @@ export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="igni-screen-empty">{children}</p>;
 }
 
-/** The compact layout's way back from a detail to its list: small, at the start, with a chevron. */
-export function BackButton({ onClick }: { onClick: () => void }) {
+/** What a whole screen or pane says when it has nothing to show: an icon, a title, and what follows from it. */
+export function ScreenState({ icon, title, children }: { icon?: ReactNode; title?: string; children?: ReactNode }) {
   return (
-    <Button
-      variant="secondary"
-      size="sm"
-      className="igni-screen-back"
-      icon={
-        <span className="igni-screen-back-icon" aria-hidden="true">
-          <ChevronIcon size={12} />
-        </span>
-      }
-      onClick={onClick}
-    >
-      Back
-    </Button>
+    <div className="igni-screen-state">
+      {icon}
+      {title && <p className="igni-screen-state-title">{title}</p>}
+      {typeof children === "string" ? <p>{children}</p> : children}
+    </div>
   );
 }
 
-/** Read the screen again: an icon button, named and titled "Refresh". */
-export function RefreshButton({ onClick }: { onClick: () => void }) {
-  return <Button variant="icon" label="Refresh" className="igni-screen-icon-button" icon={<RefreshIcon />} onClick={onClick} />;
+/** Read the screen again: an icon button, named and titled "Refresh" unless told otherwise. */
+export function RefreshButton({ onClick, label = "Refresh" }: { onClick: () => void; label?: string }) {
+  return <Button variant="icon" label={label} className="igni-screen-icon-button" icon={<RefreshIcon />} onClick={onClick} />;
 }
 
 /** A list still loading: shimmering placeholder rows, read out as `label`. */

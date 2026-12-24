@@ -151,7 +151,7 @@ async def test_the_method_round_trips_through_the_fake(spec: MethodSpec) -> None
     ):
         assert call.args["session_id"] == session.id, "a session names itself"
     assert (call.session_id or "") == (
-        "" if spec.scope == "igni" or spec.wire == "attach_session" else session.id
+        "" if spec.python.startswith("igni.") or spec.wire == "attach_session" else session.id
     )
     if isinstance(expected, Event):
         assert type(result) is type(expected)

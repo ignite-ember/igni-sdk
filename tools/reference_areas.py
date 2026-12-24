@@ -131,7 +131,13 @@ PYTHON_AREAS: Mapping[str, list[Area]] = {
 NPM_ENTRIES: Mapping[str, tuple[str, ...]] = {
     "extension-bridge": ("index.ts", "protocol.ts", "tokens.ts"),
     "ui-react": ("index.ts",),
-    "chat-react": ("index.ts", "workflows/index.ts", "schedules/index.ts", "files/index.ts"),
+    "chat-react": (
+        "index.ts",
+        "workflows/index.ts",
+        "schedules/index.ts",
+        "files/index.ts",
+        "terminal/index.ts",
+    ),
 }
 
 #: The npm packages' reference pages: an area each, and the TypeScript
@@ -197,10 +203,10 @@ NPM_AREAS: Mapping[str, list[Area]] = {
         Area(
             "the-site-widget",
             "The site widget",
-            ("ChatLauncher.tsx",),
+            ("ChatLauncher.tsx", "Icons.tsx"),
             "`<ChatLauncher>`: a corner button that opens `<Chat>` in a "
             "small panel on the host's site, with the host's own views beside "
-            "it in a ⋯ menu.",
+            "it in a ⋯ menu, and igni's icons for them.",
         ),
         Area(
             "the-workflows-screen",
@@ -234,19 +240,33 @@ NPM_AREAS: Mapping[str, list[Area]] = {
         Area(
             "the-files-screen",
             "The files screen",
-            ("files/Files.tsx", "files/fileModel.ts", "files/transport.ts"),
-            "`<Files>` from `@ignite-ember/chat-react/files`: browse, search, "
-            "preview and download the workspace's files, and upload unless "
-            "read-only.",
+            (
+                "files/Files.tsx",
+                "files/labels.ts",
+                "files/fileModel.ts",
+                "files/transport.ts",
+            ),
+            "`<Files>` from `@ignite-ember/chat-react/files`: igni's file "
+            "viewer. Browse and search the project, open files in tabs, "
+            "download them, and upload unless read-only.",
+        ),
+        Area(
+            "the-terminal-screen",
+            "The terminal screen",
+            ("terminal/Terminal.tsx", "terminal/labels.ts", "terminal/transport.ts"),
+            "`<Terminal>` from `@ignite-ember/chat-react/terminal`: the "
+            "conversation's shells on igni's side, as tabs, over the transport "
+            "the host's backend implements.",
         ),
         Area(
             "the-screen-frame",
             "The screen frame",
-            ("screens/ScreenFrame.tsx", "screens/ScreenTabs.tsx"),
-            "The frame the three screens share: the chat's tokens and theme, a "
+            ("screens/ScreenFrame.tsx", "screens/ScreenTabs.tsx", "screens/workspace.ts"),
+            "The frame the screens share: the chat's tokens and theme, a "
             "header with tabs in igni's portal style beside the title, actions "
             "a host's header can take, and the compact or full layout picked "
-            "from its width.",
+            "from its width. Also what the files and the terminal hear from "
+            "igni about being open.",
         ),
         Area(
             "the-parts",

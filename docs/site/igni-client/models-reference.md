@@ -652,7 +652,19 @@ The mode a session is in, where it started, and which modes the policy allows no
 
 **Returned by** [`session.mode.get()`](/docs/sdk/igni-client/permissions#session-mode-get), [`session.mode.set()`](/docs/sdk/igni-client/permissions#session-mode-set).
 
-## Workspace trust
+## Workspace trust and access
+
+### WorkspaceAccessAnswer
+
+Whether this connection's people may open a terminal and read the project's files.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `files` | `bool` | required | True when this connection may read the project's files (`read_file`, `read_file_bytes`, `search_code`); false when igni refuses them. An uploaded attachment is readable either way. |
+| `terminal` | `bool` | required | True when this connection may open a terminal and run a command of its own (`terminal_open`, `run_shell`); false when igni refuses both. |
+| `vm` | `bool` | required | True when igni runs in a cloud VM, where the VM's profile on igni server decides both. False when it runs on the machine of whoever started it. |
+
+**Returned by** [`session.workspace.access()`](/docs/sdk/igni-client/workspace#session-workspace-access).
 
 ### WorkspaceTrustStatus
 
@@ -843,6 +855,63 @@ Result of stopping a background process.
 | `pid` | `int` | required | Operating-system process id that was asked for. |
 
 **Returned by** [`igni.processes.stop()`](/docs/sdk/igni-client/shell-and-processes#igni-processes-stop).
+
+### TerminalAck
+
+The call was done to the terminal it names.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `terminal_id` | `str` | required | The terminal the call was done to. |
+
+**Returned by** [`session.terminal.close()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-close), [`session.terminal.input()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-input), [`session.terminal.resize()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-resize).
+
+### TerminalAttached
+
+A terminal reattached to: what it is, and what it printed before.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `cwd` | `str` | required | The folder it started in. |
+| `scrollback` | `str` | required | What it printed most recently, up to 256 KiB of text, oldest first: written to the screen before the `terminal_output` pushes that follow. |
+| `shell` | `str` | required | The shell it runs, as a path or a command name. |
+| `terminal_id` | `str` | required | The terminal reattached to. |
+
+**Returned by** [`session.terminal.attach()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-attach).
+
+### TerminalInfo
+
+A terminal running in a chat.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `cwd` | `str` | required | The folder it started in. |
+| `shell` | `str` | required | The shell it runs, as a path or a command name. |
+| `terminal_id` | `str` | required | The terminal's id, which `terminal_attach` names. |
+
+**Part of** [`TerminalList`](/docs/sdk/igni-client/models-reference#terminallist).
+
+### TerminalList
+
+A chat's running terminals.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `terminals` | `list[`[`TerminalInfo`](/docs/sdk/igni-client/models-reference#terminalinfo)`]` | required | Every terminal running in the chat, in the order they were opened. |
+
+**Returned by** [`session.terminal.list()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-list).
+
+### TerminalOpened
+
+A terminal that was opened: its id, its shell and where it started.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `cwd` | `str` | required | The folder it started in: the chat's project folder. |
+| `shell` | `str` | required | The shell it runs, as a path or a command name. |
+| `terminal_id` | `str` | required | The terminal's id, which its `terminal_output` and `terminal_exited` pushes carry and every later call names. |
+
+**Returned by** [`session.terminal.open()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-open).
 
 ## Agents
 
@@ -1116,7 +1185,7 @@ retries left.
 | `workflow` | `str` | `''` | The workflow the task starts instead of a prompt, by name; empty for a prompt. |
 | `workflow_args` | `dict[str, JsonValue]` | `{}` | The input the workflow is started with. |
 
-**Returned by** [`session.scheduler.create()`](/docs/sdk/igni-client/scheduler#session-scheduler-create), [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list), [`session.scheduler.update()`](/docs/sdk/igni-client/scheduler#session-scheduler-update).
+**Returned by** [`session.scheduler.create()`](/docs/sdk/igni-client/scheduler#session-scheduler-create), [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list), [`session.scheduler.run()`](/docs/sdk/igni-client/scheduler#session-scheduler-run), [`session.scheduler.update()`](/docs/sdk/igni-client/scheduler#session-scheduler-update).
 
 ### ScheduledTaskRunResult
 
@@ -1666,7 +1735,7 @@ pages are served, and what it contributes.
 | `dropped` | `list[`[`ExtensionSwitchedOff`](/docs/sdk/igni-client/models-reference#extensionswitchedoff)`]` | `[]` | Its prompt edits that have no effect, because another extension replaces that prompt and has no section the edit names. |
 | `faulty` | `str` | `''` | Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers. |
 | `host` | `list[str]` | `[]` | The host permissions it was granted, for display. |
-| `host_schema_version` | `str` | `'1.18.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
+| `host_schema_version` | `str` | `'1.19.0'` | The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it. |
 | `id` | `str` | required | The extension's id, a reverse-DNS name. |
 | `indicators` | `list[`[`ExtensionIndicator`](/docs/sdk/igni-client/models-reference#extensionindicator)`]` | `[]` | Status indicators it contributes. |
 | `menu` | `list[`[`ExtensionMenuEntry`](/docs/sdk/igni-client/models-reference#extensionmenuentry)`]` | `[]` | Entries it adds to the tools menu. |
@@ -2605,6 +2674,14 @@ One change to one window's model, as listeners are told it.
 | `value` | `JsonValue \| None` | `None` | The field's new value, as JSON. |
 | `window` | `str` | required | The window whose model changed. |
 
+### WorkspaceAccessChangedPayload
+
+Channel `workspace_access_changed`. Whether the terminal or the project's
+files may be opened moved while igni ran. Each window asks again
+(`get_workspace_access`), whose answer depends on its connection.
+
+No fields.
+
 ## In arguments
 
 ### ElementFailureArgs
@@ -2843,7 +2920,7 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `RefreshMarketplacesArgs` | [`igni.marketplaces.refresh()`](/docs/sdk/igni-client/plugins#igni-marketplaces-refresh) |
 | `RunShellArgs` | [`session.run_shell()`](/docs/sdk/igni-client/shell-and-processes#session-run-shell) |
 | `SavePermissionRuleArgs` | [`session.permissions.save_rule()`](/docs/sdk/igni-client/permissions#session-permissions-save-rule) |
-| `ScheduledTaskArgs` | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel), [`session.scheduler.delete()`](/docs/sdk/igni-client/scheduler#session-scheduler-delete), [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs) |
+| `ScheduledTaskArgs` | [`session.scheduler.cancel()`](/docs/sdk/igni-client/scheduler#session-scheduler-cancel), [`session.scheduler.delete()`](/docs/sdk/igni-client/scheduler#session-scheduler-delete), [`session.scheduler.runs()`](/docs/sdk/igni-client/scheduler#session-scheduler-runs), [`session.scheduler.run()`](/docs/sdk/igni-client/scheduler#session-scheduler-run) |
 | `ScheduledTasksArgs` | [`session.scheduler.list()`](/docs/sdk/igni-client/scheduler#session-scheduler-list) |
 | `SearchAllChatsArgs` | [`session.history.search_all()`](/docs/sdk/igni-client/history-and-context#session-history-search-all) |
 | `SearchChatArgs` | [`session.history.search()`](/docs/sdk/igni-client/history-and-context#session-history-search) |
@@ -2853,6 +2930,12 @@ Each method's arguments are a model of their own, which igni-client fills from t
 | `SetPermissionModeArgs` | [`session.mode.set()`](/docs/sdk/igni-client/permissions#session-mode-set) |
 | `SetServerArgs` | [`igni.auth.set_server()`](/docs/sdk/igni-client/sign-in-and-server#igni-auth-set-server) |
 | `SwitchModelArgs` | [`session.models.switch()`](/docs/sdk/igni-client/models#session-models-switch) |
+| `TerminalAttachArgs` | [`session.terminal.attach()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-attach) |
+| `TerminalCloseArgs` | [`session.terminal.close()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-close) |
+| `TerminalInputArgs` | [`session.terminal.input()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-input) |
+| `TerminalListArgs` | [`session.terminal.list()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-list) |
+| `TerminalOpenArgs` | [`session.terminal.open()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-open) |
+| `TerminalResizeArgs` | [`session.terminal.resize()`](/docs/sdk/igni-client/shell-and-processes#session-terminal-resize) |
 | `TimeZoneArgs` | [`igni.scheduler.set_time_zone()`](/docs/sdk/igni-client/scheduler#igni-scheduler-set-time-zone) |
 | `TruncateHistoryArgs` | [`session.history.truncate()`](/docs/sdk/igni-client/history-and-context#session-history-truncate) |
 | `TrustDecisionArgs` | [`session.workspace.set_trust()`](/docs/sdk/igni-client/workspace#session-workspace-set-trust) |

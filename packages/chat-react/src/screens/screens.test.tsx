@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { formatDuration, formatWhen, messageOf, StatusPill, toneOf } from "./parts.js";
+import { formatDuration, formatRepeat, formatWhen, messageOf, StatusPill, toneOf } from "./parts.js";
 import { isCompact, ScreenFrame, SCREEN_COMPACT_BELOW } from "./ScreenFrame.js";
 
 afterEach(() => {
@@ -71,8 +71,18 @@ describe("the parts", () => {
     expect(toneOf("gave_up")).toBe("bad");
     expect(toneOf("interrupted")).toBe("warn");
     expect(toneOf("whatever")).toBe("muted");
+    // Waiting for its time is nothing to warn about.
+    expect(toneOf("pending")).toBe("muted");
     render(<StatusPill status="gave_up" />);
     expect(screen.getByText("gave up").getAttribute("data-tone")).toBe("bad");
+  });
+
+  it("says how often a task repeats the way people do", () => {
+    expect(formatRepeat("every 1 days")).toBe("every day");
+    expect(formatRepeat("every 7 days")).toBe("every week");
+    expect(formatRepeat("every 1 weeks")).toBe("every week");
+    expect(formatRepeat("every 30 minutes")).toBe("every 30 minutes");
+    expect(formatRepeat("cron 0 9 * * 1-5")).toBe("cron 0 9 * * 1-5");
   });
 
   it("read durations and moments as people do", () => {
@@ -103,6 +113,14 @@ describe("the modules and the stylesheet", () => {
       "../schedules/Schedules.tsx",
       "../schedules/ScheduleForm.tsx",
       "../files/Files.tsx",
+      "../files/FileNavigator.tsx",
+      "../files/FileViewer.tsx",
+      "../files/ImageZoomView.tsx",
+      "../files/PdfFrame.tsx",
+      "../files/ViewOptions.tsx",
+      "../files/useFilesPrefs.ts",
+      "../files/useProject.ts",
+      "../markdown/FileMarkdown.tsx",
       "ScreenFrame.tsx",
       "parts.tsx",
       "TimeZonePicker.tsx",
@@ -124,11 +142,12 @@ describe("the modules and the stylesheet", () => {
       '.igni-screen[data-layout="compact"] .igni-wf-phase-head',
       '.igni-screen[data-layout="compact"] .igni-screen-item',
       '.igni-screen[data-layout="compact"] .igni-screen-input',
+      '.igni-screen[data-layout="compact"] .igni-files-row',
+      ".igni-files-menu-item",
     ]) {
       const min = Number(/min-height: (\d+)px/.exec(rule(selector))?.[1]);
       expect(min, selector).toBeGreaterThanOrEqual(36);
     }
-    expect(css).toMatch(/\.igni-screen\[data-layout="compact"\] \.igni-files-crumb \{\s*min-height: 36px/);
     for (const selector of [".igni-screen select.igni-screen-input", ".igni-tz-input"]) {
       const body = rule(selector);
       const inset = Math.min(...[...body.matchAll(/calc\(100% - (\d+)px\)/g)].map((m) => Number(m[1])));

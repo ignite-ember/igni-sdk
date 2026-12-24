@@ -8,7 +8,7 @@
       "registryUrl": "https://pypi.org/project/igni-client/",
       "install": "pip install igni-client",
       "importName": "igni_client",
-      "version": "0.11.1",
+      "version": "0.12.0",
       "description": "Drive an igni from your own code: connect headlessly to a person's, an app's or a space's igni — in Fleet or on this machine — and run sessions, prompts, approvals and commands there.",
       "source": "https://github.com/ignite-ember/igni-sdk/tree/main/packages/igni-client",
       "pypi": "https://pypi.org/project/igni-client/"
@@ -20,7 +20,7 @@
       "registryUrl": "https://pypi.org/project/igni-extension/",
       "install": "pip install igni-extension",
       "importName": "igni_extension",
-      "version": "0.11.1",
+      "version": "0.12.0",
       "description": "What an igni extension's process needs: tools over MCP, its own service with the person's token, and the host's object model.",
       "source": "https://github.com/ignite-ember/igni-sdk/tree/main/packages/igni-extension",
       "pypi": "https://pypi.org/project/igni-extension/"
@@ -32,7 +32,7 @@
       "registryUrl": "https://pypi.org/project/igni-service/",
       "install": "pip install igni-service",
       "importName": "igni_service",
-      "version": "0.11.1",
+      "version": "0.12.0",
       "description": "What a service needs to be part of an igni deployment: its own key, registration, people's tokens, the directory, notifications, erasure and export, and its extension bundle.",
       "source": "https://github.com/ignite-ember/igni-sdk/tree/main/packages/igni-service",
       "pypi": "https://pypi.org/project/igni-service/"
@@ -44,7 +44,7 @@
       "registryUrl": "https://www.npmjs.com/package/@ignite-ember/extension-bridge",
       "install": "npm install @ignite-ember/extension-bridge",
       "importName": "@ignite-ember/extension-bridge",
-      "version": "0.11.1",
+      "version": "0.12.0",
       "description": "The guest half of the bridge between an igni extension's page and igni: connect(), RPC, navigation, theme. The host imports the same protocol, so there is one description of the wire.",
       "source": "https://github.com/ignite-ember/igni-sdk"
     },
@@ -55,7 +55,7 @@
       "registryUrl": "https://www.npmjs.com/package/@ignite-ember/ui-react",
       "install": "npm install @ignite-ember/ui-react",
       "importName": "@ignite-ember/ui-react",
-      "version": "0.11.1",
+      "version": "0.12.0",
       "description": "The React components an igni extension is allowed to build on. Everything exported here is under the compatibility floor.",
       "source": "https://github.com/ignite-ember/igni-sdk"
     },
@@ -66,7 +66,7 @@
       "registryUrl": "https://www.npmjs.com/package/@ignite-ember/chat-react",
       "install": "npm install @ignite-ember/chat-react",
       "importName": "@ignite-ember/chat-react",
-      "version": "0.11.1",
+      "version": "0.12.0",
       "description": "igni's chat window as React components for a host's own app: drawn from igni's run events that the host's backend relays, with tool-result and approval slots. No igni shell, no iframe.",
       "source": "https://github.com/ignite-ember/igni-sdk"
     },
@@ -77,7 +77,7 @@
       "registryUrl": "https://www.npmjs.com/package/@ignite-ember/ui-css",
       "install": "npm install @ignite-ember/ui-css",
       "importName": "@ignite-ember/ui-css",
-      "version": "0.11.1",
+      "version": "0.12.0",
       "description": "The stylesheet an igni extension bundles. Classes match igni's own, values are tokens the host pushes live.",
       "source": "https://github.com/ignite-ember/igni-sdk"
     }
@@ -668,12 +668,17 @@
     {
       "package": "igni-client",
       "slug": "workspace",
-      "title": "Workspace trust",
-      "description": "Whether this session's project folder is trusted.",
+      "title": "Workspace trust and access",
+      "description": "Whether this session's project folder is trusted, and whether its terminal and files may be opened.",
       "category": "reference",
       "order": 17,
       "file": "igni-client/workspace.md",
       "sections": [
+        {
+          "level": 2,
+          "id": "session-workspace-access",
+          "title": "session.workspace.access()"
+        },
         {
           "level": 2,
           "id": "session-workspace-set-trust",
@@ -731,7 +736,7 @@
       "package": "igni-client",
       "slug": "shell-and-processes",
       "title": "Shell and background processes",
-      "description": "The methods igni answers for one session; Session is one. Background processes igni tracks, in every session.",
+      "description": "The methods igni answers for one session; Session is one. Interactive terminals in this session's project folder. Background processes igni tracks, in every session.",
       "category": "reference",
       "order": 19,
       "file": "igni-client/shell-and-processes.md",
@@ -740,6 +745,36 @@
           "level": 2,
           "id": "session-run-shell",
           "title": "session.run_shell()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-attach",
+          "title": "session.terminal.attach()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-close",
+          "title": "session.terminal.close()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-input",
+          "title": "session.terminal.input()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-list",
+          "title": "session.terminal.list()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-open",
+          "title": "session.terminal.open()"
+        },
+        {
+          "level": 2,
+          "id": "session-terminal-resize",
+          "title": "session.terminal.resize()"
         },
         {
           "level": 2,
@@ -894,6 +929,11 @@
           "level": 2,
           "id": "session-scheduler-list",
           "title": "session.scheduler.list()"
+        },
+        {
+          "level": 2,
+          "id": "session-scheduler-run",
+          "title": "session.scheduler.run()"
         },
         {
           "level": 2,
@@ -1492,8 +1532,13 @@
         },
         {
           "level": 2,
-          "id": "workspace-trust",
-          "title": "Workspace trust"
+          "id": "workspace-trust-and-access",
+          "title": "Workspace trust and access"
+        },
+        {
+          "level": 3,
+          "id": "workspaceaccessanswer",
+          "title": "WorkspaceAccessAnswer"
         },
         {
           "level": 3,
@@ -1569,6 +1614,31 @@
           "level": 3,
           "id": "stopprocessresult",
           "title": "StopProcessResult"
+        },
+        {
+          "level": 3,
+          "id": "terminalack",
+          "title": "TerminalAck"
+        },
+        {
+          "level": 3,
+          "id": "terminalattached",
+          "title": "TerminalAttached"
+        },
+        {
+          "level": 3,
+          "id": "terminalinfo",
+          "title": "TerminalInfo"
+        },
+        {
+          "level": 3,
+          "id": "terminallist",
+          "title": "TerminalList"
+        },
+        {
+          "level": 3,
+          "id": "terminalopened",
+          "title": "TerminalOpened"
         },
         {
           "level": 2,
@@ -2281,6 +2351,11 @@
           "title": "WindowChange"
         },
         {
+          "level": 3,
+          "id": "workspaceaccesschangedpayload",
+          "title": "WorkspaceAccessChangedPayload"
+        },
+        {
           "level": 2,
           "id": "in-arguments",
           "title": "In arguments"
@@ -2720,6 +2795,11 @@
           "level": 3,
           "id": "workfloweventpush",
           "title": "WorkflowEventPush"
+        },
+        {
+          "level": 3,
+          "id": "workspaceaccesschangedpush",
+          "title": "WorkspaceAccessChangedPush"
         },
         {
           "level": 3,
@@ -7223,6 +7303,11 @@
         },
         {
           "level": 3,
+          "id": "hostscheduler-run",
+          "title": "HostScheduler.run()"
+        },
+        {
+          "level": 3,
           "id": "hostscheduler-cancel",
           "title": "HostScheduler.cancel()"
         },
@@ -8516,7 +8601,7 @@
       "package": "chat-react",
       "slug": "workflows-schedules-and-files",
       "title": "Workflows, schedules and files",
-      "description": "Three more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with @ignite-ember/igni-client).",
+      "description": "Four more screens from igni's app, each in its own entry and each over its own transport, which the host's backend implements by calling igni's RPCs (with @ignite-ember/igni-client).",
       "category": "guide",
       "order": 9,
       "file": "chat-react/workflows-schedules-and-files.md",
@@ -8524,11 +8609,47 @@
     },
     {
       "package": "chat-react",
+      "slug": "the-files",
+      "title": "The files",
+      "description": "<Files> shows the project's files and changes none of them. It has a navigator by folder with the way back up over it, a search over every path, and a tab for each open file. Hidden files come last.",
+      "category": "guide",
+      "order": 10,
+      "file": "chat-react/the-files.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "the-terminal",
+      "title": "The terminal",
+      "description": "<Terminal> is a real terminal (xterm.js) on a login shell in the project's folder, on igni's side. A tab is a shell, up to 8 in a conversation; a narrow screen shows the tabs from the second shell on.",
+      "category": "guide",
+      "order": 11,
+      "file": "chat-react/the-terminal.md",
+      "sections": []
+    },
+    {
+      "package": "chat-react",
+      "slug": "opening-the-terminal-and-the-files",
+      "title": "Opening the terminal and the files",
+      "description": "igni decides whether they are open, not the page. In a cloud VM the VM's profile on igni server has a switch for the terminal and one for files.",
+      "category": "guide",
+      "order": 12,
+      "file": "chat-react/opening-the-terminal-and-the-files.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "their-transports",
+          "title": "Their transports"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
       "slug": "visualize-react-19",
       "title": "Visualize (React 19)",
       "description": "Visualize cards (charts, tables, cards that igni's visualizer draws) are in their own entry. That is because @json-render/react needs React 19:",
       "category": "guide",
-      "order": 10,
+      "order": 13,
       "file": "chat-react/visualize-react-19.md",
       "sections": []
     },
@@ -8538,7 +8659,7 @@
       "title": "Not included",
       "description": "Parts of igni's app this package leaves out, and why.",
       "category": "guide",
-      "order": 11,
+      "order": 14,
       "file": "chat-react/not-included.md",
       "sections": []
     },
@@ -8548,7 +8669,7 @@
       "title": "License",
       "description": "Apache-2.0",
       "category": "guide",
-      "order": 12,
+      "order": 15,
       "file": "chat-react/license.md",
       "sections": []
     },
@@ -8558,7 +8679,7 @@
       "title": "The chat",
       "description": "Reference: ChatHomeContext, ChatLayout, ChatBarContext, COMPACT_BELOW, ChatProps, Chat… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 13,
+      "order": 16,
       "file": "chat-react/reference-the-chat.md",
       "sections": [
         {
@@ -8637,9 +8758,9 @@
       "package": "chat-react",
       "slug": "reference-the-site-widget",
       "title": "The site widget",
-      "description": "Reference: ChatLauncherPosition, ChatLauncherTab, CHAT_TAB, ChatLauncherProps, ChatLauncher — signatures and JSDoc, read from the source.",
+      "description": "Reference: ChatLauncherPosition, ChatLauncherTab, CHAT_TAB, ChatLauncherProps, ChatLauncher, FolderIcon… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 14,
+      "order": 17,
       "file": "chat-react/reference-the-site-widget.md",
       "sections": [
         {
@@ -8666,6 +8787,26 @@
           "level": 2,
           "id": "chatlauncher",
           "title": "ChatLauncher"
+        },
+        {
+          "level": 2,
+          "id": "foldericon",
+          "title": "FolderIcon"
+        },
+        {
+          "level": 2,
+          "id": "terminalicon",
+          "title": "TerminalIcon"
+        },
+        {
+          "level": 2,
+          "id": "workflowicon",
+          "title": "WorkflowIcon"
+        },
+        {
+          "level": 2,
+          "id": "scheduleicon",
+          "title": "ScheduleIcon"
         }
       ]
     },
@@ -8675,7 +8816,7 @@
       "title": "The workflows screen",
       "description": "Reference: WorkflowsProps, Workflows, WorkflowRunViewProps, WorkflowRunView, StartWorkflowFormProps, readArgs… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 15,
+      "order": 18,
       "file": "chat-react/reference-the-workflows-screen.md",
       "sections": [
         {
@@ -8766,7 +8907,7 @@
       "title": "The schedules screen",
       "description": "Reference: SchedulesProps, TaskFilter, isActive, visibleTasks, Schedules, ScheduleFormProps… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 16,
+      "order": 19,
       "file": "chat-react/reference-the-schedules-screen.md",
       "sections": [
         {
@@ -8880,11 +9021,16 @@
       "package": "chat-react",
       "slug": "reference-the-files-screen",
       "title": "The files screen",
-      "description": "Reference: FilesProps, saveBytes, Files, FileKind, baseName, classify… — signatures and JSDoc, read from the source.",
+      "description": "Reference: FilesFeatures, FilesProps, Files, FilesLabels, FILES_LABELS, FileKind… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 17,
+      "order": 20,
       "file": "chat-react/reference-the-files-screen.md",
       "sections": [
+        {
+          "level": 2,
+          "id": "filesfeatures",
+          "title": "FilesFeatures"
+        },
         {
           "level": 2,
           "id": "filesprops",
@@ -8892,13 +9038,18 @@
         },
         {
           "level": 2,
-          "id": "savebytes",
-          "title": "saveBytes"
+          "id": "files",
+          "title": "Files"
         },
         {
           "level": 2,
-          "id": "files",
-          "title": "Files"
+          "id": "fileslabels",
+          "title": "FilesLabels"
+        },
+        {
+          "level": 2,
+          "id": "files-labels",
+          "title": "FILES_LABELS"
         },
         {
           "level": 2,
@@ -8939,6 +9090,127 @@
           "level": 2,
           "id": "find",
           "title": "find"
+        },
+        {
+          "level": 2,
+          "id": "workspacefiles",
+          "title": "WorkspaceFiles"
+        },
+        {
+          "level": 2,
+          "id": "textfile",
+          "title": "TextFile"
+        },
+        {
+          "level": 2,
+          "id": "filebytes",
+          "title": "FileBytes"
+        },
+        {
+          "level": 2,
+          "id": "uploadedfile",
+          "title": "UploadedFile"
+        },
+        {
+          "level": 2,
+          "id": "filestransport",
+          "title": "FilesTransport"
+        },
+        {
+          "level": 3,
+          "id": "filestransport-readtext",
+          "title": "FilesTransport.readText()"
+        },
+        {
+          "level": 3,
+          "id": "filestransport-readbytes",
+          "title": "FilesTransport.readBytes()"
+        },
+        {
+          "level": 3,
+          "id": "filestransport-upload",
+          "title": "FilesTransport.upload()"
+        }
+      ]
+    },
+    {
+      "package": "chat-react",
+      "slug": "reference-the-terminal-screen",
+      "title": "The terminal screen",
+      "description": "Reference: TerminalFeatures, TerminalProps, Terminal, TerminalLabels, TERMINAL_LABELS, TerminalInfo… — signatures and JSDoc, read from the source.",
+      "category": "reference",
+      "order": 21,
+      "file": "chat-react/reference-the-terminal-screen.md",
+      "sections": [
+        {
+          "level": 2,
+          "id": "terminalfeatures",
+          "title": "TerminalFeatures"
+        },
+        {
+          "level": 2,
+          "id": "terminalprops",
+          "title": "TerminalProps"
+        },
+        {
+          "level": 2,
+          "id": "terminal",
+          "title": "Terminal"
+        },
+        {
+          "level": 2,
+          "id": "terminallabels",
+          "title": "TerminalLabels"
+        },
+        {
+          "level": 2,
+          "id": "terminal-labels",
+          "title": "TERMINAL_LABELS"
+        },
+        {
+          "level": 2,
+          "id": "terminalinfo",
+          "title": "TerminalInfo"
+        },
+        {
+          "level": 2,
+          "id": "attachedterminal",
+          "title": "AttachedTerminal"
+        },
+        {
+          "level": 2,
+          "id": "terminaltransport",
+          "title": "TerminalTransport"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-open",
+          "title": "TerminalTransport.open()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-attach",
+          "title": "TerminalTransport.attach()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-input",
+          "title": "TerminalTransport.input()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-resize",
+          "title": "TerminalTransport.resize()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-close",
+          "title": "TerminalTransport.close()"
+        },
+        {
+          "level": 3,
+          "id": "terminaltransport-subscribe",
+          "title": "TerminalTransport.subscribe()"
         }
       ]
     },
@@ -8948,7 +9220,7 @@
       "title": "The screen frame",
       "description": "Reference: ScreenLayout, SCREEN_COMPACT_BELOW, ScreenLook, useElementWidth, isCompact, ScreenActionsContext… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 18,
+      "order": 22,
       "file": "chat-react/reference-the-screen-frame.md",
       "sections": [
         {
@@ -8983,6 +9255,21 @@
         },
         {
           "level": 2,
+          "id": "screennested",
+          "title": "ScreenNested"
+        },
+        {
+          "level": 2,
+          "id": "screennestedcontext",
+          "title": "ScreenNestedContext"
+        },
+        {
+          "level": 2,
+          "id": "perlayout",
+          "title": "PerLayout"
+        },
+        {
+          "level": 2,
           "id": "screenframeprops",
           "title": "ScreenFrameProps"
         },
@@ -9005,6 +9292,26 @@
           "level": 2,
           "id": "screentabs",
           "title": "ScreenTabs"
+        },
+        {
+          "level": 2,
+          "id": "workspaceaccess",
+          "title": "WorkspaceAccess"
+        },
+        {
+          "level": 2,
+          "id": "workspaceevent",
+          "title": "WorkspaceEvent"
+        },
+        {
+          "level": 2,
+          "id": "workspacetransport",
+          "title": "WorkspaceTransport"
+        },
+        {
+          "level": 3,
+          "id": "workspacetransport-subscribe",
+          "title": "WorkspaceTransport.subscribe()"
         }
       ]
     },
@@ -9014,7 +9321,7 @@
       "title": "The parts",
       "description": "Reference: ConversationListProps, ConversationList, ComposerProps, Composer, ThreadListProps, ThreadList… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 19,
+      "order": 23,
       "file": "chat-react/reference-the-parts.md",
       "sections": [
         {
@@ -9165,7 +9472,7 @@
       "title": "Rows",
       "description": "Reference: InterruptedHandlers, AssistantMessage, UserMessage, ThinkingBlock, ToolCardView, ToolCard… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 20,
+      "order": 24,
       "file": "chat-react/reference-rows.md",
       "sections": [
         {
@@ -9321,7 +9628,7 @@
       "title": "Headless",
       "description": "Reference: Fold, ChatController, UseChatOptions, useChat, Unsubscribe, ChatTransport… — signatures and JSDoc, read from the source.",
       "category": "reference",
-      "order": 21,
+      "order": 25,
       "file": "chat-react/reference-headless.md",
       "sections": [
         {

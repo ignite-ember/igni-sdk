@@ -2,7 +2,7 @@
 
 # The site widget
 
-`<ChatLauncher>`: a corner button that opens `<Chat>` in a small panel on the host's site, with the host's own views beside it in a ⋯ menu.
+`<ChatLauncher>`: a corner button that opens `<Chat>` in a small panel on the host's site, with the host's own views beside it in a ⋯ menu, and igni's icons for them.
 
 Read from the source: every name below, its signature, its JSDoc, and — for a type or a class — its own members.
 
@@ -13,6 +13,10 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`CHAT_TAB`](#chat-tab) | const | `ChatLauncher.tsx` | The id of the chat's own view when the panel has more views. |
 | [`ChatLauncherProps`](#chatlauncherprops) | interface | `ChatLauncher.tsx` | The widget's chat, its corner, its panel's size and header, and whether it is open. |
 | [`ChatLauncher`](#chatlauncher) | function | `ChatLauncher.tsx` | A corner button that opens `<Chat>` in a panel: minimise keeps the conversation, × closes it. |
+| [`FolderIcon`](#foldericon) | function | `Icons.tsx` | A folder: the project's files. |
+| [`TerminalIcon`](#terminalicon) | function | `Icons.tsx` | A prompt in a window: a terminal. |
+| [`WorkflowIcon`](#workflowicon) | function | `Icons.tsx` | Three joined steps: a workflow. |
+| [`ScheduleIcon`](#scheduleicon) | function | `Icons.tsx` | A clock face: a schedule. |
 
 ## ChatLauncherPosition
 
@@ -34,7 +38,8 @@ One more view in the panel, beside the chat: its name and what it shows.
 |---|---|---|---|
 | `id` | field | `string` | Stable id of the view, unique among the panel's views. |
 | `label` | field | `string` | The view's name, as the ⋯ menu and the header show it. |
-| `content` | field | `ReactNode` | What the view shows: the host's own element, such as `<Workflows layout="compact" … />`. |
+| `icon?` | field | `ReactNode` | Drawn before the name in the ⋯ menu, such as `<FolderIcon />`. |
+| `content` | field | `ReactNode` | What the view shows: the host's own element, such as `<Workflows … />`; its layout follows the panel's width. |
 
 ## CHAT_TAB
 
@@ -54,7 +59,7 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 
 | Member | Kind | Type | What it is |
 |---|---|---|---|
-| `chat` | field | `ChatProps` | The chat in the panel: every `<Chat>` prop; `layout` is `compact` unless given. |
+| `chat` | field | `ChatProps` | The chat in the panel: every `<Chat>` prop; `layout` follows the panel's width unless given. |
 | `title?` | field | `ReactNode` | The panel's heading; "igni" by default. |
 | `subtitle?` | field | `ReactNode` | A line under the title, such as "Replies in a minute". |
 | `avatar?` | field | `ReactNode` | Drawn before the title, and over the home page's greeting unless `chat.mark` is given; igni's mark by default. |
@@ -62,6 +67,7 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 | `offset?` | field | `number` | The distance from the page's edges, in px; 20 by default. |
 | `width?` | field | `number` | The panel's width in px, at most the window's less the margins; 400 by default. |
 | `height?` | field | `number` | The panel's height in px, at most the window's less the margins; 640 by default. |
+| `resizable?` | field | `boolean` | Whether the person can drag the panel to another size, kept in their browser, and have it fill the window; `true` by default. A phone's sheet always fills the window. |
 | `open?` | field | `boolean` | Open or not, when the host keeps the state (with `onOpenChange`). |
 | `defaultOpen?` | field | `boolean` | Open on first render, when the launcher keeps the state itself. |
 | `onOpenChange?` | field | `(open: boolean) => void` | Called with the new state when the person opens, minimises or closes the panel. |
@@ -78,7 +84,7 @@ The widget's chat, its corner, its panel's size and header, and whether it is op
 ## ChatLauncher
 
 ```typescript
-function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bottom-right", offset = 20, width = 400, height = 640, open: controlled, defaultOpen = false, onOpenChange, onClose, unread = false, launcherIcon, launcherLabel = "Open chat", closeLabel = "Hide chat", tabs, chatTabLabel = "Chat", defaultTab = CHAT_TAB, onTabChange, }: ChatLauncherProps)
+function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bottom-right", offset = 20, width = 400, height = 640, resizable = true, open: controlled, defaultOpen = false, onOpenChange, onClose, unread = false, launcherIcon, launcherLabel = "Open chat", closeLabel = "Hide chat", tabs, chatTabLabel = "Chat", defaultTab = CHAT_TAB, onTabChange, }: ChatLauncherProps)
 ```
 
 | Parameter | Type | Default | Meaning |
@@ -91,6 +97,7 @@ function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bott
 | `offset` | `number` | `20` | Not documented yet. |
 | `width` | `number` | `400` | Not documented yet. |
 | `height` | `number` | `640` | Not documented yet. |
+| `resizable` | `boolean` | `true` | Not documented yet. |
 | `open` | `boolean` | optional | Not documented yet. |
 | `defaultOpen` | `boolean` | `false` | Not documented yet. |
 | `onOpenChange` | `(open: boolean) => void` | optional | Not documented yet. |
@@ -107,3 +114,51 @@ function ChatLauncher({ chat, title = "igni", subtitle, avatar, position = "bott
 A corner button that opens `<Chat>` in a panel: minimise keeps the conversation, × closes it.
 
 **Also** [`Chat`](/docs/sdk/chat-react/reference-the-chat#chat), [`CHAT_TAB`](/docs/sdk/chat-react/reference-the-site-widget#chat-tab), [`ChatLauncherProps`](/docs/sdk/chat-react/reference-the-site-widget#chatlauncherprops).
+
+## FolderIcon
+
+```typescript
+function FolderIcon({ size = 13 }: IconProps)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `size` | `number` | `13` | Not documented yet. |
+
+A folder: the project's files.
+
+## TerminalIcon
+
+```typescript
+function TerminalIcon({ size = 15 }: IconProps)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `size` | `number` | `15` | Not documented yet. |
+
+A prompt in a window: a terminal.
+
+## WorkflowIcon
+
+```typescript
+function WorkflowIcon({ size = 15 }: IconProps)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `size` | `number` | `15` | Not documented yet. |
+
+Three joined steps: a workflow.
+
+## ScheduleIcon
+
+```typescript
+function ScheduleIcon({ size = 15 }: IconProps)
+```
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `size` | `number` | `15` | Not documented yet. |
+
+A clock face: a schedule.

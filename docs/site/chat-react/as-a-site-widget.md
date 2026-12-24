@@ -2,7 +2,7 @@
 
 # As a site widget
 
-`<ChatLauncher>` puts the chat in a corner of the host's site: a round button that opens a small panel above it, a full-screen sheet on a phone. The panel holds an ordinary `<Chat>` (every prop, in `chat`) in its compact layout.
+`<ChatLauncher>` puts the chat in a corner of the host's site: a round button that opens a small panel above it, a full-screen sheet on a phone. The panel holds an ordinary `<Chat>` (every prop, in `chat`), compact until the panel is wide enough for the full form.
 
 ```tsx
 import { ChatLauncher } from "@ignite-ember/chat-react";
@@ -17,19 +17,21 @@ import "@ignite-ember/chat-react/chat.css";
 ```
 
 - **The panel.** 400 × 640 by default (`width`, `height`), never larger than the window. `position` is `bottom-right` or `bottom-left`, `offset` its distance from the edges.
+- **Making it larger.** The person drags the panel's top, its free side or the corner between them to any size from 340 × 400 up to the window, or focuses the corner and uses the arrow keys. The size is kept in their browser; a double click on an edge gives back the host's `width` and `height`. A button in the header fills the window, less `offset`, and back. From 640px of width the chat and the views take their wide forms. `resizable={false}` leaves both out.
 - **Open and shut.** Minimise (−), the launcher, or Escape hides the panel and keeps the conversation and its scroll position. Escape works with the focus anywhere in the widget or nowhere; it closes the innermost thing first (an open thread drawer, then the panel), and leaves alone an Escape that stopped a run or ends an IME composition. × calls `onClose`, shuts the panel the same way, and clears the conversation on screen once it has shut. The launcher keeps its own state (`defaultOpen`), or the host does (`open` with `onOpenChange`). Opening moves focus to the composer; shutting gives it back to the launcher, unless the focus had moved elsewhere on the page.
 - **On a phone.** Below 480px the panel is a full-screen sheet: the launcher hides under it, the page behind does not scroll, Tab stays inside it, and it respects the screen's safe areas.
 - **The look.** `chat.theme` and `chat.tokens` dress the button and the panel too; the button is the accent. `launcherIcon` replaces its speech bubble; `launcherLabel` and `closeLabel` are its accessible names while shut and open ("Open chat", "Hide chat"; an unread reply adds ", new messages"). `avatar` sits before the title, and over the home page's greeting unless `chat.mark` is given (igni's mark by default).
 
-- **More views, from a ⋯ menu.** `tabs` adds the host's own views beside the chat. A ⋯ button in the header, beside minimise and close, opens a small menu of them (the chat first, `chatTabLabel`, "Chat" by default; the current one checked). Picking one swaps the panel: the header then shows the view's name, with the panel's title under it and a chevron back to the chat on the left, and the thread-drawer toggle shows only on the chat. The menu is an ARIA menu of `menuitemradio`s: Enter or Space (or an arrow) opens it, the arrows, Home and End move, Escape closes it alone and gives the focus back to ⋯, and a press outside closes it. Each view mounts on first visit and keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` there is no ⋯ and the panel is the chat alone.
+- **More views, from a ⋯ menu.** `tabs` adds the host's own views beside the chat. A ⋯ button in the header, beside minimise and close, opens a small menu of them (the chat first, `chatTabLabel`, "Chat" by default; the current one checked). Picking one swaps the panel: the header then shows the view's name, with the panel's title under it and a chevron back to the chat on the left, and the thread-drawer toggle shows only on the chat. The menu is an ARIA menu of `menuitemradio`s: Enter or Space (or an arrow) opens it, the arrows, Home and End move, Escape closes it alone and gives the focus back to ⋯, and a press outside closes it. A view may have an `icon`. A file, run or task opened in one of the screens below takes over the header: its name, the view's title under it, and a chevron back to the list. Each view mounts on first visit and keeps its state; `defaultTab` picks the first one and `onTabChange` reports each change. Without `tabs` there is no ⋯ and the panel is the chat alone.
 
 ```tsx
 <ChatLauncher
   chat={{ transport: chat }}
   tabs={[
-    { id: "workflows", label: "Workflows", content: <Workflows transport={workflows} layout="compact" /> },
-    { id: "schedules", label: "Schedules", content: <Schedules transport={schedules} layout="compact" /> },
-    { id: "files", label: "Files", content: <Files transport={files} layout="compact" /> },
+    { id: "workflows", label: "Workflows", icon: <WorkflowIcon />, content: <Workflows transport={workflows} /> },
+    { id: "schedules", label: "Schedules", icon: <ScheduleIcon />, content: <Schedules transport={schedules} /> },
+    { id: "files", label: "Files", icon: <FolderIcon />, content: <Files transport={files} /> },
+    { id: "terminal", label: "Terminal", icon: <TerminalIcon />, content: <Terminal transport={terminal} /> },
   ]}
 />;
 ```

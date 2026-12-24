@@ -8,10 +8,9 @@
  * raised fill slides from one tab to the next, and a count changing pops.
  */
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
 
-/** A layout effect in the browser; nothing on a server render. */
-const useIsomorphicLayoutEffect = typeof window === "undefined" ? () => undefined : useLayoutEffect;
+import { useSlidingFill } from "./useSlidingFill.js";
 
 /** One tab: its value, its name, and an optional count. */
 export interface ScreenTab<V extends string> {
@@ -41,25 +40,7 @@ export interface ScreenTabsProps<V extends string> {
 export function ScreenTabs<V extends string>({ tabs, value, onChange, label, controls }: ScreenTabsProps<V>) {
   const buttons = useRef(new Map<V, HTMLButtonElement>());
   const row = useRef<HTMLDivElement>(null);
-  const [fill, setFill] = useState<CSSProperties | null>(null);
-
-  // The sliding fill follows the chosen tab, and the row as it wraps or resizes.
-  useIsomorphicLayoutEffect(() => {
-    const place = () => {
-      const tab = buttons.current.get(value);
-      if (!tab || tab.offsetWidth === 0) return setFill(null);
-      setFill({
-        width: tab.offsetWidth,
-        height: tab.offsetHeight,
-        transform: `translate(${tab.offsetLeft}px, ${tab.offsetTop}px)`,
-      });
-    };
-    place();
-    if (typeof ResizeObserver === "undefined" || !row.current) return;
-    const observer = new ResizeObserver(place);
-    observer.observe(row.current);
-    return () => observer.disconnect();
-  }, [value, tabs.length]);
+  const fill = useSlidingFill(row, () => buttons.current.get(value), [value, tabs.length]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const at = tabs.findIndex((t) => t.value === value);

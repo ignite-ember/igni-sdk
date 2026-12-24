@@ -635,7 +635,7 @@ export interface ElementFailureArgs {
  * On the wire: `error`.
  */
 export interface ErrorMessage {
-  /** A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran). Empty for every other error; other values may appear, treat them as unknown. */
+  /** A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran); `edit_refused` when an answer's `edited_args` were refused (the request is not editable, the arguments do not fit the tool, or the rules refuse the edited call; nothing was answered and the request keeps waiting). Empty for every other error; other values may appear, treat them as unknown. */
   code?: string;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
   event_seq?: number;
@@ -3314,6 +3314,36 @@ export interface TelemetryStatus {
   enabled: boolean;
 }
 
+/** The call was done to the terminal it names. */
+export interface TerminalAck {
+  /** The terminal the call was done to. */
+  terminal_id: string;
+}
+
+/** Arguments for reattaching to a terminal. */
+export interface TerminalAttachArgs {
+  /** The terminal to reattach to, as `terminal_list` named it. */
+  terminal_id: string;
+}
+
+/** A terminal reattached to: what it is, and what it printed before. */
+export interface TerminalAttached {
+  /** The folder it started in. */
+  cwd: string;
+  /** What it printed most recently, up to 256 KiB of text, oldest first: written to the screen before the `terminal_output` pushes that follow. */
+  scrollback: string;
+  /** The shell it runs, as a path or a command name. */
+  shell: string;
+  /** The terminal reattached to. */
+  terminal_id: string;
+}
+
+/** Arguments for closing a terminal. */
+export interface TerminalCloseArgs {
+  /** The terminal to close. */
+  terminal_id: string;
+}
+
 /**
  * Channel `terminal_exited`. A terminal's shell ended; sent once, only to the
  * windows watching it.
@@ -3325,6 +3355,52 @@ export interface TerminalExitedPayload {
   terminal_id: string;
 }
 
+/** A terminal running in a chat. */
+export interface TerminalInfo {
+  /** The folder it started in. */
+  cwd: string;
+  /** The shell it runs, as a path or a command name. */
+  shell: string;
+  /** The terminal's id, which `terminal_attach` names. */
+  terminal_id: string;
+}
+
+/** Arguments for typing into a terminal. */
+export interface TerminalInputArgs {
+  /** What to type, exactly as the keyboard sends it: text, `\r` for Enter, `\u0003` for Ctrl-C, escape sequences for the arrow keys. */
+  data: string;
+  /** The terminal to type into, as `terminal_open` named it. */
+  terminal_id: string;
+}
+
+/** A chat's running terminals. */
+export interface TerminalList {
+  /** Every terminal running in the chat, in the order they were opened. */
+  terminals: TerminalInfo[];
+}
+
+/** Arguments for listing a chat's terminals: none, the chat is the call's session. */
+export interface TerminalListArgs {
+}
+
+/** Arguments for opening a terminal. */
+export interface TerminalOpenArgs {
+  /** How many columns wide the terminal is. */
+  cols: number;
+  /** How many rows tall the terminal is. */
+  rows: number;
+}
+
+/** A terminal that was opened: its id, its shell and where it started. */
+export interface TerminalOpened {
+  /** The folder it started in: the chat's project folder. */
+  cwd: string;
+  /** The shell it runs, as a path or a command name. */
+  shell: string;
+  /** The terminal's id, which its `terminal_output` and `terminal_exited` pushes carry and every later call names. */
+  terminal_id: string;
+}
+
 /**
  * Channel `terminal_output`. What a terminal's shell printed, sent only to the
  * windows watching it: the one that opened it and each that reattached.
@@ -3333,6 +3409,16 @@ export interface TerminalOutputPayload {
   /** The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push. */
   data: string;
   /** The terminal that printed it. */
+  terminal_id: string;
+}
+
+/** Arguments for resizing a terminal. */
+export interface TerminalResizeArgs {
+  /** Its new width, in columns. */
+  cols: number;
+  /** Its new height, in rows. */
+  rows: number;
+  /** The terminal to resize. */
   terminal_id: string;
 }
 
@@ -4285,6 +4371,24 @@ export interface Workspace {
   terminal?: string | null;
 }
 
+/** Whether this connection's people may open a terminal and read the project's files. */
+export interface WorkspaceAccessAnswer {
+  /** True when this connection may read the project's files (`read_file`, `read_file_bytes`, `search_code`); false when igni refuses them. An uploaded attachment is readable either way. */
+  files: boolean;
+  /** True when this connection may open a terminal and run a command of its own (`terminal_open`, `run_shell`); false when igni refuses both. */
+  terminal: boolean;
+  /** True when igni runs in a cloud VM, where the VM's profile on igni server decides both. False when it runs on the machine of whoever started it. */
+  vm: boolean;
+}
+
+/**
+ * Channel `workspace_access_changed`. Whether the terminal or the project's
+ * files may be opened moved while igni ran. Each window asks again
+ * (`get_workspace_access`), whose answer depends on its connection.
+ */
+export interface WorkspaceAccessChangedPayload {
+}
+
 /**
  * Whether the project folder is trusted, and why.
  *
@@ -4621,6 +4725,16 @@ export interface WorkflowEventPush extends Omit<PushNotification, "channel" | "p
 }
 
 /**
+ * Whether the terminal or the project's files may be opened moved; ask `get_workspace_access` again.
+ *
+ * On the wire: `push_notification` on the channel `workspace_access_changed`.
+ */
+export interface WorkspaceAccessChangedPush extends Omit<PushNotification, "channel" | "payload"> {
+  channel: "workspace_access_changed";
+  payload: WorkspaceAccessChangedPayload;
+}
+
+/**
  * A folder's trust status: windows showing the trust dialog for it close it, or open it while `state` is `ask`.
  *
  * On the wire: `push_notification` on the channel `workspace_trust_required`.
@@ -4731,5 +4845,6 @@ export const PUSH_CHANNELS: ReadonlySet<string> = new Set([
   "vm_credential",
   "window_model_changed",
   "workflow_event",
+  "workspace_access_changed",
   "workspace_trust_required",
 ]);

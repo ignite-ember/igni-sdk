@@ -29,12 +29,16 @@ export {
   SCREEN_COMPACT_BELOW,
   ScreenActionsContext,
   ScreenFrame,
+  ScreenNestedContext,
   isCompact,
   useElementWidth,
+  type PerLayout,
   type ScreenFrameProps,
   type ScreenLayout,
   type ScreenLook,
+  type ScreenNested,
 } from "./screens/ScreenFrame.js";
+export { FolderIcon, ScheduleIcon, TerminalIcon, WorkflowIcon } from "./Icons.js";
 export {
   CURRENT_NAMES,
   FALLBACK_ZONES,

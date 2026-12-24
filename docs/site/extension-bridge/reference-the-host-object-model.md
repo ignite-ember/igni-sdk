@@ -305,7 +305,7 @@ the model their topic strings (`session.switched`, …).
 ## SCHEMA_VERSION
 
 ```typescript
-const SCHEMA_VERSION = "1.18.0"
+const SCHEMA_VERSION = "1.19.0"
 ```
 
 The version of igni's host schema this file was generated from.
@@ -3120,7 +3120,8 @@ Scheduled tasks.
 | `event` | field | `Signal<SchedulerEvent>` | A task started, finished or changed. |
 | `constructor` | method | `(link: HostLink, window: string \| null = null, session: string \| null = null)` | The object igni hands a page, bound to a host and to the window or session it was reached through. |
 | `start` | method | `() => Promise<void>` | Start the scheduler. |
-| `run_now` | method | `(task_id: string) => Promise<string>` | Run a scheduled task now. |
+| `run_now` | method | `(task_id: string) => Promise<string>` | Run a scheduled task's prompt in this session and wait for the answer; refused for a task with a workflow or named secrets, which `run` starts. |
+| `run` | method | `(task_id: string) => Promise<ScheduledTask>` | Run a scheduled task now, once, in a session of its own with its workflow, secrets and mode; the occurrence added for it. |
 | `cancel` | method | `(task_id: string) => Promise<void>` | Cancel a scheduled task. |
 | `create` | method | `(description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, secrets?: string[], permission_mode?: string) => Promise<ScheduledTask>` | Schedule a prompt or a workflow, once or repeatedly. |
 | `update` | method | `(task_id: string, description: string, when?: string, cron?: string, time_zone?: string, workflow?: string, input?: Record<string, JsonValue>, retries?: number, secrets?: string[], permission_mode?: string) => Promise<ScheduledTask>` | Change a pending scheduled task, given in full. |
@@ -3136,6 +3137,12 @@ Scheduled tasks.
 | `session` | `string \| null` | `null` | The session it was reached through, or null for the one on screen. |
 
 ### HostScheduler.run_now()
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `task_id` | `string` | required | The scheduled task to run. |
+
+### HostScheduler.run()
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|

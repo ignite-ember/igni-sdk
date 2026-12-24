@@ -129,6 +129,7 @@ describe("<Schedules>", () => {
     const task = await screen.findByRole("article", { name: "Task Summarise the inbox" });
     expect(within(task).getByText("Strict")).toBeTruthy();
     expect(within(task).getByText("Europe/Amsterdam")).toBeTruthy();
+    expect(within(task).getByText("every day")).toBeTruthy();
     expect(await within(task).findByText("ok")).toBeTruthy();
     expect(within(task).getByText("gave up")).toBeTruthy();
     fireEvent.click(within(task).getByRole("button", { name: "Run now" }));
@@ -214,7 +215,7 @@ describe("<Schedules>", () => {
   });
 
   it("puts the filters as tabs in the header, and leaves a task the new tab hides", async () => {
-    render(<Schedules transport={fake()} layout="compact" refreshEveryMs={0} />);
+    render(<Schedules transport={fake()} layout="full" refreshEveryMs={0} />);
     const head = screen.getByRole("banner");
     const tabs = within(head).getByRole("tablist", { name: "Show" });
     fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
@@ -278,20 +279,83 @@ describe("<Schedules>", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
     expect(screen.queryByLabelText("Search tasks")).toBeNull();
     expect((await screen.findByRole("alert")).textContent).toBe("gone");
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Scheduled tasks" }));
     expect(screen.getByLabelText("Search tasks")).toBeTruthy();
+  });
+
+  it("names what is open in its header when compact, with one way back at each step", async () => {
+    render(<Schedules transport={fake()} layout="compact" refreshEveryMs={0} />);
+    const head = screen.getByRole("banner");
+    fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
+    expect(within(head).getByRole("heading").textContent).toBe("Summarise the inbox");
+    expect(within(head).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Back to Scheduled tasks"]);
+    expect(within(head).queryByRole("tablist")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(within(head).getByRole("heading").textContent).toBe("Edit task");
+    expect(within(head).getByText("Summarise the inbox")).toBeTruthy();
+    fireEvent.click(within(head).getByRole("button", { name: "Back to the task" }));
+    expect(screen.getByRole("article", { name: "Task Summarise the inbox" })).toBeTruthy();
+    fireEvent.click(within(head).getByRole("button", { name: "Back to Scheduled tasks" }));
+    fireEvent.click(within(head).getByRole("button", { name: "New" }));
+    expect(within(head).getByRole("heading").textContent).toBe("New task");
+    expect(within(head).queryByRole("button", { name: "New" })).toBeNull();
   });
 
   it("slides a detail in from the right and the list back from the left, when compact", async () => {
     const { container } = render(<Schedules transport={fake()} layout="compact" refreshEveryMs={0} />);
     fireEvent.click(await screen.findByRole("button", { name: /Summarise the inbox/ }));
     expect(container.querySelector(".igni-screen-detail")?.getAttribute("data-enter")).toBe("forward");
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to Scheduled tasks" }));
     expect(container.querySelector(".igni-screen-lists")?.getAttribute("data-enter")).toBe("back");
   });
 
   it("says when there is nothing scheduled", async () => {
     render(<Schedules transport={fake({ listTasks: vi.fn(async () => []) })} refreshEveryMs={0} />);
     expect(await screen.findByText("Nothing scheduled.")).toBeTruthy();
+    // Nothing to filter or search through.
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
+
+describe("an open task's runs", () => {
+  const RUN = { run_id: "u1", fired_at: "2026-12-22T09:00:00Z", outcome: "succeeded" as const, detail: "the first" };
+  const NEXT = { run_id: "u2", fired_at: "2026-12-23T09:00:00Z", outcome: "succeeded" as const, detail: "the second" };
+  const openTask = async (name: RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
+
+  it("show a run that finished while the task is open", async () => {
+    let runs: (typeof RUN)[] = [];
+    render(<Schedules transport={fake({ listRuns: async () => runs })} refreshEveryMs={10} />);
+    await openTask(/Summarise the inbox/);
+    await screen.findByText("No runs yet.");
+    runs = [RUN];
+    await screen.findByText("the first");
+  });
+
+  it("show the run Run now started, without waiting for the timer", async () => {
+    let runs = [RUN];
+    const runNow = vi.fn(async () => void (runs = [NEXT, RUN]));
+    render(<Schedules transport={fake({ listRuns: async () => runs, runNow })} refreshEveryMs={0} />);
+    await openTask(/Summarise the inbox/);
+    await screen.findByText("the first");
+    fireEvent.click(screen.getByRole("button", { name: "Run now" }));
+    await screen.findByText("the second");
+  });
+
+  it("are not asked for once the task is deleted", async () => {
+    const asked: string[] = [];
+    let deleted = false;
+    const listRuns = async () => {
+      if (deleted) asked.push("after");
+      return [RUN];
+    };
+    const listTasks = vi.fn(async () => TASKS);
+    render(<Schedules transport={fake({ listTasks, listRuns, remove: async () => void (deleted = true) })} refreshEveryMs={0} />);
+    await openTask(/Summarise the inbox/);
+    await screen.findByText("the first");
+    fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(listTasks).toHaveBeenCalledTimes(2));
+    expect(asked).toEqual([]);
   });
 });

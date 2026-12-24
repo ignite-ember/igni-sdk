@@ -703,7 +703,7 @@ class ErrorMessage(Event):
     """
 
     code: str = ""
-    """A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran). Empty for every other error; other values may appear, treat them as unknown."""
+    """A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran); `edit_refused` when an answer's `edited_args` were refused (the request is not editable, the arguments do not fit the tool, or the rules refuse the edited call; nothing was answered and the request keeps waiting). Empty for every other error; other values may appear, treat them as unknown."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
     id: str = ""
@@ -819,7 +819,7 @@ class ExtensionSummary(Model):
     """Why it is marked faulty (its calls timed out or crashed too often in a row, and igni restarted it); empty while it answers."""
     host: list[str] = Field(default_factory=list)
     """The host permissions it was granted, for display."""
-    host_schema_version: str = "1.18.0"
+    host_schema_version: str = "1.19.0"
     """The host object model's schema version this backend serves, which a client passes to the extension's pages so their SDK can check it."""
     id: str
     """The extension's id, a reverse-DNS name."""
@@ -3499,6 +3499,40 @@ class TelemetryStatus(Model):
     """True when igni exports to the organisation's own OpenTelemetry collector: a window may then hand igni its spans (`telemetry_export`) and send `traceparent` on its messages."""
 
 
+class TerminalAck(Model):
+    """The call was done to the terminal it names."""
+
+    terminal_id: str
+    """The terminal the call was done to."""
+
+
+class TerminalAttachArgs(Args):
+    """Arguments for reattaching to a terminal."""
+
+    terminal_id: str
+    """The terminal to reattach to, as `terminal_list` named it."""
+
+
+class TerminalAttached(Model):
+    """A terminal reattached to: what it is, and what it printed before."""
+
+    cwd: str
+    """The folder it started in."""
+    scrollback: str
+    """What it printed most recently, up to 256 KiB of text, oldest first: written to the screen before the `terminal_output` pushes that follow."""
+    shell: str
+    """The shell it runs, as a path or a command name."""
+    terminal_id: str
+    """The terminal reattached to."""
+
+
+class TerminalCloseArgs(Args):
+    """Arguments for closing a terminal."""
+
+    terminal_id: str
+    """The terminal to close."""
+
+
 class TerminalExitedPayload(Model):
     """Channel `terminal_exited`. A terminal's shell ended; sent once, only to the
     windows watching it.
@@ -3510,6 +3544,57 @@ class TerminalExitedPayload(Model):
     """The terminal whose shell ended."""
 
 
+class TerminalInfo(Model):
+    """A terminal running in a chat."""
+
+    cwd: str
+    """The folder it started in."""
+    shell: str
+    """The shell it runs, as a path or a command name."""
+    terminal_id: str
+    """The terminal's id, which `terminal_attach` names."""
+
+
+class TerminalInputArgs(Args):
+    """Arguments for typing into a terminal."""
+
+    data: str
+    """What to type, exactly as the keyboard sends it: text, `\\r` for Enter, `\\u0003` for Ctrl-C, escape sequences for the arrow keys."""
+    terminal_id: str
+    """The terminal to type into, as `terminal_open` named it."""
+
+
+class TerminalList(Model):
+    """A chat's running terminals."""
+
+    terminals: list[TerminalInfo]
+    """Every terminal running in the chat, in the order they were opened."""
+
+
+class TerminalListArgs(Args):
+    """Arguments for listing a chat's terminals: none, the chat is the call's session."""
+
+
+class TerminalOpenArgs(Args):
+    """Arguments for opening a terminal."""
+
+    cols: int
+    """How many columns wide the terminal is."""
+    rows: int
+    """How many rows tall the terminal is."""
+
+
+class TerminalOpened(Model):
+    """A terminal that was opened: its id, its shell and where it started."""
+
+    cwd: str
+    """The folder it started in: the chat's project folder."""
+    shell: str
+    """The shell it runs, as a path or a command name."""
+    terminal_id: str
+    """The terminal's id, which its `terminal_output` and `terminal_exited` pushes carry and every later call names."""
+
+
 class TerminalOutputPayload(Model):
     """Channel `terminal_output`. What a terminal's shell printed, sent only to the
     windows watching it: the one that opened it and each that reattached.
@@ -3519,6 +3604,17 @@ class TerminalOutputPayload(Model):
     """The output as the shell wrote it, escape sequences included, decoded as UTF-8; a character split across reads arrives whole in a later push."""
     terminal_id: str
     """The terminal that printed it."""
+
+
+class TerminalResizeArgs(Args):
+    """Arguments for resizing a terminal."""
+
+    cols: int
+    """Its new width, in columns."""
+    rows: int
+    """Its new height, in rows."""
+    terminal_id: str
+    """The terminal to resize."""
 
 
 class ThinkingTurn(Model):
@@ -4526,6 +4622,24 @@ class Workspace(Model):
     """The terminal tab shown, by its `terminal_id`; null for none."""
 
 
+class WorkspaceAccessAnswer(Model):
+    """Whether this connection's people may open a terminal and read the project's files."""
+
+    files: bool
+    """True when this connection may read the project's files (`read_file`, `read_file_bytes`, `search_code`); false when igni refuses them. An uploaded attachment is readable either way."""
+    terminal: bool
+    """True when this connection may open a terminal and run a command of its own (`terminal_open`, `run_shell`); false when igni refuses both."""
+    vm: bool
+    """True when igni runs in a cloud VM, where the VM's profile on igni server decides both. False when it runs on the machine of whoever started it."""
+
+
+class WorkspaceAccessChangedPayload(Model):
+    """Channel `workspace_access_changed`. Whether the terminal or the project's
+    files may be opened moved while igni ran. Each window asks again
+    (`get_workspace_access`), whose answer depends on its connection.
+    """
+
+
 class WorkspaceTrustStatus(Model):
     """Whether the project folder is trusted, and why.
 
@@ -4862,6 +4976,16 @@ class WorkflowEventPush(PushNotification):
     payload: WorkflowEventRecord  # type: ignore[assignment]
 
 
+class WorkspaceAccessChangedPush(PushNotification):
+    """Whether the terminal or the project's files may be opened moved; ask `get_workspace_access` again.
+
+    On the wire: ``push_notification`` on the channel ``workspace_access_changed``.
+    """
+
+    channel: Literal["workspace_access_changed"] = "workspace_access_changed"
+    payload: WorkspaceAccessChangedPayload  # type: ignore[assignment]
+
+
 class WorkspaceTrustRequiredPush(PushNotification):
     """A folder's trust status: windows showing the trust dialog for it close it, or open it while `state` is `ask`.
 
@@ -4991,5 +5115,6 @@ PUSH_TYPES: dict[str, type[PushNotification]] = {
     "vm_credential": VmCredentialPush,
     "window_model_changed": WindowModelChangedPush,
     "workflow_event": WorkflowEventPush,
+    "workspace_access_changed": WorkspaceAccessChangedPush,
     "workspace_trust_required": WorkspaceTrustRequiredPush,
 }

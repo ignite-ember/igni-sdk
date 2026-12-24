@@ -163,6 +163,13 @@ export function Chat({
     if (listsThreads) void refreshThreads();
   }, [listsThreads, refreshThreads]);
 
+  // A run that ends may have made a thread, or named or moved one: the list is read again then.
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !chat.state.running && listsThreads) void refreshThreads();
+    wasRunning.current = chat.state.running;
+  }, [chat.state.running, listsThreads, refreshThreads]);
+
   const slots = useMemo<ChatSlots>(
     () => ({
       renderTool,
@@ -245,6 +252,15 @@ export function Chat({
         void chat.openThread(id);
         focusComposer();
       }}
+      onNew={
+        transport.newThread
+          ? () => {
+              setDrawer(false);
+              void chat.newThread();
+              focusComposer();
+            }
+          : undefined
+      }
     />
   );
 

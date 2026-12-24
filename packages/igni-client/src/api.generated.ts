@@ -125,6 +125,10 @@ import type {
   TaskStateUpdated,
   TaskUpdated,
   TeamTurn,
+  TerminalAck,
+  TerminalAttached,
+  TerminalList,
+  TerminalOpened,
   ThinkingTurn,
   TimeZoneResult,
   ToastAdded,
@@ -153,6 +157,7 @@ import type {
   WorkflowRunResponse,
   WorkflowRunSummary,
   WorkflowTurn,
+  WorkspaceAccessAnswer,
   WorkspaceTrustRequiredPush,
   WorkspaceTrustStatus,
   Written,
@@ -243,6 +248,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "get_status": { wire: "get_status", python: "session.status", scope: "session", access: "client", reply: "message", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_todos": { wire: "get_todos", python: "session.todos", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "get_workflow_run": { wire: "get_workflow_run", python: "session.workflows.get", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "get_workspace_access": { wire: "get_workspace_access", python: "session.workspace.access", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "get_workspace_trust": { wire: "get_workspace_trust", python: "session.workspace.trust", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "install_plugin": { wire: "install_plugin", python: "session.plugins.install", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: null, followed: false },
   "list_background_processes": { wire: "list_background_processes", python: "igni.processes.list", scope: "igni", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
@@ -281,6 +287,7 @@ export const METHODS: Record<string, MethodSpec> = {
   "report_visualization_verdict": { wire: "report_visualization_verdict", python: "session.visualization_verdict", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "retry_workflow_run": { wire: "retry_workflow_run", python: "session.workflows.retry", scope: "session", access: "client", reply: "rpc_response", streams: ["push_notification:workflow_event"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.workflow_run_id", source: "result.workflow_run_id" }, followed: true },
   "revoke_approver_tokens": { wire: "revoke_approver_tokens", python: "igni.approvers.revoke_tokens", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "run_scheduled_task": { wire: "run_scheduled_task", python: "session.scheduler.run", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "run_shell": { wire: "run_shell", python: "session.run_shell", scope: "session", access: "window", reply: "rpc_response", streams: ["push_notification:background_process_done", "push_notification:process_exited", "push_notification:process_line", "push_notification:process_started"], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: { by: "payload.pid", source: "result.pid" }, followed: true },
   "run_workflow": { wire: "run_workflow", python: "session.workflows.run", scope: "session", access: "client", reply: "rpc_response", streams: ["push_notification:workflow_event"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.workflow_run_id", source: "result.workflow_run_id" }, followed: true },
   "save_permission_rule": { wire: "save_permission_rule", python: "session.permissions.save_rule", scope: "session", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
@@ -301,6 +308,12 @@ export const METHODS: Record<string, MethodSpec> = {
   "stop_background_process": { wire: "stop_background_process", python: "igni.processes.stop", scope: "igni", access: "client", reply: "rpc_response", streams: ["push_notification:background_process_done", "push_notification:process_exited", "push_notification:process_line"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.pid", source: "args.pid" }, followed: true },
   "switch_model": { wire: "switch_model", python: "session.models.switch", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "switch_session": { wire: "switch_session", python: "session.switch", scope: "session", access: "client", reply: "message", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
+  "terminal_attach": { wire: "terminal_attach", python: "session.terminal.attach", scope: "igni", access: "window", reply: "rpc_response", streams: ["push_notification:terminal_exited", "push_notification:terminal_output"], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: { by: "payload.terminal_id", source: "args.terminal_id" }, followed: false },
+  "terminal_close": { wire: "terminal_close", python: "session.terminal.close", scope: "igni", access: "window", reply: "rpc_response", streams: ["push_notification:terminal_exited"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.terminal_id", source: "args.terminal_id" }, followed: false },
+  "terminal_input": { wire: "terminal_input", python: "session.terminal.input", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "terminal_list": { wire: "terminal_list", python: "session.terminal.list", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
+  "terminal_open": { wire: "terminal_open", python: "session.terminal.open", scope: "igni", access: "window", reply: "rpc_response", streams: ["push_notification:terminal_exited", "push_notification:terminal_output"], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: { by: "payload.terminal_id", source: "result.terminal_id" }, followed: false },
+  "terminal_resize": { wire: "terminal_resize", python: "session.terminal.resize", scope: "igni", access: "window", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "toggle_verbose": { wire: "toggle_verbose", python: "session.toggle_verbose", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "instant", timeoutSeconds: 10, correlate: null, followed: false },
   "truncate_history": { wire: "truncate_history", python: "session.history.truncate", scope: "session", access: "client", reply: "rpc_response", streams: [], mayStream: [], duration: "io", timeoutSeconds: 30, correlate: null, followed: false },
   "update_plugin": { wire: "update_plugin", python: "session.plugins.update", scope: "session", access: "window", reply: "message", streams: [], mayStream: [], duration: "long", timeoutSeconds: 600, correlate: null, followed: false },
@@ -316,12 +329,6 @@ export const NOT_FOR_CLIENTS: ReadonlySet<string> = new Set([
   "host_model",
   "set_scheduled_task_mode",
   "telemetry_export",
-  "terminal_attach",
-  "terminal_close",
-  "terminal_input",
-  "terminal_list",
-  "terminal_open",
-  "terminal_resize",
   "vm_sign_in",
 ]);
 
@@ -1614,9 +1621,10 @@ export class SessionScheduler {
    * it waits for a turn already running, `get_processing` reports
    * it, and `cancel_run` stops it. Returns the agent's answer as
    * text with the run's `run_id` — the one given, or one made — which
-   * every push the run's tools make carries too. Fails when the
-   * organisation's group policy refuses the run, the run is cancelled,
-   * or the run fails.
+   * every push the run's tools make carries too. Only the text runs: to
+   * run a stored task with its workflow, secrets and mode, call
+   * `run_scheduled_task`. Fails when the organisation's group policy
+   * refuses the run, the run is cancelled, or the run fails.
    *
    * ``async with`` the call to follow it: it yields the pushes of the run it starts — what its tools do while it works — as they come, and ends with the answer, which is the agent's own words. The run's id is the one given; igni-client makes one when the caller does not, so the pushes can be told from another run's.
    */
@@ -1635,6 +1643,22 @@ export class SessionScheduler {
    */
   list(include_done?: boolean): Promise<ScheduledTask[]> {
     return this.caller.rpc<ScheduledTask[]>("get_scheduled_tasks", { include_done: include_done });
+  }
+
+  /**
+   * Run a stored scheduled task now, once, as the scheduler would run it.
+   *
+   * `task_id` is any occurrence's `id`, a finished one's too. The run
+   * gets a session of its own and the task's workflow and its input,
+   * secrets, mode and retries, and is listed with the task's other runs
+   * (`get_scheduled_task_runs`). The task's own times do not change.
+   * Returns the occurrence added for it at once, without waiting for the
+   * run: `scheduler_started` and `scheduler_completed` carry its
+   * `id`. Fails for an id the project has no task for, and while an
+   * occurrence of the task is running or due.
+   */
+  run(task_id: string): Promise<ScheduledTask> {
+    return this.caller.rpc<ScheduledTask>("run_scheduled_task", { task_id: task_id });
   }
 
   /**
@@ -1714,6 +1738,102 @@ export class SessionSkills {
    */
   names(): Promise<string[]> {
     return this.caller.rpc<string[]>("get_skill_names", {});
+  }
+}
+
+/** Interactive terminals in this session's project folder. */
+export class SessionTerminal {
+  constructor(readonly caller: Caller) {}
+
+  /**
+   * Reattach this window to a terminal of the call's chat.
+   *
+   * Returns what it printed most recently (`scrollback`, bounded),
+   * to draw before the `terminal_output` pushes that follow, which
+   * now reach this window too, until its connection ends. Attaching
+   * again replays it again. Not found when the chat has no running
+   * terminal by that id.
+   *
+   * Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+   */
+  attach(terminal_id: string): Promise<TerminalAttached> {
+    return this.caller.rpc<TerminalAttached>("terminal_attach", { terminal_id: terminal_id });
+  }
+
+  /**
+   * Close a terminal of the call's chat, ending its shell and what it started.
+   *
+   * The shell is hung up, and killed if it is still there a moment later.
+   * Its `terminal_exited` push goes out before the answer. Not found when
+   * the chat has no open terminal by that id, or it has already ended.
+   *
+   * Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+   */
+  close(terminal_id: string): Promise<TerminalAck> {
+    return this.caller.rpc<TerminalAck>("terminal_close", { terminal_id: terminal_id });
+  }
+
+  /**
+   * Type into a terminal of the call's chat.
+   *
+   * `data` is sent to the shell as the keyboard sends it. What it
+   * prints back comes on `terminal_output`. Not found when the chat
+   * has no open terminal by that id.
+   *
+   * Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+   */
+  input(data: string, terminal_id: string): Promise<TerminalAck> {
+    return this.caller.rpc<TerminalAck>("terminal_input", { data: data, terminal_id: terminal_id });
+  }
+
+  /**
+   * List the terminals running in the call's chat, in the order they were opened.
+   *
+   * A window coming back to a chat, or a window that just connected,
+   * lists them and reattaches to each with `terminal_attach`. A chat
+   * with none lists none.
+   *
+   * Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+   */
+  list(): Promise<TerminalList> {
+    return this.caller.rpc<TerminalList>("terminal_list", {});
+  }
+
+  /**
+   * Open an interactive terminal for the call's chat: the person's login shell, in the chat's folder.
+   *
+   * `cols` and `rows` are its size (1 to 1000 each). Returns the
+   * `terminal_id` every later call names, the `shell` it runs and the
+   * `cwd` it started in. What the shell prints comes as
+   * `terminal_output` pushes, and its end once as `terminal_exited`,
+   * to the windows watching it: this one, and each that reattaches with
+   * `terminal_attach`. It keeps running while the window shows another
+   * chat or its connection drops, and ends when it is closed, when its
+   * chat is deleted, when a cloud VM's profile turns the terminal off, or
+   * when igni stops. A chat may have eight open at once.
+   *
+   * Refused when the organisation turned the terminal off
+   * (`permissions.allow_terminal: false`), when a cloud VM's profile
+   * does not grant it, or when the chat already has eight; unavailable
+   * when this machine has no terminal support.
+   *
+   * Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+   */
+  open(cols: number, rows: number): Promise<TerminalOpened> {
+    return this.caller.rpc<TerminalOpened>("terminal_open", { cols: cols, rows: rows });
+  }
+
+  /**
+   * Resize a terminal of the call's chat.
+   *
+   * `cols` and `rows` are its new size (1 to 1000 each); the shell and
+   * the program in the foreground are told. Not found when the chat has
+   * no open terminal by that id.
+   *
+   * Access: ``window``. Through Fleet's gateway every connection stands as igni's window and makes this call. On the desktop only the app's own window does: a program — with the lockfile's token or an approver token — gets ``AccessRefused``.
+   */
+  resize(cols: number, rows: number, terminal_id: string): Promise<TerminalAck> {
+    return this.caller.rpc<TerminalAck>("terminal_resize", { cols: cols, rows: rows, terminal_id: terminal_id });
   }
 }
 
@@ -1839,9 +1959,21 @@ export class SessionWorkflows {
   }
 }
 
-/** Whether this session's project folder is trusted. */
+/** Whether this session's project folder is trusted, and whether its terminal and files may be opened. */
 export class SessionWorkspace {
   constructor(readonly caller: Caller) {}
+
+  /**
+   * Tell whether this connection may open a terminal and read the project's files.
+   *
+   * Takes no arguments. Returns `terminal` and `files`, which igni
+   * enforces on every call whether or not a client asks here first, and
+   * `vm`. `workspace_access_changed` is pushed when they move: ask
+   * again then.
+   */
+  access(): Promise<WorkspaceAccessAnswer> {
+    return this.caller.rpc<WorkspaceAccessAnswer>("get_workspace_access", {});
+  }
 
   /**
    * Answer "Trust this folder?" for this session's project folder.
@@ -1975,9 +2107,11 @@ export class SessionApi {
   readonly scheduler: SessionScheduler;
   /** The skills this session's agent can use. */
   readonly skills: SessionSkills;
+  /** Interactive terminals in this session's project folder. */
+  readonly terminal: SessionTerminal;
   /** Workflows: scripted runs this session starts and follows. */
   readonly workflows: SessionWorkflows;
-  /** Whether this session's project folder is trusted. */
+  /** Whether this session's project folder is trusted, and whether its terminal and files may be opened. */
   readonly workspace: SessionWorkspace;
 
   constructor(readonly caller: Caller) {
@@ -1997,6 +2131,7 @@ export class SessionApi {
     this.runs = new SessionRuns(caller);
     this.scheduler = new SessionScheduler(caller);
     this.skills = new SessionSkills(caller);
+    this.terminal = new SessionTerminal(caller);
     this.workflows = new SessionWorkflows(caller);
     this.workspace = new SessionWorkspace(caller);
   }
