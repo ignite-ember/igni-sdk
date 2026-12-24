@@ -1,6 +1,6 @@
 {
   "name": "@ignite-ember/chat-react",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "description": "igni's chat window as React components for a host's own app: drawn from igni's run events that the host's backend relays, with tool-result and approval slots. No igni shell, no iframe.",
   "keywords": [
     "igni",
@@ -81,7 +81,7 @@
     "rehype-sanitize": "^6.0.0"
   },
   "peerDependencies": {
-    "@ignite-ember/ui-react": "^0.11.1",
+    "@ignite-ember/ui-react": "^0.12.0",
     "@json-render/core": "^0.21.4",
     "@json-render/react": "^0.21.4",
     "@xterm/addon-fit": "^0.11.0",

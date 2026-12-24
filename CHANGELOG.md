@@ -5,7 +5,9 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
-## Unreleased
+## 0.12.0 — 2026-12-24
+
+A minor release for igni-core 1.0.31 (host schema 1.19.0): a page's terminals and the project's files through chat-react and `relay`, enforced by the VM's profile; a stored task run now; and the relay and chat bugs found by driving chat-react against a real igni backend (`tests/e2e-real`, `make e2e-real`), which the fakes could not show.
 
 Found by driving chat-react against a real igni backend (`tests/e2e-real`, `make e2e-real`), which the fakes could not show.
 
