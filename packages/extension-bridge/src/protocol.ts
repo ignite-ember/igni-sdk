@@ -37,6 +37,9 @@ export type RpcArgs = { readonly [name: string]: unknown };
 /** Where the user is, in strings, for the host to fold into its URL. */
 export type LocationState = { readonly [key: string]: string };
 
+/** What a host frames a page on: a phone, or anything else. */
+export type Surface = "desktop" | "phone";
+
 /** Host → guest, once, before anything else is accepted. */
 export interface HelloMessage {
   /** The wire's version: the same constant on both sides. */
@@ -84,6 +87,15 @@ export interface HelloMessage {
    * does not send it is not checked.
    */
   schemaVersion?: string;
+  /**
+   * What frames the page: `"phone"` in igni mobile, `"desktop"` on every
+   * other host. A page with a phone layout draws it only for `"phone"`,
+   * so its desktop look holds on a desktop at any window width.
+   * Optional on the wire for the same reason `settings` is: a host that
+   * does not send it is a desktop's, and so is a value this version does
+   * not know.
+   */
+  surface?: Surface;
   /** `"light"` or `"dark"`, following the host. */
   theme: string;
   /**
@@ -436,6 +448,7 @@ export function isHostMessage(data: unknown): data is HostMessage {
         (m.settings === undefined || (typeof m.settings === "object" && m.settings !== null)) &&
         (m.serviceUrl === undefined || m.serviceUrl === null || typeof m.serviceUrl === "string") &&
         (m.schemaVersion === undefined || typeof m.schemaVersion === "string") &&
+        (m.surface === undefined || typeof m.surface === "string") &&
         typeof m.tokens === "object" &&
         m.tokens !== null
       );
