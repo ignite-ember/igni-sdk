@@ -1,0 +1,784 @@
+/* `@ignite-ember/ui-phone`: igni's phone controls (src/Ios.tsx) and the iOS
+ * tokens they are drawn with.
+ *
+ * Nothing here applies until the page marks itself as on a phone —
+ * `document.documentElement.dataset.ui = "phone"` — so a page that also
+ * runs on a desktop keeps its desktop look there. igni mobile marks its
+ * window so; an extension's page does when igni frames it on a phone
+ * (`bridge.surface === "phone"`).
+ *
+ * The colours come from igni's theme tokens (`--fg`, `--bg`, `--bg-surface`,
+ * `--bg-raised`), which `@ignite-ember/ui-css` defines and igni sends a
+ * framed page, so light and dark both follow. `--safe-top` and
+ * `--safe-bottom` are the screen's insets: a page sets them to what its
+ * host covers (a framed page: `var(--inset-top)`).
+ */
+
+/* What a page has not said: the screen's own insets. No weight, so the
+   page's own value wins wherever it is set. */
+:where(:root[data-ui="phone"]) {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ── iOS's sizes and colours ────────────────────────────────────────
+ * A phone reads at iOS's own text styles: caption 2 (11), footnote (13),
+ * subheadline (15), body (17), title 3 (20), title 2 (22), title 1 (28),
+ * large title (34). Every size in igni's UI is one of the `--text-*`
+ * steps, so the steps move here. */
+
+:root[data-ui="phone"] {
+  --text-2xs: 11px;
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-md: 17px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 22px;
+  --text-3xl: 28px;
+  --text-4xl: 34px;
+  /* iOS's semantic colours, from the theme's own so light and dark both follow. */
+  --ios-separator: color-mix(in srgb, var(--fg) 16%, transparent);
+  --ios-fill: color-mix(in srgb, var(--fg) 9%, transparent);
+  --ios-fill-strong: color-mix(in srgb, var(--fg) 16%, transparent);
+  --ios-pressed: color-mix(in srgb, var(--fg) 12%, transparent);
+  --ios-cell: var(--bg-surface);
+  --ios-thumb: var(--bg-raised);
+  /* The system's bar material: what is under it shows through, blurred. */
+  --ios-material: color-mix(in srgb, var(--bg) 74%, transparent);
+  --ios-blur: saturate(180%) blur(20px);
+  --ios-folder: #5bb0f6;
+  --ios-folder-back: #3d95e6;
+  --ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  /* What iOS tints a control with. The desktop retired igni orange from
+     its controls (the button kit's primary is the page's inverse, an
+     active tab is the text colour), so the phone's tint is the text
+     colour too; orange stays on the unread count, as on the desktop's bell. */
+  --ios-tint: var(--fg);
+  /* What iOS draws a destructive choice in (Delete, a dangerous mode). */
+  --ios-red: #ff453a;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+:root[data-theme="light"][data-ui="phone"],
+:root[data-theme="auto"][data-os-prefers-light="1"][data-ui="phone"] {
+  --ios-thumb: #fff;
+  --ios-cell: #fff;
+  --ios-red: #ff3b30;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-ui="phone"]:not([data-theme="dark"]) {
+    --ios-thumb: #fff;
+    --ios-cell: #fff;
+    --ios-red: #ff3b30;
+  }
+}
+
+/* The least a finger can hit: 44 pt on iOS, 48 dp on Android. */
+:root[data-ui="phone"] {
+  --tap: 44px;
+}
+
+:root[data-ui="phone"][data-platform="android"] {
+  --tap: 48px;
+}
+
+/* ── igni mobile: iOS controls (Ios.tsx) ─────────── */
+
+:root[data-ui="phone"] .ios-screen {
+  --ios-nav-top: var(--safe-top);
+  --ios-nav-h: var(--tap);
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+:root[data-ui="phone"] .ios-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: calc(var(--ios-nav-top) + var(--ios-nav-h));
+  padding: var(--ios-nav-top) 8px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  isolation: isolate;
+}
+
+/* The bar's material shows once something has scrolled under it. */
+:root[data-ui="phone"] .ios-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+  box-shadow: 0 0.5px 0 var(--ios-separator);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+:root[data-ui="phone"] .ios-screen[data-under-bar] .ios-nav::before {
+  opacity: 1;
+}
+
+:root[data-ui="phone"] .ios-nav-leading {
+  /* The whole column, so the back button knows its room (useBackFit). */
+  justify-self: stretch;
+  display: flex;
+  min-width: 0;
+}
+
+:root[data-ui="phone"] .ios-nav-trailing {
+  justify-self: end;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+:root[data-ui="phone"] .ios-nav-title {
+  max-width: 56vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+:root[data-ui="phone"] .ios-screen[data-title-in-bar] .ios-nav-title {
+  opacity: 1;
+}
+
+:root[data-ui="phone"] :is(.ios-nav-back, .ios-nav-btn) {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: var(--ios-tint);
+  font: inherit;
+  font-size: 17px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:root[data-ui="phone"] .ios-nav-back {
+  gap: 6px;
+  max-width: 100%;
+  padding-left: 4px;
+}
+
+:root[data-ui="phone"] .ios-nav-back-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The back button's two labels, laid out unseen to be measured. */
+:root[data-ui="phone"] .ios-nav-back-measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+:root[data-ui="phone"] .ios-nav-back-measure > span {
+  position: absolute;
+}
+
+:root[data-ui="phone"] .ios-nav-back {
+  position: relative;
+}
+
+:root[data-ui="phone"] .ios-nav-btn--strong {
+  font-weight: 600;
+}
+
+:root[data-ui="phone"] .ios-nav-btn:disabled {
+  color: var(--fg-faint);
+  opacity: 0.5;
+}
+
+:root[data-ui="phone"] .ios-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--ios-nav-top) + var(--ios-nav-h)) 0 32px;
+}
+
+:root[data-ui="phone"] .ios-large-title {
+  margin: 2px 16px 8px;
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: 0.37px;
+  overflow-wrap: anywhere;
+}
+
+/* A page of igni rather than a sheet (`ios-screen--page`): igni's tabs
+   and pages put the large title on a 64 px row under the status bar,
+   where the chat's buttons are, so going from one to the next moves no
+   title. Scrolled, that row is the bar. A sheet keeps iOS's 44 px bar. */
+:root[data-ui="phone"] .ios-screen--page {
+  --ios-nav-h: 64px;
+}
+
+:root[data-ui="phone"] .ios-screen--page .ios-scroll:has(> .ios-large-title) {
+  padding-top: var(--ios-nav-top);
+}
+
+:root[data-ui="phone"] .ios-screen--page .ios-large-title {
+  margin: 10px 18px 8px;
+  letter-spacing: -0.01em;
+}
+
+:root[data-ui="phone"] .ios-large-subtitle,
+:root[data-ui="phone"] .ios-prompt {
+  margin: -4px 16px 12px;
+  font-size: 15px;
+  color: var(--fg-muted);
+}
+
+:root[data-ui="phone"] :is(.ios-search-slot, .ios-control-slot) {
+  padding: 0 16px 14px;
+}
+
+/* The search bar. */
+:root[data-ui="phone"] .ios-search {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+:root[data-ui="phone"] .ios-search-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--ios-fill);
+  color: var(--fg-muted);
+  cursor: text;
+}
+
+:root[data-ui="phone"] .ios-search-field > svg {
+  flex: none;
+}
+
+:root[data-ui="phone"] .ios-search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+:root[data-ui="phone"] .ios-search-field input::placeholder {
+  color: var(--fg-muted);
+}
+
+:root[data-ui="phone"] .ios-search-field input::-webkit-search-cancel-button,
+:root[data-ui="phone"] .ios-search-field input::-webkit-search-decoration {
+  display: none;
+  -webkit-appearance: none;
+}
+
+:root[data-ui="phone"] .ios-search-clear {
+  --ios-clear-x: var(--bg);
+  flex: none;
+  display: inline-flex;
+  margin-right: -4px;
+  padding: 6px;
+  border: none;
+  background: none;
+  color: var(--fg-faint);
+  cursor: pointer;
+}
+
+:root[data-ui="phone"] .ios-search-cancel {
+  flex: none;
+  max-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: none;
+  color: var(--ios-tint);
+  font: inherit;
+  font-size: 17px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: max-width 0.3s var(--ios-ease), padding 0.3s var(--ios-ease), opacity 0.2s ease;
+  cursor: pointer;
+}
+
+:root[data-ui="phone"] .ios-search.is-active .ios-search-cancel {
+  max-width: 90px;
+  padding-left: 12px;
+  opacity: 1;
+}
+
+/* The segmented control. */
+:root[data-ui="phone"] .ios-segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--seg-n), minmax(0, 1fr));
+  height: 32px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--ios-fill);
+}
+
+:root[data-ui="phone"] .ios-segmented-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--seg-n));
+  border-radius: 7px;
+  background: var(--ios-thumb);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  transform: translateX(calc(100% * var(--seg-i)));
+  transition: transform 0.3s var(--ios-ease);
+}
+
+:root[data-ui="phone"] .ios-segment {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  border: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+:root[data-ui="phone"] .ios-segment.is-selected {
+  font-weight: 600;
+}
+
+:root[data-ui="phone"] .ios-segment-count {
+  margin-left: 4px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The inset grouped list. */
+:root[data-ui="phone"] .ios-section {
+  margin: 0 16px 22px;
+}
+
+:root[data-ui="phone"] :is(.ios-section-header, .ios-section-footer) {
+  padding: 0 16px 6px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+:root[data-ui="phone"] .ios-section-header {
+  text-transform: uppercase;
+}
+
+:root[data-ui="phone"] .ios-section-footer {
+  padding-top: 6px;
+}
+
+:root[data-ui="phone"] .ios-list {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ios-cell);
+}
+
+:root[data-ui="phone"] .ios-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  transition: background-color 0.35s ease;
+}
+
+:root[data-ui="phone"] button.ios-row {
+  cursor: pointer;
+}
+
+:root[data-ui="phone"] button.ios-row:active {
+  background: var(--ios-pressed);
+  transition: none;
+}
+
+:root[data-ui="phone"] .ios-list--icons .ios-row {
+  min-height: 60px;
+}
+
+:root[data-ui="phone"] .ios-row + .ios-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  border-top: 0.5px solid var(--ios-separator);
+}
+
+:root[data-ui="phone"] .ios-list--icons .ios-row + .ios-row::before {
+  left: 62px;
+}
+
+:root[data-ui="phone"] .ios-row-icon {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 34px;
+}
+
+/* A row's icon on igni's neutral tile (IosTile): 36 pt, so a list of
+   them starts its separators a little further in. */
+:root[data-ui="phone"] .ios-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border-soft, var(--ios-separator));
+  color: var(--fg-muted);
+}
+
+:root[data-ui="phone"] .ios-tile svg {
+  width: 17px;
+  height: 17px;
+}
+
+:root[data-ui="phone"] .ios-row-icon:has(> .ios-tile) {
+  width: 36px;
+}
+
+:root[data-ui="phone"] .ios-list--icons:has(.ios-tile) .ios-row + .ios-row::before {
+  left: 64px;
+}
+
+:root[data-ui="phone"] .ios-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+:root[data-ui="phone"] :is(.ios-row-title, .ios-row-subtitle) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-ui="phone"] .ios-row-subtitle {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+:root[data-ui="phone"] .ios-row-detail {
+  flex: none;
+  color: var(--fg-muted);
+}
+
+:root[data-ui="phone"] .ios-chevron-row {
+  flex: none;
+  color: var(--fg-faint);
+  opacity: 0.55;
+}
+
+:root[data-ui="phone"] .ios-list-note {
+  margin: -10px 16px 20px;
+  font-size: 13px;
+  color: var(--fg-muted);
+  text-align: center;
+}
+
+:root[data-ui="phone"] .ios-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 72px 32px;
+  font-size: 15px;
+  color: var(--fg-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+:root[data-ui="phone"] .ios-empty--short {
+  padding: 24px 32px 32px;
+}
+
+:root[data-ui="phone"] .ios-empty strong {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+:root[data-ui="phone"] .ios-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid var(--ios-fill-strong);
+  border-top-color: var(--fg-muted);
+  border-radius: 50%;
+  animation: ios-spin 0.8s linear infinite;
+}
+
+@keyframes ios-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The switch. */
+:root[data-ui="phone"] .ios-switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  background: var(--ios-fill-strong);
+  transition: background-color 0.25s ease;
+  cursor: pointer;
+}
+
+:root[data-ui="phone"] .ios-switch[aria-checked="true"] {
+  background: #34c759;
+}
+
+:root[data-ui="phone"] .ios-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06);
+  transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.4, 1.2);
+}
+
+:root[data-ui="phone"] .ios-switch[aria-checked="true"] .ios-switch-knob {
+  transform: translateX(20px);
+}
+
+/* The navigation stack. */
+:root[data-ui="phone"] .ios-stack {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+:root[data-ui="phone"] .ios-page {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  transition: transform 0.34s var(--ios-ease);
+}
+
+:root[data-ui="phone"] .ios-page:is(.is-top, .is-leaving) {
+  box-shadow: -2px 0 18px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-ui="phone"] .ios-page.is-under {
+  transform: translateX(-30%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.34s var(--ios-ease), visibility 0s linear 0.34s;
+}
+
+:root[data-ui="phone"] .ios-page.is-revealing {
+  transform: none;
+  pointer-events: none;
+}
+
+:root[data-ui="phone"] .ios-page.is-leaving {
+  transform: translateX(100%);
+  pointer-events: none;
+}
+
+:root[data-ui="phone"] .ios-page.is-entering {
+  animation: ios-push-in 0.34s var(--ios-ease);
+}
+
+@keyframes ios-push-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* A sheet: rises from the bottom over a dimmed screen, stops below the
+   status bar, and goes back down the way it came. */
+:root[data-ui="phone"] .ios-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.4);
+  animation: ios-fade-in 0.32s ease;
+}
+
+:root[data-ui="phone"] .ios-sheet-overlay.is-closing {
+  animation: ios-fade-out 0.32s ease forwards;
+}
+
+:root[data-ui="phone"] .ios-sheet {
+  position: absolute;
+  top: calc(var(--safe-top) + 10px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px 14px 0 0;
+  background: var(--bg);
+  animation: ios-sheet-up 0.32s var(--ios-ease);
+  transition: transform 0.3s var(--ios-ease);
+}
+
+:root[data-ui="phone"] .ios-sheet-overlay.is-closing .ios-sheet {
+  animation: ios-sheet-down 0.32s var(--ios-ease) forwards;
+}
+
+:root[data-ui="phone"] .ios-sheet .ios-screen {
+  --ios-nav-top: 8px;
+}
+
+:root[data-ui="phone"] .ios-sheet-grabber {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  z-index: 5;
+  width: 36px;
+  height: 5px;
+  margin-left: -18px;
+  border-radius: 3px;
+  background: var(--fg-faint);
+  opacity: 0.45;
+}
+
+:root[data-ui="phone"] .ios-sheet-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+:root[data-ui="phone"] .ios-sheet-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px calc(10px + var(--safe-bottom));
+  border-top: 0.5px solid var(--ios-separator);
+  background: var(--ios-material);
+  -webkit-backdrop-filter: var(--ios-blur);
+  backdrop-filter: var(--ios-blur);
+}
+
+:root[data-ui="phone"] .ios-toolbar-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: none;
+  border-radius: 22px;
+  background: none;
+  color: var(--ios-tint);
+  cursor: pointer;
+}
+
+:root[data-ui="phone"] .ios-toolbar-icon:disabled {
+  color: var(--fg-faint);
+  opacity: 0.45;
+}
+
+:root[data-ui="phone"] .ios-prominent {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0 18px;
+  overflow: hidden;
+  border: none;
+  border-radius: 25px;
+  background: var(--fg);
+  color: var(--bg);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:root[data-ui="phone"] .ios-prominent:disabled {
+  opacity: 0.4;
+}
+
+@keyframes ios-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes ios-sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes ios-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ios-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
