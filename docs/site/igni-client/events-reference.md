@@ -234,7 +234,7 @@ Wire type `error`.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `code` | `str` | `''` | A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran); `edit_refused` when an answer's `edited_args` were refused (the request is not editable, the arguments do not fit the tool, or the rules refuse the edited call; nothing was answered and the request keeps waiting). Empty for every other error; other values may appear, treat them as unknown. |
+| `code` | `str` | `''` | A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran); `edit_refused` when an answer's `edited_args` were refused (the request is not editable, the arguments do not fit the tool, or the rules refuse the edited call; nothing was answered and the request keeps waiting); `signature_required` when an answer allowed a request at or above its `signed_from_tier`, which only a decision signed on the person's phone allows (a window may still reject it; nothing was answered and the request keeps waiting). Empty for every other error; other values may appear, treat them as unknown. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
@@ -308,6 +308,7 @@ Wire type `hitl_request`.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `action_digest` | `str` | `''` | The exact call this request approves: lowercase hex SHA-256 of the RFC 8785 canonical JSON of `{"tool": tool_name, "input": tool_args}`. The call is refused if it would run with other arguments than the ones approved (an answer's `edited_args` are the ones approved). Empty on a request raised by an igni from before it. |
 | `agent_path` | `list[str]` | `[]` | The chain of agents that made the call, outermost first. Empty (or one entry) for the main agent; for example `["architect", "reviewer"]` when a reviewer started by an architect asked. |
 | `details` | `str` | `''` | Why approval is being asked, for the person; empty when there is no reason given. |
 | `details_pending` | `bool` | `False` | True when `details` is still being written; it arrives later in a `requirement_details` message. Show a placeholder until then. |
@@ -315,8 +316,12 @@ Wire type `hitl_request`.
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `friendly_name` | `str` | `''` | A human-readable name for the tool, for display; empty when there is none. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
+| `nonce` | `str` | `''` | 16 random bytes, base64url without padding, new for every request. Empty on a request raised by an igni from before it. |
+| `policy_etag` | `str \| None` | `None` | Which group pack the request was raised under: the pack's ETag, or when it came without one the SHA-256 hex of its `approvals` section as RFC 8785 canonical JSON. Null without a pack. |
 | `requirement_id` | `str` | `''` | The request's id; quote it in the answer. |
 | `session_id` | `str` | `''` | The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular. |
+| `signed_from_tier` | `int \| None` | `None` | From which tier the organisation's group pack wants a decision signed on the person's phone (`approvals.require_signed_from_tier`). Fixed when the request is raised, as `tier` is. A request published to DocChain carries it, and DocChain refuses an unsigned decision on it from that tier up. From that tier up igni allows the call only on a decision signed on the phone, read from DocChain: a window's `confirm` is refused with `signature_required`, and its `reject` still stops the call, so a window shows the person their phone in place of its approve button. Null: no tier needs a signature. |
+| `tier` | `int` | `1` | How much the call matters, 1 (least) to 3, from the organisation's group pack (`approvals.tiers`, the first rule that matches). A label only: it never changes whether a call is asked. Fixed when the request is raised; a later pack does not move it. |
 | `tool_args` | `dict[str, JsonValue]` | `{}` | The arguments the tool would be called with. |
 | `tool_name` | `str` | `''` | The tool's name, as the model called it. |
 | `type` | `Literal['hitl_request']` | `'hitl_request'` | always `'hitl_request'`. Always `hitl_request`: what kind of message this is. |
