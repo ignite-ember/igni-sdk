@@ -960,6 +960,8 @@ export interface Requirement {
   editable?: boolean;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
   event_seq?: number;
+  /** When igni stops waiting for an answer, in Unix seconds: when the request was raised plus the `ttl_seconds` of the organisation's tier rule that matched it (`approvals.tiers`), or 24 hours where the group pack sends requests to DocChain and the rule gives none. Then the request is declined as if nobody answered: the call does not run, and every window is told it is resolved. Fixed when the request is raised. Null: it waits until it is answered. */
+  expires_at?: number | null;
   /** A human-readable name for the tool, for display; empty when there is none. */
   friendly_name?: string;
   /** Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. */
@@ -3087,6 +3089,8 @@ export interface StatusUpdate {
   cloud_name?: string;
   /** The igni cloud organisation signed in to; empty when not signed in. */
   cloud_org?: string;
+  /** The name of the person's further cloud space this igni runs in, as their session was issued with it; empty on a desktop, in the person's own cloud VM and in an app's. */
+  cloud_space?: string;
   /** Tokens the conversation currently takes up in the model's context. */
   context_tokens?: number;
   /** The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. */
