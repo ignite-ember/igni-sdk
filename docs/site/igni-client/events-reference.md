@@ -314,6 +314,7 @@ Wire type `hitl_request`.
 | `details_pending` | `bool` | `False` | True when `details` is still being written; it arrives later in a `requirement_details` message. Show a placeholder until then. |
 | `editable` | `bool` | `False` | True when the answer may carry `edited_args`: the call is the agent's own and its arguments are not the question itself. The edit is checked against the tool's argument schema and the permission rules when it is sent. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
+| `expires_at` | `int \| None` | `None` | When igni stops waiting for an answer, in Unix seconds: when the request was raised plus the `ttl_seconds` of the organisation's tier rule that matched it (`approvals.tiers`), or 24 hours where the group pack sends requests to DocChain and the rule gives none. Then the request is declined as if nobody answered: the call does not run, and every window is told it is resolved. Fixed when the request is raised. Null: it waits until it is answered. |
 | `friendly_name` | `str` | `''` | A human-readable name for the tool, for display; empty when there is none. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
 | `nonce` | `str` | `''` | 16 random bytes, base64url without padding, new for every request. Empty on a request raised by an igni from before it. |
@@ -463,6 +464,7 @@ Wire type `status_update`.
 | `cloud_email` | `str` | `''` | The signed-in account's email address; empty when not signed in. |
 | `cloud_name` | `str` | `''` | The signed-in account's display name. Empty until igni has fetched it; show `cloud_email` meanwhile. |
 | `cloud_org` | `str` | `''` | The igni cloud organisation signed in to; empty when not signed in. |
+| `cloud_space` | `str` | `''` | The name of the person's further cloud space this igni runs in, as their session was issued with it; empty on a desktop, in the person's own cloud VM and in an app's. |
 | `context_tokens` | `int` | `0` | Tokens the conversation currently takes up in the model's context. |
 | `event_seq` | `int` | `0` | The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni. |
 | `id` | `str` | `''` | Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied. |
