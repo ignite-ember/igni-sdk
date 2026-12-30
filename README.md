@@ -1,7 +1,7 @@
 # igni SDKs
 
 What you build on igni with: a service, an extension, or a program that
-drives an igni. Six packages, one version, released together
+drives an igni. Nine packages, one version, released together
 ([docs/PUBLISHING_THE_SDKS.md](docs/PUBLISHING_THE_SDKS.md)).
 
 | Package | Registry | Source | For |
@@ -12,6 +12,9 @@ drives an igni. Six packages, one version, released together
 | `@ignite-ember/extension-bridge` | npmjs | [`packages/extension-bridge`](packages/extension-bridge) | an extension's page: `connect()`, RPC, navigation, theme |
 | `@ignite-ember/ui-react` | npmjs | [`packages/ui-react`](packages/ui-react) | the React components under the compatibility floor |
 | `@ignite-ember/ui-css` | npmjs | [`clients/ui`](clients/ui) | the stylesheet `@ignite-ember/ui-react` is drawn with |
+| `@ignite-ember/ui-phone` | npmjs | [`packages/ui-phone`](packages/ui-phone) | the iOS controls igni mobile is drawn with, for an extension's page on a phone |
+| `@ignite-ember/igni-client` | npmjs | [`packages/igni-client`](packages/igni-client) | the TypeScript client for a program driving an igni from outside |
+| `@ignite-ember/chat-react` | npmjs | [`packages/chat-react`](packages/chat-react) | igni's chat and screens as React components for a host's own app |
 
 Start with [Your first extension](docs/YOUR_FIRST_EXTENSION.md); the
 examples it builds are in [`examples/`](examples).
