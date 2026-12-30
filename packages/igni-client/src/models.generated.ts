@@ -695,6 +695,8 @@ export interface ExtensionMenuEntry {
 export interface ExtensionPage {
   /** The file, relative to the extension's `origin`, the page loads. */
   entry?: string;
+  /** The page's picture where igni lists it: the manifest's SVG as a `data:image/svg+xml` URL, to be drawn as an image only (its shape, in the colour around it). Empty when the manifest names none or the file cannot be used. */
+  icon?: string;
   /** The page's kind, a reverse-DNS name unique across extensions, e.g. `com.example.notes`. */
   kind: string;
   /** The page's title, for a person. */

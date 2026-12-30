@@ -768,6 +768,8 @@ class ExtensionPage(Model):
 
     entry: str = "index.html"
     """The file, relative to the extension's `origin`, the page loads."""
+    icon: str = ""
+    """The page's picture where igni lists it: the manifest's SVG as a `data:image/svg+xml` URL, to be drawn as an image only (its shape, in the colour around it). Empty when the manifest names none or the file cannot be used."""
     kind: str
     """The page's kind, a reverse-DNS name unique across extensions, e.g. `com.example.notes`."""
     label: str

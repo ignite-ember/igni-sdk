@@ -2617,7 +2617,9 @@ class IgniSessions:
         envelope. Right after the answer, every approval the session is
         waiting on is shown again (a `run_paused` carrying its
         `hitl_request` items), since a client that reloaded lost its
-        dialog; a run igni was continuing when it stopped is reported with
+        dialog, and what was decided in DocChain on its asks meanwhile is
+        read, which settles an ask that was decided as if a window had
+        answered it; a run igni was continuing when it stopped is reported with
         an `info`, and a sub-agent's interrupted run is continued, which
         streams as any run does. Each of those messages carries this
         request's `id`, and a `stream_end` of that `id` ends them.

@@ -1704,6 +1704,7 @@ A page an extension contributes to the client.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `entry` | `str` | `'index.html'` | The file, relative to the extension's `origin`, the page loads. |
+| `icon` | `str` | `''` | The page's picture where igni lists it: the manifest's SVG as a `data:image/svg+xml` URL, to be drawn as an image only (its shape, in the colour around it). Empty when the manifest names none or the file cannot be used. |
 | `kind` | `str` | required | The page's kind, a reverse-DNS name unique across extensions, e.g. `com.example.notes`. |
 | `label` | `str` | required | The page's title, for a person. |
 | `sidebar` | `bool` | `False` | Whether the page is listed in the sidebar. |
