@@ -7,11 +7,25 @@ run summary. Releases before 0.2.2 predate this file.
 
 ## Unreleased
 
+## 0.13.0 — 2026-12-30
+
+A minor release: a person's spaces in `igni-client`, the fields an ask gained, and igni mobile's phone controls as a package of their own.
+
+### `@ignite-ember/ui-phone` (new)
+
+- igni mobile's iOS controls for an extension's page on a phone: screen, stack, grouped list and rows, search field, segmented control, switch and tile, with their stylesheet. Nothing applies until a page opts in with `data-ui="phone"`.
+
+### `@ignite-ember/extension-bridge`
+
+- **`surface`** says what frames the page: `"phone"` in igni mobile, `"desktop"` everywhere else.
+
 ### `igni-client` (Python and TypeScript)
 
 - **A person's spaces:** `CloudIgni.spaces()` lists the cloud machines a person keeps, their default one first, and `CloudIgni.space(id, auth=person)` is the `Fleet` that connects to one. `Fleet` and `Fleet.from_server` (`fromServer`) take `space` too. `producer`, and a `Fleet` without `space`, stay the default space. It needs an igni server that lists `spaces` and a Fleet gateway that reads `space=<id>`; with an older igni server `spaces()` is empty.
 - **In a further space**, `igni.sign_in()` signs in that space's VM, `igni.commands` targets it, and `igni.me()` raises `NotSupported`, since the gateway describes the default one only.
 - **Testing:** `fake.add_space()`, `gateway.spaces` and `gateway.opened` in Python; `FakeIgni({ spaces })` and `fake.opened` in TypeScript.
+- **An ask's new fields:** the tier from which only a signed decision allows it, and when it expires; and the space a status comes from.
+- **An extension page's icon**, as igni sends it.
 
 ### Contracts
 

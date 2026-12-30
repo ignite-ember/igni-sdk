@@ -1,6 +1,6 @@
 {
   "name": "@ignite-ember/ui-phone",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "igni's phone controls: the iOS screens, lists, search bar and navigation stack igni mobile is drawn with, for an extension's page on a phone.",
   "keywords": [
     "igni",
