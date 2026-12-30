@@ -241,6 +241,11 @@
         },
         {
           "level": 2,
+          "id": "a-person-s-spaces",
+          "title": "A person's spaces"
+        },
+        {
+          "level": 2,
           "id": "where-the-group-runs-igni",
           "title": "Where the group runs igni"
         },

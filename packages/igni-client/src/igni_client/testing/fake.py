@@ -7,7 +7,7 @@ from collections.abc import Callable
 import httpx
 
 from igni_client.auth.tokens import TokenSource
-from igni_client.cloud import Mode
+from igni_client.cloud import Mode, PersonSpace
 from igni_client.models import (
     Cancel,
     CancelLogin,
@@ -78,12 +78,24 @@ class FakeIgni:
         """A `Local` target pointed at this fake."""
         return Local(url=f"ws://127.0.0.1:{self.socket.port}", token=self.local_token)
 
-    def fleet(self, auth: TokenSource) -> Fleet:
-        """A `Fleet` target pointed at this fake as the gateway, its HTTP calls served by the gateway's transport."""
+    def fleet(self, auth: TokenSource, *, space: str | None = None) -> Fleet:
+        """A `Fleet` target pointed at this fake as the gateway, its HTTP calls served by the gateway's transport.
+
+        `space` is the id of one of the person's further spaces (`add_space`).
+        """
         if self.gateway is None:
             raise RuntimeError("FakeIgni(gateway=FakeGateway(...)) plays the gateway")
         http = httpx.AsyncClient(transport=self.gateway.transport())
-        return Fleet(self._gateway_url(), auth=auth, http=http)
+        return Fleet(self._gateway_url(), auth=auth, http=http, space=space)
+
+    def add_space(
+        self, person: str, space_id: str, *, name: str = "", profile: str = "Standard"
+    ) -> PersonSpace:
+        """`person` (`person:<id>`) makes a further space: igni server lists it, and the gateway opens it for them."""
+        server, gateway = self._server(), self.gateway
+        assert gateway is not None  # `_server()` says there is one
+        gateway.spaces[space_id] = person
+        return server.add_space(person, space_id, name=name, profile=profile)
 
     @property
     def server_url(self) -> str:

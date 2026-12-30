@@ -76,6 +76,12 @@ export interface FakeOptions {
   meStatus?: number;
   /** The /v1/me/cloud 200 body (cloud discovery). */
   cloud?: Record<string, unknown>;
+  /**
+   * The person's further spaces: igni server lists them after the default one, and
+   * the gateway opens each with `space=<id>`. `null` plays an igni server older than
+   * spaces, which lists none.
+   */
+  spaces?: Array<{ id: string; name?: string; profile?: string }> | null;
   /** A status to answer /v1/me/cloud with instead of 200. */
   cloudStatus?: number;
   /** Omit `igni_gateway` from discovery (an igni server with no Fleet). */
@@ -133,6 +139,14 @@ interface QueueHold {
   gapMs: number;
 }
 
+/** The gateway's refusal of a space that is not the caller's, whatever the reason. */
+const NOT_YOUR_SPACE = { error: "not_your_space", error_description: "you have no space by that id" };
+
+/** The space a gateway request names (`?space=`), or `null` for the caller's own producer. */
+function spaceIn(url: string | undefined): string | null {
+  return new URL(url ?? "/", "http://gateway.test").searchParams.get("space");
+}
+
 const DEFAULT_ANSWERS: Record<string, Answer> = {
   get_session_id: "s-default",
   list_sessions: { sessions: [{ session_id: "s-1", title: "one" }] },
@@ -164,6 +178,10 @@ export class FakeIgni {
   readonly sockets = new Set<WebSocket>();
   /** Workflow runs, as igni keeps and pushes them. */
   readonly workflows = new FakeWorkflows((ev) => this.broadcast(ev));
+  /** The space each accepted /v1/connect named, in order; "" for the default one. */
+  readonly opened: string[] = [];
+  /** The space each /v1/sign-in named, in order; "" for the default one. */
+  readonly signedInSpaces: string[] = [];
   /** How many connections were accepted. */
   connections = 0;
   /** Every fresh token taken on an open connection, in order. */
@@ -226,6 +244,19 @@ export class FakeIgni {
           return;
         }
       }
+      if (path === "/v1/connect") {
+        const space = spaceIn(req.url);
+        if (space !== null && !this.hasSpace(space)) {
+          const body = JSON.stringify(NOT_YOUR_SPACE);
+          socket.write(
+            `HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\n` +
+              `Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,
+          );
+          socket.destroy();
+          return;
+        }
+        this.opened.push(space ?? "");
+      }
       if (path === "/" && opts.requireToken) {
         const protocols = String(req.headers["sec-websocket-protocol"] ?? "");
         if (!protocols.includes(`igni-token.${opts.requireToken}`)) {
@@ -245,6 +276,10 @@ export class FakeIgni {
 
   private get saysExpiry(): boolean {
     return this.opts.lifetime !== undefined && this.opts.reauth !== false;
+  }
+
+  private hasSpace(id: string): boolean {
+    return (this.opts.spaces ?? []).some((space) => space.id === id);
   }
 
   private takes(token: string): boolean {
@@ -625,7 +660,7 @@ export class FakeIgni {
       return this.cloud(res);
     }
     if (path === "/v1/sign-in") {
-      return this.signIn(res);
+      return this.signIn(res, spaceIn(req.url));
     }
     if (path === "/v1/commands") {
       return this.commands(res);
@@ -759,7 +794,26 @@ export class FakeIgni {
       events_owner: "local",
       group: { id: "g1", name: "Eng" },
       producer: "person:p1",
+      ...(this.opts.spaces === null ? {} : { spaces: this.spaceRows() }),
     };
+  }
+
+  /** The person's spaces as igni server lists them: their default one first. */
+  private spaceRows(): Ev[] {
+    const row = (id: string, name: string, profile: string, isDefault: boolean): Ev => ({
+      id,
+      name,
+      is_default: isDefault,
+      producer: isDefault ? "person:p1" : `space:${id}`,
+      profile: { id: `p-${profile.toLowerCase()}`, name: profile },
+      profile_note: null,
+      created_at: "2026-01-01T00:00:00Z",
+      last_used_at: null,
+    });
+    return [
+      row("default-p1", "Default", "Standard", true),
+      ...(this.opts.spaces ?? []).map((s) => row(s.id, s.name ?? s.id, s.profile ?? "Standard", false)),
+    ];
   }
 
   private cloud(res: ServerResponse): void {
@@ -771,15 +825,21 @@ export class FakeIgni {
     this.json(res, this.opts.cloud ?? this.defaultCloud());
   }
 
-  private signIn(res: ServerResponse): void {
+  private signIn(res: ServerResponse, space: string | null): void {
+    if (space !== null && !this.hasSpace(space)) {
+      res.writeHead(403, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(NOT_YOUR_SPACE));
+      return;
+    }
     if (this.opts.signInStatus && this.opts.signInStatus !== 200) {
       res.writeHead(this.opts.signInStatus, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ error: "group_local_only", detail: "local only" }));
       return;
     }
+    this.signedInSpaces.push(space ?? "");
     this.json(
       res,
-      this.opts.signedIn ?? { producer: "person:p1", node: "n1", how: "cold", credential: { state: "ready" } },
+      this.opts.signedIn ?? { producer: space === null ? "person:p1" : `space:${space}`, node: "n1", how: "cold", credential: { state: "ready" } },
     );
   }
 

@@ -110,7 +110,9 @@ class IgniClient(IgniApi):
         """Who the gateway says this client is — producer, organisation, group — and its VM's state.
 
         It is the gateway's HTTP API, not igni's socket: it works before the
-        client is opened, and never wakes the VM (`Me.vm`).
+        client is opened, and never wakes the VM (`Me.vm`). `NotSupported`
+        for a local igni, and in one of a person's further spaces, which the
+        gateway does not describe.
         """
         require_fleet(self.target, "me")
         return await self.commands.me()

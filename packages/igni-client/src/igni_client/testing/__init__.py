@@ -27,7 +27,8 @@ sign-in; Fleet's queue: `hold_next(frames)`, `answer_busy(path, body)`,
 `queued_lines`, `offered`) and `fake.server`, igni server's discovery in front of it
 (`mode`, `events_owners`; `fake.server_url` and `fake.server_http()` for
 `discover()` and `Fleet.from_server()`, `fake.set_mode(mode)` as an admin
-sets it). `sample(T)` is a valid value of any of
+sets it, `fake.add_space(person, id)` as a person makes a further space;
+`fake.gateway.opened` says which producer each connection reached). `sample(T)` is a valid value of any of
 igni-client's types, for an answer a test does not care to write out.
 """
 

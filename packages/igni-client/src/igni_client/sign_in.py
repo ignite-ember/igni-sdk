@@ -60,7 +60,7 @@ class SignedIn(BaseModel):
 
 
 async def sign_in(fleet: Fleet) -> SignedIn:
-    """Sign the person `fleet` connects as in to the igni in their VM.
+    """Sign the person `fleet` connects as in to the igni in their VM: their space's, when it names one.
 
     Raises `GroupIsLocalOnly` when the person's group runs igni only on the
     desktop (`403 group_local_only`), `NotAllowed` for an app or space
@@ -68,7 +68,7 @@ async def sign_in(fleet: Fleet) -> SignedIn:
     refused session, and `Unavailable` when the gateway is busy, could not
     wake the VM, or cannot be reached.
     """
-    response = await fleet.request("POST", SIGN_IN_PATH)
+    response = await fleet.request("POST", fleet.in_space(SIGN_IN_PATH, fleet.space))
     if response.status_code != 200:
         raise GatewayRefusal.of(response).error()
     try:

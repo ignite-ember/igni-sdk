@@ -8,6 +8,11 @@ igni server and the desktop are tested against too. An igni server older
 than the endpoint answers `404`; its `igni_gateway` (in
 `/.well-known/openid-configuration`) is then all there is to go on.
 
+An igni server that lets people keep several cloud machines lists them too
+(`CloudIgni.spaces()`): the default one, which the other fields describe,
+and further ones, each its own VM. `CloudIgni.space(id)` is the `Fleet` to
+connect to one with.
+
 What the answer says is entitlement, not the VM's live state: the
 gateway's `GET /v1/me` says that (`Me.vm`), and never wakes the VM.
 """
@@ -15,11 +20,20 @@ gateway's `GET /v1/me` says that (`Me.vm`), and never wakes the VM.
 from __future__ import annotations
 
 import os
-from typing import Any, Literal, get_args
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Literal, get_args
 from urllib.parse import urlsplit
 
 import httpx
-from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    ValidationError,
+    field_validator,
+    model_serializer,
+)
 
 from igni_client.auth.server import IgniServer
 from igni_client.auth.tokens import TokenSource
@@ -32,6 +46,9 @@ from igni_client.errors import (
     NotSupported,
     Unavailable,
 )
+
+if TYPE_CHECKING:
+    from igni_client.targets import Fleet
 
 #: Whether the person has a cloud igni they may use from the desktop.
 CloudState = Literal["available", "unavailable"]
@@ -64,6 +81,38 @@ class CloudGroup(BaseModel):
     name: str = ""
 
 
+class SpaceProfile(BaseModel):
+    """The VM profile a space runs on, for display."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str = ""
+
+
+class PersonSpace(BaseModel):
+    """One of a person's spaces: a cloud machine of their own.
+
+    Not an app's `Space` (`igni_client.auth.spaces`), which is one of an
+    app's end users. Fields igni server adds later are kept in `model_extra`.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str = ""
+    #: The VM the person always had, `person:<id>`; every other is `space:<id>`.
+    is_default: bool = False
+    #: The gateway's producer id for this space's VM.
+    producer: str = ""
+    #: The VM profile it runs on.
+    profile: SpaceProfile | None = None
+    #: Why it runs on another profile than the one picked for it, or `None`.
+    profile_note: str | None = None
+    created_at: datetime | None = None
+    last_used_at: datetime | None = None
+
+
 class CloudIgni(BaseModel):
     """What igni server says of a person's cloud igni (`GET /v1/me/cloud`).
 
@@ -73,7 +122,7 @@ class CloudIgni(BaseModel):
     Fields igni server adds later are kept in `model_extra`.
     """
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", serialize_by_alias=True)
 
     cloud: CloudState = "unavailable"
     #: Why it is unavailable — `fleet_not_configured`, `group_local_only`,
@@ -86,6 +135,17 @@ class CloudIgni(BaseModel):
     group: CloudGroup | None = None
     #: The gateway's producer id for the person (`person:<id>`); empty from an older server.
     producer: str = ""
+    #: The person's spaces as igni server listed them, or `None` from one older than
+    #: spaces, which sends none. Read them with `spaces()`.
+    space_list: list[PersonSpace] | None = Field(default=None, alias="spaces")
+
+    @model_serializer(mode="wrap")
+    def _as_sent(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """The answer as igni server sends it: no `spaces` where it sent none."""
+        body: dict[str, Any] = handler(self)
+        if self.space_list is None:
+            body.pop("spaces", None)
+        return body
 
     @field_validator("cloud", mode="before")
     @classmethod
@@ -111,6 +171,51 @@ class CloudIgni(BaseModel):
     def allows_local(self) -> bool:
         """Whether the group lets the person run igni on their own computer."""
         return self.mode != "cloud"
+
+    def spaces(self) -> list[PersonSpace]:
+        """The person's spaces, their default one first; none from an igni server older than spaces.
+
+        The default space is the igni `producer` names, which a `Fleet` with
+        no `space` reaches, whatever igni server's version.
+        """
+        return list(self.space_list or ())
+
+    def space(
+        self,
+        space_id: str,
+        *,
+        auth: TokenSource,
+        http: httpx.AsyncClient | None = None,
+        allow_http: bool | None = None,
+    ) -> Fleet:
+        """The `Fleet` that connects to the person's space with the id `space_id`.
+
+        `auth` is the person `discover()` asked for. The default space's id
+        gives the `Fleet` that `Fleet.from_server` does; another's names it
+        to the gateway (`space=<id>`), which opens it for its owner alone.
+        Nothing is woken until a client connects.
+
+        Raises what connecting would when the person has no cloud igni to
+        use (`refusal()`), `NotSupported` when igni server is older than
+        spaces, and `NotAllowed` when it did not list `space_id`: ask
+        `discover()` again for a space made since. `http` and `allow_http`
+        are as in `Fleet.from_server`.
+        """
+        from igni_client.targets import Fleet  # targets reads this module
+
+        allowed = insecure_gateway_allowed() if allow_http is None else allow_http
+        gateway = checked_gateway(self, allow_http=allowed)
+        if self.space_list is None:
+            raise NotSupported(
+                "igni server is older than spaces: the person has one cloud igni, "
+                "which Fleet.from_server() reaches"
+            )
+        chosen = next((space for space in self.space_list if space.id == space_id), None)
+        if chosen is None:
+            raise NotAllowed(f"igni server lists no space {space_id!r} of the person's")
+        fleet = Fleet(gateway, auth=auth, http=http, space=None if chosen.is_default else chosen.id)
+        fleet.discovered = self
+        return fleet
 
     def refusal(self) -> IgniClientError | None:
         """What connecting to the cloud igni would raise, or `None` when it is available."""
@@ -272,6 +377,8 @@ __all__ = [
     "EventsOwner",
     "EventsOwnerRequest",
     "Mode",
+    "PersonSpace",
+    "SpaceProfile",
     "checked_gateway",
     "discover",
     "insecure_gateway_allowed",

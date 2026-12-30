@@ -28,7 +28,14 @@ from igni_client.auth.tokens import TokenSource
 from igni_client.backoff import Backoff
 from igni_client.calls import Call
 from igni_client.client import IgniClient
-from igni_client.cloud import CloudGroup, CloudIgni, discover, set_events_owner
+from igni_client.cloud import (
+    CloudGroup,
+    CloudIgni,
+    PersonSpace,
+    SpaceProfile,
+    discover,
+    set_events_owner,
+)
 from igni_client.commands import (
     CommandFinished,
     CommandOutput,
@@ -112,6 +119,8 @@ __all__ = [
     "set_events_owner",
     "CloudIgni",
     "CloudGroup",
+    "PersonSpace",
+    "SpaceProfile",
     "SignedIn",
     "VmState",
     # Who

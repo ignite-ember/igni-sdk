@@ -10,6 +10,7 @@ import {
   GroupIsLocalOnly,
   IgniClientError,
   NotAllowed,
+  NotSupported,
   Unavailable,
   reasonToken,
 } from "./errors.js";
@@ -267,8 +268,17 @@ export class Commands {
 
   constructor(private readonly fleet: Fleet) {}
 
-  /** Who this client is to the gateway. */
+  /**
+   * Who this client is to the gateway. Throws `NotSupported` for a `Fleet` in one of
+   * the person's further spaces: the gateway answers only for their default one.
+   */
   async me(): Promise<Me> {
+    if (this.fleet.space) {
+      throw new NotSupported(
+        "the gateway's /v1/me describes the person's default space, not " +
+          `${this.fleet.describe()}; ask a Fleet without a space`,
+      );
+    }
     const response = await this.fleet.request("GET", "/v1/me");
     if (response.status !== 200) {
       throw await gatewayError(response);
@@ -284,11 +294,16 @@ export class Commands {
     return this.cachedMe;
   }
 
-  /** Start `command` in a VM — this producer's own unless `producer` (`kind:id`) names another. */
+  /**
+   * Start `command` in a VM — this producer's own unless `producer` (`kind:id`) names
+   * another. In one of a person's further spaces, that space's VM is this producer's
+   * own; igni server decides who may run commands there, and refuses with `NotAllowed`.
+   */
   async run(command: string, opts: { timeoutS?: number; producer?: string } = {}): Promise<CommandRun> {
     const timeoutS = opts.timeoutS ?? 600;
     checkCommand(command, timeoutS);
-    const producer = opts.producer ?? (this.cachedMe ?? (await this.me())).producer;
+    const own = this.fleet.space ? `space:${this.fleet.space}` : undefined;
+    const producer = opts.producer ?? own ?? (this.cachedMe ?? (await this.me())).producer;
     const request: CommandRequest = { producer: parseProducer(producer), command, timeout_s: timeoutS };
     return new CommandRun(this.fleet, request, await this.fleet.auth.token());
   }
