@@ -7713,7 +7713,7 @@
       "package": "extension-bridge",
       "slug": "reference-the-wire",
       "title": "The wire",
-      "description": "Reference: BRIDGE_VERSION, LaunchParams, ExtensionSettings, RpcArgs, LocationState, HelloMessage… — signatures and JSDoc, read from the source.",
+      "description": "Reference: BRIDGE_VERSION, LaunchParams, ExtensionSettings, RpcArgs, LocationState, Surface… — signatures and JSDoc, read from the source.",
       "category": "reference",
       "order": 19,
       "file": "extension-bridge/reference-the-wire.md",
@@ -7742,6 +7742,11 @@
           "level": 2,
           "id": "locationstate",
           "title": "LocationState"
+        },
+        {
+          "level": 2,
+          "id": "surface",
+          "title": "Surface"
         },
         {
           "level": 2,
