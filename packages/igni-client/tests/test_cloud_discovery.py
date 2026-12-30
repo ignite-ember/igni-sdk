@@ -27,6 +27,8 @@ from igni_client import (
     NotAllowed,
     NotSupported,
     Person,
+    PersonSpace,
+    SpaceProfile,
     Unavailable,
     discover,
     set_events_owner,
@@ -71,7 +73,11 @@ def fake_server(**settings: Any) -> FakeServer:
 
 
 def test_the_model_s_fields_are_the_contract_s_required_fields() -> None:
-    assert set(CloudIgni.model_fields) == set(DEFS["CloudDiscovery"]["required"])
+    named = {field.alias or name for name, field in CloudIgni.model_fields.items()}
+    assert named == set(DEFS["CloudDiscovery"]["properties"])
+    assert named - {"spaces"} == set(DEFS["CloudDiscovery"]["required"])
+    assert set(PersonSpace.model_fields) == set(DEFS["Space"]["required"])
+    assert set(SpaceProfile.model_fields) == set(DEFS["SpaceProfile"]["required"])
     assert set(CloudGroup.model_fields) == set(DEFS["Group"]["required"])
     assert set(EventsOwnerRequest.model_fields) == set(DEFS["EventsOwnerRequest"]["required"])
 
@@ -314,6 +320,7 @@ async def test_discover_asks_with_the_person_s_session_and_reads_the_answer() ->
         events_owner="local",
         group=CloudGroup(id="g-engineering", name="Engineering"),
         producer="person:u-ada",
+        spaces=server.spaces_of("person:u-ada"),
     )
     [asked] = server.calls
     assert (asked.method, asked.url.path) == ("GET", "/v1/me/cloud")

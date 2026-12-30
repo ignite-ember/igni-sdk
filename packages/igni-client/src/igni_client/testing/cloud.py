@@ -3,12 +3,14 @@
 What `discover()` and `Fleet.from_server()` ask igni server, answered as
 `contracts/cloud-discovery.schema.json` says: entitlement by the group's
 mode, the gateway's address, and who pulls the person's events (one owner
-per person, the person's choice only in `local_and_cloud`).
+per person, the person's choice only in `local_and_cloud`), with the
+person's spaces: their default one, and those added with `add_space()`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Any
 
@@ -23,9 +25,13 @@ from igni_client.cloud import (
     EventsOwner,
     EventsOwnerRequest,
     Mode,
+    PersonSpace,
+    SpaceProfile,
 )
 
 DISCOVERY_PATH = "/.well-known/openid-configuration"
+#: When the fake's spaces say they were made.
+SPACE_MADE_AT = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 class FakeServer:
@@ -50,6 +56,10 @@ class FakeServer:
         self.fleet_configured = True
         #: Whether igni server has `/v1/me/cloud`; an older one answers `404`.
         self.serves_cloud = True
+        #: Whether igni server lists people's spaces; one older than spaces sends no `spaces`.
+        self.serves_spaces = True
+        #: Each person's further spaces, by `person:<id>` (`add_space`).
+        self.further_spaces: dict[str, list[PersonSpace]] = {}
         #: The group's mode.
         self.mode: Mode = "local_and_cloud"
         self.group: CloudGroup | None = CloudGroup(id="g-engineering", name="Engineering")
@@ -76,7 +86,34 @@ class FakeServer:
             events_owner=self.owner(producer),
             group=self.group,
             producer=producer,
+            spaces=self.spaces_of(producer) if self.serves_spaces else None,
         )
+
+    def add_space(
+        self, producer: str, space_id: str, *, name: str = "", profile: str = "Standard"
+    ) -> PersonSpace:
+        """The person `producer` (`person:<id>`) makes a further space, on the VM profile named `profile`."""
+        space = PersonSpace(
+            id=space_id,
+            name=name or space_id,
+            producer=f"space:{space_id}",
+            profile=SpaceProfile(id=f"p-{profile.lower()}", name=profile),
+            created_at=SPACE_MADE_AT,
+        )
+        self.further_spaces.setdefault(producer, []).append(space)
+        return space
+
+    def spaces_of(self, producer: str) -> list[PersonSpace]:
+        """`producer`'s spaces as igni server lists them: their default one first."""
+        default = PersonSpace(
+            id=f"default-{producer.removeprefix('person:')}",
+            name="Default",
+            is_default=True,
+            producer=producer,
+            profile=SpaceProfile(id="p-standard", name="Standard"),
+            created_at=SPACE_MADE_AT,
+        )
+        return [default, *self.further_spaces.get(producer, [])]
 
     def owner(self, producer: str) -> EventsOwner:
         """Who pulls `producer`'s events: fixed by `local` and `cloud`, chosen in `local_and_cloud`."""

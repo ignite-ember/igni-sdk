@@ -111,6 +111,7 @@ function expose<P extends LaunchParams, S extends ExtensionSettings>(
       return bridge.params;
     },
     settings: bridge.settings,
+    surface: bridge.surface,
     get theme() {
       return bridge.theme;
     },

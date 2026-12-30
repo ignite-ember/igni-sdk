@@ -703,7 +703,7 @@ class ErrorMessage(Event):
     """
 
     code: str = ""
-    """A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran); `edit_refused` when an answer's `edited_args` were refused (the request is not editable, the arguments do not fit the tool, or the rules refuse the edited call; nothing was answered and the request keeps waiting). Empty for every other error; other values may appear, treat them as unknown."""
+    """A word a client can branch on, beside the sentence: `unknown_requirement` when an answer named an approval that is no longer waiting (its run was cancelled or ended, or another client answered it first; nothing ran); `edit_refused` when an answer's `edited_args` were refused (the request is not editable, the arguments do not fit the tool, or the rules refuse the edited call; nothing was answered and the request keeps waiting); `signature_required` when an answer allowed a request at or above its `signed_from_tier`, which only a decision signed on the person's phone allows (a window may still reject it; nothing was answered and the request keeps waiting). Empty for every other error; other values may appear, treat them as unknown."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
     id: str = ""
@@ -768,6 +768,8 @@ class ExtensionPage(Model):
 
     entry: str = "index.html"
     """The file, relative to the extension's `origin`, the page loads."""
+    icon: str = ""
+    """The page's picture where igni lists it: the manifest's SVG as a `data:image/svg+xml` URL, to be drawn as an image only (its shape, in the colour around it). Empty when the manifest names none or the file cannot be used."""
     kind: str
     """The page's kind, a reverse-DNS name unique across extensions, e.g. `com.example.notes`."""
     label: str
@@ -1029,6 +1031,8 @@ class Requirement(Event):
     On the wire: ``hitl_request``.
     """
 
+    action_digest: str = ""
+    """The exact call this request approves: lowercase hex SHA-256 of the RFC 8785 canonical JSON of `{"tool": tool_name, "input": tool_args}`. The call is refused if it would run with other arguments than the ones approved (an answer's `edited_args` are the ones approved). Empty on a request raised by an igni from before it."""
     agent_path: list[str] = Field(default_factory=list)
     """The chain of agents that made the call, outermost first. Empty (or one entry) for the main agent; for example `["architect", "reviewer"]` when a reviewer started by an architect asked."""
     details: str = ""
@@ -1039,14 +1043,24 @@ class Requirement(Event):
     """True when the answer may carry `edited_args`: the call is the agent's own and its arguments are not the question itself. The edit is checked against the tool's argument schema and the permission rules when it is sent."""
     event_seq: int = 0
     """The message's place in its stream, counting from 1; a client drops a message whose (id, event_seq) it has seen. 0 on messages sent to igni."""
+    expires_at: int | None = None
+    """When igni stops waiting for an answer, in Unix seconds: when the request was raised plus the `ttl_seconds` of the organisation's tier rule that matched it (`approvals.tiers`), or 24 hours where the group pack sends requests to DocChain and the rule gives none. Then the request is declined as if nobody answered: the call does not run, and every window is told it is resolved. Fixed when the request is raised. Null: it waits until it is answered."""
     friendly_name: str = ""
     """A human-readable name for the tool, for display; empty when there is none."""
     id: str = ""
     """Ties messages together: a reply carries its request's id, and the events a request streams carry it too. Empty when nothing is tied."""
+    nonce: str = ""
+    """16 random bytes, base64url without padding, new for every request. Empty on a request raised by an igni from before it."""
+    policy_etag: str | None = None
+    """Which group pack the request was raised under: the pack's ETag, or when it came without one the SHA-256 hex of its `approvals` section as RFC 8785 canonical JSON. Null without a pack."""
     requirement_id: str = ""
     """The request's id; quote it in the answer."""
     session_id: str = ""
     """The session the message is for (sent to igni) or from (sent by igni). Empty: the default session, or none in particular."""
+    signed_from_tier: int | None = None
+    """From which tier the organisation's group pack wants a decision signed on the person's phone (`approvals.require_signed_from_tier`). Fixed when the request is raised, as `tier` is. A request published to DocChain carries it, and DocChain refuses an unsigned decision on it from that tier up. From that tier up igni allows the call only on a decision signed on the phone, read from DocChain: a window's `confirm` is refused with `signature_required`, and its `reject` still stops the call, so a window shows the person their phone in place of its approve button. Null: no tier needs a signature."""
+    tier: int = 1
+    """How much the call matters, 1 (least) to 3, from the organisation's group pack (`approvals.tiers`, the first rule that matches). A label only: it never changes whether a call is asked. Fixed when the request is raised; a later pack does not move it."""
     tool_args: dict[str, JsonValue] = Field(default_factory=dict)
     """The arguments the tool would be called with."""
     tool_name: str = ""
@@ -3256,6 +3270,8 @@ class StatusUpdate(Event):
     """The signed-in account's display name. Empty until igni has fetched it; show `cloud_email` meanwhile."""
     cloud_org: str = ""
     """The igni cloud organisation signed in to; empty when not signed in."""
+    cloud_space: str = ""
+    """The name of the person's further cloud space this igni runs in, as their session was issued with it; empty on a desktop, in the person's own cloud VM and in an app's."""
     context_tokens: int = 0
     """Tokens the conversation currently takes up in the model's context."""
     event_seq: int = 0

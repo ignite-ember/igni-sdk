@@ -44,9 +44,9 @@ export class SignedIn {
   }
 }
 
-/** Sign the person `fleet` connects as in to the igni in their VM. */
+/** Sign the person `fleet` connects as in to the igni in their VM: their space's, when it names one. */
 export async function signIn(fleet: Fleet): Promise<SignedIn> {
-  const response = await fleet.request("POST", SIGN_IN_PATH);
+  const response = await fleet.request("POST", fleet.inSpace(SIGN_IN_PATH));
   if (response.status !== 200) {
     throw await gatewayError(response);
   }

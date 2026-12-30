@@ -63,6 +63,7 @@ await fake.close();
 | `events_owner` | who pulls the person's service events: `"local"` or `"cloud"` |
 | `group` | the person's group (`id`, `name`), or `None` |
 | `producer` | the gateway's id for the person, `person:<id>` |
+| `spaces()` | the cloud machines the person keeps, their default one first ([A person's spaces](#a-person-s-spaces)) |
 
 In TypeScript the two-word fields are camelCase: `gatewayUrl` and
 `eventsOwner`.
@@ -81,6 +82,85 @@ or `IGNI_DEV_GATEWAY_INSECURE=1`)
 says a lab gateway will do. The shape of igni server's answer is
 igni-sdk's own contract, `contracts/cloud-discovery.schema.json`, which
 igni server and igni's desktop app are tested against too.
+
+## A person's spaces
+
+Where their group allows it, a person keeps several cloud machines, called
+spaces, each its own VM on its own VM profile, with its own chats and
+files. The one they always had is the **default space**, the igni
+`producer` names; everything above reaches it. `cloud.spaces()` lists them
+all, the default one first, and `cloud.space(id, auth=person)` is the
+`Fleet` that connects to one:
+
+```python
+from igni_client import IgniClient, Person, discover
+from igni_client.testing import FakeGateway, FakeIgni, Steps
+
+async with FakeIgni(gateway=FakeGateway({"t-ada": "person:u-ada"})) as fake:
+    fake.runs.script = lambda text: Steps.answer("PONG")
+    fake.add_space("person:u-ada", "sp-2", name="Release work", profile="Build box")
+
+    ada = Person("t-ada")
+    cloud = await discover(fake.server_url, ada, http=fake.server_http())
+    for space in cloud.spaces():
+        print(space.name, space.profile.name, space.is_default)
+    second = cloud.spaces()[1]
+    async with IgniClient(cloud.space(second.id, auth=ada, allow_http=True)) as igni:
+        print(await (await igni.sessions.create()).ask("ping"))    # PONG, from "Release work"
+```
+
+```typescript
+import { IgniClient, Person, discover } from "@ignite-ember/igni-client";
+import { FakeIgni } from "@ignite-ember/igni-client/testing";
+
+const fake = new FakeIgni({
+  run: { chunks: ["PONG"] },
+  spaces: [{ id: "sp-2", name: "Release work", profile: "Build box" }],
+});
+await fake.start();
+
+const ada = new Person("t-ada");
+const cloud = await discover(fake.httpUrl, ada);
+for (const space of cloud.spaces()) {
+  console.log(space.name, space.profile?.name, space.isDefault);
+}
+const second = cloud.spaces()[1];
+const igni = await new IgniClient(cloud.space(second.id, { auth: ada, allowHttp: true })).connect();
+console.log((await (await igni.sessions.create()).ask("ping")).text);    // PONG, from "Release work"
+await igni.close();
+await fake.close();
+```
+
+| `PersonSpace` field | What it says |
+|---|---|
+| `id`, `name` | what `space()` takes, and what the person called it |
+| `is_default` | whether it is the VM they always had |
+| `producer` | the gateway's id for its VM: `person:<id>` for the default space, `space:<id>` for another |
+| `profile` | the VM profile it runs on (`id`, `name`) |
+| `profile_note` | why it runs on another profile than the one picked for it, a sentence to show, or `None` |
+| `created_at`, `last_used_at` | when it was made, and last used (`None`: never) |
+
+In TypeScript they are camelCase, and the two times are ISO 8601 strings.
+`Fleet.from_server(server, auth=person, space=id)` does both steps at once,
+and `Fleet(url, auth=person, space=id)` names a space at a gateway you know.
+
+- **A space is its owner's alone.** The gateway refuses another person, an
+  app, and a space that is gone, with `NotAllowed`. `space()` raises it
+  before connecting for an id igni server did not list; call `discover()`
+  again for a space made since.
+- **`igni.sign_in()`** signs the person in to that space's VM.
+- **`igni.me()`** raises `NotSupported` in a further space: the gateway
+  describes only the default one.
+- **`igni.commands`** runs in that space's VM, and igni server decides who
+  may: today an org admin. Anyone else gets `NotAllowed`.
+- **An older igni server** lists no spaces: `spaces()` is empty, `space()`
+  raises `NotSupported`, and a `Fleet` without `space` works as before.
+- **An older gateway** does not read `space=<id>` and opens the default
+  space instead, without saying so. Upgrade Fleet before people make
+  spaces. A status message's `cloud_space` names the space igni runs in.
+
+An app's end users have spaces too, a different thing: see
+[an app's spaces](/docs/sdk/igni-client/concepts#who-you-connect-as-a-person-an-app-a-space).
 
 ## Where the group runs igni
 

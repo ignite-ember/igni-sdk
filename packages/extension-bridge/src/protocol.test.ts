@@ -39,10 +39,17 @@ describe("a hello", () => {
     expect(isHostMessage(older)).toBe(true);
   });
 
+  it("is accepted with the surface that frames the page, or without one", () => {
+    expect(isHostMessage(hello({ surface: "phone" }))).toBe(true);
+    expect(isHostMessage(hello({ surface: "desktop" }))).toBe(true);
+    expect(isHostMessage(hello())).toBe(true);
+  });
+
   it.each([
     ["settings that are null", { settings: null }],
     ["settings that are not an object", { settings: "eu" }],
     ["a serviceUrl that is not a string", { serviceUrl: 8080 }],
+    ["a surface that is not a string", { surface: 1 }],
     ["no tokens", { tokens: undefined }],
     ["params that are null", { params: null }],
     ["no nonce", { nonce: undefined }],

@@ -35,7 +35,7 @@ export {
   EVENTS_OWNER_PATH,
   INSECURE_GATEWAY_ENV,
 } from "./cloud.js";
-export type { CloudGroup, CloudState, Mode, EventsOwner } from "./cloud.js";
+export type { CloudGroup, CloudState, Mode, EventsOwner, PersonSpace, SpaceProfile } from "./cloud.js";
 export { signIn, SignedIn, SIGN_IN_PATH } from "./signIn.js";
 
 // Who (auth / token sources)

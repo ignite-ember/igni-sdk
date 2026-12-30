@@ -5,6 +5,22 @@ igni's SDKs are released in lockstep under one version
 release; the automated release also writes a one-paragraph GitHub Release and a
 run summary. Releases before 0.2.2 predate this file.
 
+## Unreleased
+
+### `igni-client` (Python and TypeScript)
+
+- **A person's spaces:** `CloudIgni.spaces()` lists the cloud machines a person keeps, their default one first, and `CloudIgni.space(id, auth=person)` is the `Fleet` that connects to one. `Fleet` and `Fleet.from_server` (`fromServer`) take `space` too. `producer`, and a `Fleet` without `space`, stay the default space. It needs an igni server that lists `spaces` and a Fleet gateway that reads `space=<id>`; with an older igni server `spaces()` is empty.
+- **In a further space**, `igni.sign_in()` signs in that space's VM, `igni.commands` targets it, and `igni.me()` raises `NotSupported`, since the gateway describes the default one only.
+- **Testing:** `fake.add_space()`, `gateway.spaces` and `gateway.opened` in Python; `FakeIgni({ spaces })` and `fake.opened` in TypeScript.
+
+### Contracts
+
+- `contracts/cloud-discovery.schema.json` describes `spaces`, optional: an igni server older than spaces leaves it out.
+
+### Examples
+
+- `examples/cloud-spaces`: a script that lists a person's spaces and runs a prompt in one of them, in Python and TypeScript.
+
 ## 0.12.0 — 2026-12-24
 
 A minor release for igni-core 1.0.31 (host schema 1.19.0): a page's terminals and the project's files through chat-react and `relay`, enforced by the VM's profile; a stored task run now; and the relay and chat bugs found by driving chat-react against a real igni backend (`tests/e2e-real`, `make e2e-real`), which the fakes could not show.

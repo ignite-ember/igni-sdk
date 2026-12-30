@@ -8,11 +8,12 @@ unchanged — so everything above the target is the same code.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping
 from contextlib import AbstractAsyncContextManager
 from pathlib import Path
 from typing import Protocol
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 import httpx
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
@@ -44,6 +45,8 @@ APPROVER_TOKEN_ENV = "IGNI_APPROVER_TOKEN"  # noqa: S105 — an environment vari
 MAX_FRAME = 64 * 1024 * 1024
 #: Opening may wait on a VM being woken; the gateway holds a client up to 20 s by default.
 OPEN_TIMEOUT = 30.0
+#: A space's id, as the gateway takes one.
+SPACE_ID = re.compile(r"[A-Za-z0-9\-_.@+=]{1,200}")
 
 
 class Target(Protocol):
@@ -259,6 +262,14 @@ class Fleet:
     of `auth` every time the socket opens. A person need not know the
     address: `await Fleet.from_server(server, auth=person)` asks igni
     server for it.
+
+    `space` is the id of one of the person's further spaces, a cloud
+    machine of theirs beside their default one; without it a person's
+    `Fleet` is their default space. `CloudIgni.space(id)` makes one from
+    igni server's list. The gateway opens a space for its owner alone:
+    another person's, or an app's token, raises `NotAllowed`. A gateway
+    older than people's spaces does not read `space` and connects to the
+    default one.
     """
 
     reconnects = True
@@ -266,17 +277,32 @@ class Fleet:
     discovered: CloudIgni | None = None
 
     def __init__(
-        self, url: str, *, auth: TokenSource, http: httpx.AsyncClient | None = None
+        self,
+        url: str,
+        *,
+        auth: TokenSource,
+        http: httpx.AsyncClient | None = None,
+        space: str | None = None,
     ) -> None:
+        if space is not None and not SPACE_ID.fullmatch(space):
+            raise ValueError(f"{space!r} is not a space's id")
         parts = urlsplit(url.rstrip("/"))
         if parts.scheme not in ("http", "https", "ws", "wss"):
             raise ValueError("the gateway's URL is http(s):// or ws(s)://")
         secure = parts.scheme in ("https", "wss")
         self.base = urlunsplit(("https" if secure else "http", parts.netloc, parts.path, "", ""))
         self.connect_url = urlunsplit(
-            ("wss" if secure else "ws", parts.netloc, f"{parts.path}/v1/connect", "", "")
+            (
+                "wss" if secure else "ws",
+                parts.netloc,
+                self.in_space(f"{parts.path}/v1/connect", space),
+                "",
+                "",
+            )
         )
         self.auth = auth
+        #: The person's further space this reaches, or `None` for the producer `auth` names.
+        self.space = space
         self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(30.0, read=None))
         self._owns_http = http is None
 
@@ -288,6 +314,7 @@ class Fleet:
         auth: TokenSource,
         http: httpx.AsyncClient | None = None,
         allow_http: bool | None = None,
+        space: str | None = None,
     ) -> Fleet:
         """The person's igni in Fleet, its gateway found from igni server at `server`.
 
@@ -298,13 +325,22 @@ class Fleet:
         server with no Fleet, `NotAllowed` for an inactive or unlicensed
         person. The gateway must be `https`; `allow_http=True` (or
         `IGNI_DEV_GATEWAY_INSECURE=1`) takes a plain-HTTP lab gateway.
-        `http` serves igni server's calls and the gateway's both.
+        `http` serves igni server's calls and the gateway's both. `space` is
+        the id of one of the person's spaces, their default one when left
+        out (`CloudIgni.space`).
         """
         cloud = await discover(server, auth, http=http)
+        if space is not None:
+            return cloud.space(space, auth=auth, http=http, allow_http=allow_http)
         allowed = insecure_gateway_allowed() if allow_http is None else allow_http
         fleet = cls(checked_gateway(cloud, allow_http=allowed), auth=auth, http=http)
         fleet.discovered = cloud
         return fleet
+
+    @staticmethod
+    def in_space(path: str, space: str | None) -> str:
+        """`path` naming `space` to the gateway, or as it is for the caller's own producer."""
+        return path if space is None else f"{path}?{urlencode({'space': space})}"
 
     async def open(self, *, queue: bool = False) -> ClientConnection:
         """Open `/v1/connect`; `queue` offers `igni.queue.v1` too, to be told while the wake waits."""
@@ -371,7 +407,8 @@ class Fleet:
             await self._http.aclose()
 
     def describe(self) -> str:
-        return f"igni in Fleet via {self.base}"
+        where = f"igni in Fleet via {self.base}"
+        return where if self.space is None else f"{where} (space {self.space})"
 
     @property
     def standing(self) -> Standing:

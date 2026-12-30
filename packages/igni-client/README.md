@@ -1495,7 +1495,9 @@ queue (`fake.gateway.hold_next(frames)`, `answer_busy(path, body)`). See
 The TypeScript `FakeIgni` records `fake.frames`, `fake.calls`,
 `fake.decisions` and `fake.offered`, and plays `fake.broadcast(message)`,
 `fake.move()` and Fleet's queue (`holdNext(frames, { ends, gapMs, count })`,
-`answerBusy(path, body, { retryAfter })`, `requeue(frames)`); it has no
+`answerBusy(path, body, { retryAfter })`, `requeue(frames)`). Its `spaces`
+option is the person's further spaces, and `fake.opened` the space each
+connection named. It has no
 `drop`, `busy_next` or `unbound_for` yet.
 
 ## Fleet discovery and signing in
@@ -1561,6 +1563,7 @@ await fake.close();
 | `events_owner` | who pulls the person's service events: `"local"` or `"cloud"` |
 | `group` | the person's group (`id`, `name`), or `None` |
 | `producer` | the gateway's id for the person, `person:<id>` |
+| `spaces()` | the cloud machines the person keeps, their default one first ([A person's spaces](#a-persons-spaces)) |
 
 In TypeScript the two-word fields are camelCase: `gatewayUrl` and
 `eventsOwner`.
@@ -1579,6 +1582,85 @@ or `IGNI_DEV_GATEWAY_INSECURE=1`)
 says a lab gateway will do. The shape of igni server's answer is
 igni-sdk's own contract, `contracts/cloud-discovery.schema.json`, which
 igni server and igni's desktop app are tested against too.
+
+### A person's spaces
+
+Where their group allows it, a person keeps several cloud machines, called
+spaces, each its own VM on its own VM profile, with its own chats and
+files. The one they always had is the **default space**, the igni
+`producer` names; everything above reaches it. `cloud.spaces()` lists them
+all, the default one first, and `cloud.space(id, auth=person)` is the
+`Fleet` that connects to one:
+
+```python
+from igni_client import IgniClient, Person, discover
+from igni_client.testing import FakeGateway, FakeIgni, Steps
+
+async with FakeIgni(gateway=FakeGateway({"t-ada": "person:u-ada"})) as fake:
+    fake.runs.script = lambda text: Steps.answer("PONG")
+    fake.add_space("person:u-ada", "sp-2", name="Release work", profile="Build box")
+
+    ada = Person("t-ada")
+    cloud = await discover(fake.server_url, ada, http=fake.server_http())
+    for space in cloud.spaces():
+        print(space.name, space.profile.name, space.is_default)
+    second = cloud.spaces()[1]
+    async with IgniClient(cloud.space(second.id, auth=ada, allow_http=True)) as igni:
+        print(await (await igni.sessions.create()).ask("ping"))    # PONG, from "Release work"
+```
+
+```typescript
+import { IgniClient, Person, discover } from "@ignite-ember/igni-client";
+import { FakeIgni } from "@ignite-ember/igni-client/testing";
+
+const fake = new FakeIgni({
+  run: { chunks: ["PONG"] },
+  spaces: [{ id: "sp-2", name: "Release work", profile: "Build box" }],
+});
+await fake.start();
+
+const ada = new Person("t-ada");
+const cloud = await discover(fake.httpUrl, ada);
+for (const space of cloud.spaces()) {
+  console.log(space.name, space.profile?.name, space.isDefault);
+}
+const second = cloud.spaces()[1];
+const igni = await new IgniClient(cloud.space(second.id, { auth: ada, allowHttp: true })).connect();
+console.log((await (await igni.sessions.create()).ask("ping")).text);    // PONG, from "Release work"
+await igni.close();
+await fake.close();
+```
+
+| `PersonSpace` field | What it says |
+|---|---|
+| `id`, `name` | what `space()` takes, and what the person called it |
+| `is_default` | whether it is the VM they always had |
+| `producer` | the gateway's id for its VM: `person:<id>` for the default space, `space:<id>` for another |
+| `profile` | the VM profile it runs on (`id`, `name`) |
+| `profile_note` | why it runs on another profile than the one picked for it, a sentence to show, or `None` |
+| `created_at`, `last_used_at` | when it was made, and last used (`None`: never) |
+
+In TypeScript they are camelCase, and the two times are ISO 8601 strings.
+`Fleet.from_server(server, auth=person, space=id)` does both steps at once,
+and `Fleet(url, auth=person, space=id)` names a space at a gateway you know.
+
+- **A space is its owner's alone.** The gateway refuses another person, an
+  app, and a space that is gone, with `NotAllowed`. `space()` raises it
+  before connecting for an id igni server did not list; call `discover()`
+  again for a space made since.
+- **`igni.sign_in()`** signs the person in to that space's VM.
+- **`igni.me()`** raises `NotSupported` in a further space: the gateway
+  describes only the default one.
+- **`igni.commands`** runs in that space's VM, and igni server decides who
+  may: today an org admin. Anyone else gets `NotAllowed`.
+- **An older igni server** lists no spaces: `spaces()` is empty, `space()`
+  raises `NotSupported`, and a `Fleet` without `space` works as before.
+- **An older gateway** does not read `space=<id>` and opens the default
+  space instead, without saying so. Upgrade Fleet before people make
+  spaces. A status message's `cloud_space` names the space igni runs in.
+
+An app's end users have spaces too, a different thing: see
+[an app's spaces](#who-you-connect-as-a-person-an-app-a-space).
 
 ### Where the group runs igni
 
@@ -1861,15 +1943,15 @@ entering one twice.
 
 | Target | |
 |---|---|
-| `Fleet(url, *, auth, http=None)` | a producer's igni through Fleet's gateway at `url`; `auth` is a `Person`, `App` or `Space`; `http` an `httpx.AsyncClient` to use |
-| `await Fleet.from_server(server, *, auth, http=None, allow_http=None)` | a person's igni in Fleet, the gateway named by igni server at `server`; `fleet.discovered` is igni server's `CloudIgni`. Raises `GroupIsLocalOnly`, `NotSupported` (no Fleet) or `NotAllowed` when the person has no cloud igni to use, and `NotAllowed` for a gateway that is not `https` unless `allow_http` (default: `IGNI_DEV_GATEWAY_INSECURE=1`) |
+| `Fleet(url, *, auth, http=None, space=None)` | a producer's igni through Fleet's gateway at `url`; `auth` is a `Person`, `App` or `Space`; `http` an `httpx.AsyncClient` to use; `space` the id of one of the person's further [spaces](#a-persons-spaces) |
+| `await Fleet.from_server(server, *, auth, http=None, allow_http=None, space=None)` | a person's igni in Fleet, the gateway named by igni server at `server`; `fleet.discovered` is igni server's `CloudIgni`. Raises `GroupIsLocalOnly`, `NotSupported` (no Fleet) or `NotAllowed` when the person has no cloud igni to use, and `NotAllowed` for a gateway that is not `https` unless `allow_http` (default: `IGNI_DEV_GATEWAY_INSECURE=1`) |
 | `Local(project_dir=".", *, url=None, token=None, approver_token=None)` | an igni on this machine: from the project's lockfile, or at `url` with `token` |
 
 igni server's side of finding one ([Fleet discovery and signing in](#fleet-discovery-and-signing-in)):
 
 | Name | What it is |
 |---|---|
-| `await discover(server, auth, *, http=None)` | a `CloudIgni`: igni server's `/v1/me/cloud` for the person — `cloud`, `reason`, `gateway_url`, `mode`, `events_owner`, `group`, `producer`; `available`, `allows_local` and `refusal()` read it |
+| `await discover(server, auth, *, http=None)` | a `CloudIgni`: igni server's `/v1/me/cloud` for the person — `cloud`, `reason`, `gateway_url`, `mode`, `events_owner`, `group`, `producer`; `available`, `allows_local` and `refusal()` read it; `spaces()` lists the person's spaces (`PersonSpace`) and `space(id, *, auth, http=None, allow_http=None)` is the `Fleet` that reaches one |
 | `await set_events_owner(server, auth, owner, *, http=None)` | who pulls the person's service events from now on, `"cloud"` or `"local"`; igni server's `CloudIgni` after the change |
 | `Me.vm` | a `VmState`: `state` (`none`, `asleep`, `waking`, `running`) and `signed_in`; `None` from an older gateway |
 | `SignedIn` | `sign_in()`'s answer: `producer`, `node`, `how`, `credential` (a `VmCredentialState`) and `ready` |
@@ -1984,8 +2066,9 @@ Everything igni-client raises on purpose is an `IgniClientError`:
 | `fake.methods` | `answers` (by method: a value, a model, a message, or a function of the args), `calls`, `history`, `models`, `sessions`, `unbound_for(n)` |
 | `fake.socket` | `received`, `broadcast(event)`, `push(channel, payload, session_id="")`, `move(queued=None)` (`queued` frames first, then the new `welcome`), `drop(code, reason, *, queued=None)`, `busy_next(n)`, `connections`, `vm_credential` (the state last pushed on `vm_credential`, sent to each client that attaches) |
 | `fake.commands` | how a slash command is answered: a function of its text |
-| `FakeGateway(tokens, *, lifetime=None, reauth=True)` | Fleet's gateway: `commands` (by command line, a `PlayedCommand`), `commands_run`; `local_only` (people refused with `group_local_only`), `vm_states` (what `/v1/me` says of each VM), `sign_in_state` and `signed_in` (every `/v1/sign-in`, after which igni pushes the state on `vm_credential`); with `lifetime`, each connection lives that many seconds on its token and is closed `1008 token_expired` unless a fresh token arrives on it — `reauthenticated` and `reauth_refused` list those taken and refused, and `reauth=False` plays a gateway from before re-authentication. Fleet's queue: `hold_next(frames, *, ends="welcome", gap=0.0, count=1)` holds the next connection that offers `igni.queue.v1` with those `queued` frames before `welcome` (or a `1013 queue_timeout`, `ends="timeout"`) and closes one that does not offer it `1013 busy, retry`; `answer_busy(path, body, *, retry_after=5)` answers the next handshake or call on `path` `503`; `queued_lines` are streamed by `/v1/commands` before the VM wakes; `offered` is every handshake's subprotocols |
-| `fake.server` | a `FakeServer`, igni server's discovery in front of the gateway: `mode`, `fleet_configured`, `serves_cloud`, `group`, `inactive`, `not_licensed`, `events_owners`, `calls`; `fake.server_url` and `fake.server_http()` reach it (and the gateway) for `discover()` and `Fleet.from_server()` |
+| `FakeGateway(tokens, *, lifetime=None, reauth=True)` | Fleet's gateway: `commands` (by command line, a `PlayedCommand`), `commands_run`; `local_only` (people refused with `group_local_only`), `spaces` (each further space's id, to its owner) and `opened` (the producer each connection reached), `vm_states` (what `/v1/me` says of each VM), `sign_in_state` and `signed_in` (every `/v1/sign-in`, after which igni pushes the state on `vm_credential`); with `lifetime`, each connection lives that many seconds on its token and is closed `1008 token_expired` unless a fresh token arrives on it — `reauthenticated` and `reauth_refused` list those taken and refused, and `reauth=False` plays a gateway from before re-authentication. Fleet's queue: `hold_next(frames, *, ends="welcome", gap=0.0, count=1)` holds the next connection that offers `igni.queue.v1` with those `queued` frames before `welcome` (or a `1013 queue_timeout`, `ends="timeout"`) and closes one that does not offer it `1013 busy, retry`; `answer_busy(path, body, *, retry_after=5)` answers the next handshake or call on `path` `503`; `queued_lines` are streamed by `/v1/commands` before the VM wakes; `offered` is every handshake's subprotocols |
+| `fake.server` | a `FakeServer`, igni server's discovery in front of the gateway: `mode`, `fleet_configured`, `serves_cloud`, `serves_spaces`, `group`, `inactive`, `not_licensed`, `events_owners`, `calls`; `fake.server_url` and `fake.server_http()` reach it (and the gateway) for `discover()` and `Fleet.from_server()` |
+| `fake.add_space(person, id, *, name="", profile="Standard")` | `person` (`person:<id>`) makes a further space: igni server lists it, and the gateway opens it for them; `fake.fleet(auth, space=id)` is a target in it |
 | `await fake.set_mode(mode)` | an admin sets the group's mode: igni server says it, and `local` refuses every person at the gateway and closes their connections with `1008 group_local_only` |
 | `Steps` | runs to script: `answer(text)`, `approval(tool, **args)`, `echo`, `rejected()`; with `Pause` and `Delay` steps |
 | `sample(T)` | a valid value of any of igni-client's types |
@@ -2499,7 +2582,9 @@ later requests for that session with this `session_id` on the
 envelope. Right after the answer, every approval the session is
 waiting on is shown again (a `run_paused` carrying its
 `hitl_request` items), since a client that reloaded lost its
-dialog; a run igni was continuing when it stopped is reported with
+dialog, and what was decided in DocChain on its asks meanwhile is
+read, which settles an ask that was decided as if a window had
+answered it; a run igni was continuing when it stopped is reported with
 an `info`, and a sub-agent's interrupted run is continued, which
 streams as any run does. Each of those messages carries this
 request's `id`, and a `stream_end` of that `id` ends them.

@@ -11,6 +11,11 @@ upgrade says how long it has, `X-Igni-Gateway-Expires-In`. `reauth=False`
 plays a gateway from before re-authentication: it says nothing and closes
 at the end all the same.
 
+A person's further spaces are `spaces`, each space's id to its owner: a
+connection or a sign-in with `space=<id>` is the owner's alone (`403
+not_your_space`, or `not_a_person` for an app's token), and `opened` is the
+producer every connection reached.
+
 It speaks Fleet's queue too (`igni_client.queue`): `hold_next(frames)` holds
 the next connection that offers `igni.queue.v1` with those `queued` frames
 before igni's `welcome` — or before a `1013 queue_timeout` with
@@ -28,6 +33,7 @@ import json
 from collections.abc import Awaitable, Callable
 from http import HTTPStatus
 from typing import Literal
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from pydantic import BaseModel, JsonValue, ValidationError
@@ -44,6 +50,7 @@ from igni_client.commands.wire import (
     VmWoken,
 )
 from igni_client.queue import QUEUE_SUBPROTOCOL
+from igni_client.targets import SPACE_ID
 
 CONNECT_PATH = "/v1/connect"
 #: How the gateway closes a connection whose token ran out.
@@ -74,6 +81,17 @@ class BusyAnswer(BaseModel):
 
     body: dict[str, JsonValue]
     retry_after: int | None = 5
+
+
+class SpaceRefusal(BaseModel):
+    """How the gateway refuses a request that names a space the caller may not open."""
+
+    status: HTTPStatus
+    body: GatewayErrorBody
+
+    @classmethod
+    def of(cls, status: HTTPStatus, error: str, description: str) -> SpaceRefusal:
+        return cls(status=status, body=GatewayErrorBody(error=error, error_description=description))
 
 
 class PlayedCommand(BaseModel):
@@ -119,6 +137,10 @@ class FakeGateway:
         self.commands_run: list[CommandRequest] = []
         #: People (`person:<id>`) whose group runs igni only on the desktop.
         self.local_only: set[str] = set()
+        #: People's further spaces: each one's id, and its owner (`person:<id>`).
+        self.spaces: dict[str, str] = {}
+        #: The producer each accepted `/v1/connect` reached, in order.
+        self.opened: list[str] = []
         #: Each producer's VM as `/v1/me` reports it; one not here is running and signed in.
         self.vm_states: dict[str, VmState] = {}
         #: The credential state a sign-in leaves igni in.
@@ -199,10 +221,40 @@ class FakeGateway:
             if busy.retry_after is not None:
                 response.headers["Retry-After"] = str(busy.retry_after)
             return response
-        if self._bearer(request.headers.get("Authorization", "")) in self.tokens:
-            return None
-        body = GatewayErrorBody(error="invalid_token", error_description="the token was refused")
-        return connection.respond(HTTPStatus.UNAUTHORIZED, body.model_dump_json(exclude_none=True))
+        producer = self.tokens.get(self._bearer(request.headers.get("Authorization", "")))
+        if producer is None:
+            body = GatewayErrorBody(
+                error="invalid_token", error_description="the token was refused"
+            )
+            return connection.respond(
+                HTTPStatus.UNAUTHORIZED, body.model_dump_json(exclude_none=True)
+            )
+        reached = self.reached(producer, urlsplit(request.path).query)
+        if isinstance(reached, SpaceRefusal):
+            return connection.respond(
+                reached.status, reached.body.model_dump_json(exclude_none=True)
+            )
+        self.opened.append(reached)
+        return None
+
+    def reached(self, producer: str, query: str) -> str | SpaceRefusal:
+        """The producer a request of `producer`'s with `query` is for: a space of theirs it names, or itself."""
+        named = parse_qs(query, keep_blank_values=True).get("space")
+        if named is None:
+            return producer
+        if not producer.startswith("person:"):
+            return SpaceRefusal.of(
+                HTTPStatus.FORBIDDEN,
+                "not_a_person",
+                "only a person's session opens one of their spaces",
+            )
+        if not SPACE_ID.fullmatch(named[0]):
+            return SpaceRefusal.of(HTTPStatus.BAD_REQUEST, "bad_space", "not a space id")
+        if self.spaces.get(named[0]) != producer:
+            return SpaceRefusal.of(
+                HTTPStatus.FORBIDDEN, "not_your_space", "you have no space by that id"
+            )
+        return f"space:{named[0]}"
 
     def close_on_open(self, request: Request) -> tuple[int, str] | None:
         """How the gateway ends a connection it upgraded: `1008 group_local_only` for a local-only person."""
@@ -266,6 +318,10 @@ class FakeGateway:
         if producer in self.local_only:
             body = GatewayErrorBody(error="refused", error_description=LOCAL_ONLY_REASON)
             return self._refusal(HTTPStatus.FORBIDDEN, body)
+        reached = self.reached(producer, request.url.query.decode())
+        if isinstance(reached, SpaceRefusal):
+            return self._refusal(reached.status, reached.body)
+        producer = reached
         self.signed_in.append(producer)
         if self.sign_in_state == "ready":
             self.vm_states[producer] = VmState(state="running", signed_in=True)
@@ -289,6 +345,7 @@ class FakeGateway:
         if producer in self.local_only:
             body = GatewayErrorBody(error="refused", error_description=LOCAL_ONLY_REASON)
             return self._refusal(HTTPStatus.FORBIDDEN, body)
+        # As igni server has it: a producer's own VM, and not a person's further spaces.
         if f"{asked.producer.kind}:{asked.producer.id}" != producer:
             return self._refusal(HTTPStatus.FORBIDDEN, GatewayErrorBody(detail="not your VM"))
         played = self.commands.get(asked.command, PlayedCommand(stdout=f"ran {asked.command}\n"))
@@ -328,4 +385,5 @@ __all__ = [
     "FakeGateway",
     "PlayedCommand",
     "QueueHold",
+    "SpaceRefusal",
 ]

@@ -597,6 +597,7 @@ describe("the bridge as a page holds it", () => {
         "service",
         "setLocation",
         "settings",
+        "surface",
         "theme",
         "tokens",
       ].sort(),
@@ -662,6 +663,17 @@ describe("the bridge as a page holds it", () => {
 
     expect(stop() as unknown).toBe(true);
     expect(stop() as unknown).toBe(false);
+  });
+
+  it.each([
+    ["a phone", { surface: "phone" }, "phone"],
+    ["a desktop", { surface: "desktop" }, "desktop"],
+    ["a host older than the field", {}, "desktop"],
+    ["a surface this version does not know", { surface: "watch" }, "desktop"],
+  ])("tells the page it is framed on %s", async (_label, over, surface) => {
+    const { bridge } = await connected(over);
+
+    expect(bridge.surface).toBe(surface);
   });
 
   it("passes the settings the host sent", async () => {

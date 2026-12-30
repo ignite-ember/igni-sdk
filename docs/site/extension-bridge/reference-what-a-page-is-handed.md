@@ -25,6 +25,7 @@ What an extension's page is handed.
 | `extensionId` | field | `string` | The id this frame is, as the host named it. |
 | `params` | field | `P` | Launch parameters, as the host passed them. |
 | `settings` | field | `S` | What `contributes.settings` is configured to. |
+| `surface` | field | `Surface` | What frames this page: `"phone"` in igni mobile, `"desktop"` on every other host and on a host older than the field. Fixed for the life of the frame. |
 | `theme` | field | `string` | The host's theme now. Use `onTheme` to follow it. |
 | `tokens` | field | `ThemeTokens` | The published design tokens, already applied to this document's root. Here as a reading for anything that needs a value rather than a CSS variable — a canvas, a chart library. |
 | `rpc` | method | `<T = unknown>(method: string, args?: RpcArgs, timeoutMs?: number) => Promise<T>` | Call a backend RPC. Rejects with the host's refusal, as a sentence. |

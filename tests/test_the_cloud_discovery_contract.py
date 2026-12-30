@@ -166,6 +166,63 @@ def test_group_local_only_is_said_only_of_a_local_group() -> None:
     )
 
 
+def with_spaces() -> dict[str, Any]:
+    """The example that lists the person's spaces."""
+    [body] = [e for e in SCHEMA["$defs"]["CloudDiscovery"]["examples"] if "spaces" in e]
+    return copy.deepcopy(body)
+
+
+def test_an_igni_server_older_than_spaces_lists_none() -> None:
+    body = with_spaces()
+    del body["spaces"]
+    assert valid(body)
+
+
+def test_spaces_are_the_default_one_first_then_the_further_ones() -> None:
+    body = with_spaces()
+    default, further = body["spaces"]
+    assert (default["producer"], further["producer"]) == (
+        body["producer"],
+        f"space:{further['id']}",
+    )
+    assert valid({**body, "spaces": [default]})
+    assert valid({**body, "spaces": [default, further, further]})
+    assert not valid({**body, "spaces": [further, default]})
+    assert not valid({**body, "spaces": [default, default]})
+    assert not valid({**body, "spaces": None})
+
+
+@pytest.mark.parametrize("field", list(with_spaces()["spaces"][1]))
+def test_every_field_of_a_space_is_required(field: str) -> None:
+    body = with_spaces()
+    del body["spaces"][1][field]
+    assert not valid(body)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"id": ""},
+        {"id": "a/b"},
+        {"producer": "person:u"},
+        {"is_default": True},
+        {"profile": None},
+        {"profile": {"id": "", "name": "Standard"}},
+        {"created_at": None},
+    ],
+)
+def test_a_further_space_is_a_producer_of_its_own_on_a_profile(changes: dict[str, Any]) -> None:
+    body = with_spaces()
+    body["spaces"][1].update(changes)
+    assert not valid(body)
+
+
+def test_a_space_may_carry_fields_added_later() -> None:
+    body = with_spaces()
+    body["spaces"][1]["colour"] = "red"
+    assert valid(body)
+
+
 def test_the_events_owner_body_is_one_known_owner_and_nothing_else() -> None:
     body = part("EventsOwnerRequest")
     assert valid({"owner": "cloud"}, body) and valid({"owner": "local"}, body)

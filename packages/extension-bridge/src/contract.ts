@@ -13,6 +13,7 @@ import type {
   LaunchParams,
   LocationState,
   RpcArgs,
+  Surface,
 } from "./protocol.js";
 import type { ServiceBridge } from "./service.js";
 import type { ThemeTokens } from "./tokens.js";
@@ -36,6 +37,13 @@ export interface Bridge<
    * key with the same name the same thing.
    */
   readonly settings: S;
+  /**
+   * What frames this page: `"phone"` in igni mobile, `"desktop"` on every
+   * other host and on a host older than the field. Fixed for the life of
+   * the frame. Draw a phone layout only for `"phone"`
+   * (`@ignite-ember/ui-phone`), and a desktop keeps the desktop one.
+   */
+  readonly surface: Surface;
   /** The host's theme now. Use `onTheme` to follow it. */
   readonly theme: string;
   /**

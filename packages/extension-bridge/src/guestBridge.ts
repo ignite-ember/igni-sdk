@@ -25,6 +25,7 @@ import type {
   ResultMessage,
   RpcArgs,
   ServiceTokenReplyMessage,
+  Surface,
   ThemeMessage,
 } from "./protocol.js";
 import { type IssuedToken, ServiceError, ServiceLink } from "./service.js";
@@ -60,6 +61,8 @@ export class GuestBridge<
 > implements Bridge<P, S> {
   readonly extensionId: string;
   readonly settings: S;
+  /** What frames the page; anything but `"phone"` reads as a desktop's. */
+  readonly surface: Surface;
   readonly host: Host;
   readonly service: ServiceLink;
 
@@ -100,6 +103,7 @@ export class GuestBridge<
   ) {
     this.extensionId = hello.extensionId;
     this.settings = (hello.settings ?? {}) as S;
+    this.surface = hello.surface === "phone" ? "phone" : "desktop";
     this.currentParams = hello.params as P;
     this.currentTheme = hello.theme;
     this.currentTokens = hello.tokens;

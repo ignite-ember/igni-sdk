@@ -26,6 +26,8 @@ import type { Socket, SocketFactory } from "./socket.js";
 const SUBPROTOCOL = "igni.v1";
 const TOKEN_PROTOCOL_PREFIX = "igni-token.";
 const APPROVER_TOKEN_ENV = "IGNI_APPROVER_TOKEN";
+/** A space's id, as the gateway takes one. */
+const SPACE_ID = /^[A-Za-z0-9\-_.@+=]{1,200}$/;
 
 /** Expand a leading `~` to the home directory, as Python's `expanduser` does. */
 function expandHome(path: string): string {
@@ -213,22 +215,39 @@ export class Local implements Target {
 
 export interface FleetOptions {
   auth: TokenSource;
+  /**
+   * The id of one of the person's further spaces, a cloud machine of theirs beside
+   * their default one; without it a person's `Fleet` is their default space.
+   */
+  space?: string;
   socketFactory?: SocketFactory;
   fetchImpl?: typeof fetch;
 }
 
-/** A producer's igni in Fleet, reached through the gateway. */
+/**
+ * A producer's igni in Fleet, reached through the gateway.
+ *
+ * The gateway opens a person's further `space` for its owner alone: another
+ * person's, or an app's token, throws `NotAllowed`. A gateway older than people's
+ * spaces does not read `space` and connects to the default one.
+ */
 export class Fleet implements Target {
   readonly reconnects = true;
   readonly base: string;
   readonly connectUrl: string;
   readonly auth: TokenSource;
+  /** The person's further space this reaches, or `null` for the producer `auth` names. */
+  readonly space: string | null;
   /** What igni server said of the person's cloud igni, for a Fleet made by `fromServer`. */
   discovered: CloudIgni | null = null;
   private readonly factory: SocketFactory;
   private readonly fetchImpl: typeof fetch;
 
   constructor(url: string, opts: FleetOptions) {
+    if (opts.space !== undefined && !SPACE_ID.test(opts.space)) {
+      throw new Error(`"${opts.space}" is not a space's id`);
+    }
+    this.space = opts.space ?? null;
     const parsed = new URL(url.replace(/\/+$/, ""));
     if (!["http:", "https:", "ws:", "wss:"].includes(parsed.protocol)) {
       throw new Error("the gateway's URL is http(s):// or ws(s)://");
@@ -236,7 +255,7 @@ export class Fleet implements Target {
     const secure = parsed.protocol === "https:" || parsed.protocol === "wss:";
     const path = parsed.pathname === "/" ? "" : parsed.pathname;
     this.base = `${secure ? "https" : "http"}://${parsed.host}${path}`;
-    this.connectUrl = `${secure ? "wss" : "ws"}://${parsed.host}${path}/v1/connect`;
+    this.connectUrl = `${secure ? "wss" : "ws"}://${parsed.host}${this.inSpace(`${path}/v1/connect`)}`;
     this.auth = opts.auth;
     this.factory = opts.socketFactory ?? nodeSocketFactory;
     this.fetchImpl = opts.fetchImpl ?? fetch;
@@ -249,12 +268,17 @@ export class Fleet implements Target {
    * may use it. When they may not, this raises what connecting would:
    * `GroupIsLocalOnly`, `NotSupported` (no Fleet) or `NotAllowed`. The gateway
    * must be https; `allowHttp` (or `IGNI_DEV_GATEWAY_INSECURE=1`) takes a lab one.
+   * `space` is the id of one of the person's spaces, their default one when left
+   * out (`CloudIgni.space`).
    */
   static async fromServer(
     server: string,
     opts: FleetOptions & { allowHttp?: boolean },
   ): Promise<Fleet> {
     const cloud = await discover(server, opts.auth, { fetchImpl: opts.fetchImpl });
+    if (opts.space !== undefined) {
+      return cloud.space(opts.space, opts);
+    }
     const allowed = opts.allowHttp ?? insecureGatewayAllowed();
     const fleet = new Fleet(checkedGateway(cloud, { allowHttp: allowed }), opts);
     fleet.discovered = cloud;
@@ -264,6 +288,11 @@ export class Fleet implements Target {
   get standing(): Standing {
     // igni on a Fleet VM takes no token and stands every connection as its window.
     return "window";
+  }
+
+  /** `path` naming this `Fleet`'s space to the gateway, or as it is without one. */
+  inSpace(path: string): string {
+    return this.space === null ? path : `${path}?${new URLSearchParams({ space: this.space })}`;
   }
 
   /** Open /v1/connect; `queue` offers `igni.queue.v1` too, to be told while the wake waits. */
@@ -327,7 +356,8 @@ export class Fleet implements Target {
   }
 
   describe(): string {
-    return `igni in Fleet via ${this.base}`;
+    const where = `igni in Fleet via ${this.base}`;
+    return this.space === null ? where : `${where} (space ${this.space})`;
   }
 }
 

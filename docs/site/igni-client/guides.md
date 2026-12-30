@@ -937,5 +937,7 @@ queue (`fake.gateway.hold_next(frames)`, `answer_busy(path, body)`). See
 The TypeScript `FakeIgni` records `fake.frames`, `fake.calls`,
 `fake.decisions` and `fake.offered`, and plays `fake.broadcast(message)`,
 `fake.move()` and Fleet's queue (`holdNext(frames, { ends, gapMs, count })`,
-`answerBusy(path, body, { retryAfter })`, `requeue(frames)`); it has no
+`answerBusy(path, body, { retryAfter })`, `requeue(frames)`). Its `spaces`
+option is the person's further spaces, and `fake.opened` the space each
+connection named. It has no
 `drop`, `busy_next` or `unbound_for` yet.
