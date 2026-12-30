@@ -13,6 +13,7 @@ Read from the source: every name below, its signature, its JSDoc, and — for a 
 | [`ExtensionSettings`](#extensionsettings) | type | `protocol.ts` | How an extension is set up: `contributes.settings`, as an administrator left it. Keyed by the setting names the extension's manifest declares; an extension names them through `connect<P, S>()`. |
 | [`RpcArgs`](#rpcargs) | type | `protocol.ts` | A backend RPC's arguments, by name, as its schema defines them. |
 | [`LocationState`](#locationstate) | type | `protocol.ts` | Where the user is, in strings, for the host to fold into its URL. |
+| [`Surface`](#surface) | type | `protocol.ts` | What a host frames a page on: a phone, or anything else. |
 | [`HelloMessage`](#hellomessage) | interface | `protocol.ts` | Host → guest, once, before anything else is accepted. |
 | [`ThemeMessage`](#thememessage) | interface | `protocol.ts` | Host → guest, whenever the host's theme changes. |
 | [`ParamsMessage`](#paramsmessage) | interface | `protocol.ts` | Host → guest: the launch parameters changed under a mounted frame. |
@@ -76,6 +77,14 @@ type LocationState = { readonly [key: string]: string }
 
 Where the user is, in strings, for the host to fold into its URL.
 
+## Surface
+
+```typescript
+type Surface = "desktop" | "phone"
+```
+
+What a host frames a page on: a phone, or anything else.
+
 ## HelloMessage
 
 ```typescript
@@ -94,6 +103,7 @@ Host → guest, once, before anything else is accepted.
 | `settings?` | field | `ExtensionSettings` | What `contributes.settings` is configured to, as an administrator left it. |
 | `serviceUrl?` | field | `string \| null` | The extension's own service, as its page reaches it (`bridge.service.url`) — the one origin beyond declared egress its frame's `connect-src` admits. Null: it has none. |
 | `schemaVersion?` | field | `string` | The version of igni's host object model the host speaks, which `connect()` holds against `SCHEMA_VERSION` (EXTENSIBILITY §8). |
+| `surface?` | field | `Surface` | What frames the page: `"phone"` in igni mobile, `"desktop"` on every other host. A page with a phone layout draws it only for `"phone"`, so its desktop look holds on a desktop at any window width. |
 | `theme` | field | `string` | `"light"` or `"dark"`, following the host. |
 | `tokens` | field | `Record<string, string>` | The published design tokens, as the host currently computes them. |
 

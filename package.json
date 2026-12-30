@@ -7,12 +7,13 @@
     "packages/extension-bridge",
     "packages/igni-client",
     "packages/ui-react",
+    "packages/ui-phone",
     "packages/chat-react",
     "packages/test-utils",
     "clients/ui"
   ],
   "scripts": {
-    "build": "tsc -p packages/extension-bridge/tsconfig.build.json && tsc -p packages/ui-react/tsconfig.build.json && tsc -p packages/igni-client/tsconfig.build.json && tsc -p packages/chat-react/tsconfig.build.json",
+    "build": "tsc -p packages/extension-bridge/tsconfig.build.json && tsc -p packages/ui-react/tsconfig.build.json && tsc -p packages/ui-phone/tsconfig.build.json && tsc -p packages/igni-client/tsconfig.build.json && tsc -p packages/chat-react/tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."
   },

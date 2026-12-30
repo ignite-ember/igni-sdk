@@ -1,0 +1,55 @@
+{
+  "name": "@ignite-ember/ui-phone",
+  "version": "0.12.0",
+  "description": "igni's phone controls: the iOS screens, lists, search bar and navigation stack igni mobile is drawn with, for an extension's page on a phone.",
+  "keywords": [
+    "igni",
+    "extension",
+    "react",
+    "components",
+    "ios",
+    "mobile"
+  ],
+  "license": "Apache-2.0",
+  "author": "Ignite Ember (https://igni.sh/)",
+  "homepage": "https://igni.sh/docs/sdk/ui-phone",
+  "documentation": "https://igni.sh/docs/sdk/ui-phone",
+  "bugs": {
+    "url": "https://github.com/ignite-ember/igni-sdk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ignite-ember/igni-sdk.git",
+    "directory": "packages/ui-phone"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "node": "./dist/index.js",
+      "default": "./src/index.ts"
+    },
+    "./phone.css": "./src/phone.css"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "src",
+    "dist",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
